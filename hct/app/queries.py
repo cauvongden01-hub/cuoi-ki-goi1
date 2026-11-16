@@ -1,0 +1,30 @@
+"""Read-only cached queries. File versions invalidate cache after a rebuild."""
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+import pandas as pd
+import streamlit as st
+
+
+def version(path):
+    path = Path(path)
+    return tuple((p.stat().st_mtime_ns, p.stat().st_size) if p.exists() else None
+                 for p in (path, Path(str(path) + "-wal")))
+
+
+@st.cache_data(ttl=10, show_spinner=False)
+def read(path, sql, params=(), stamp=None):
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        conn.execute("PRAGMA query_only=ON")
+        return pd.read_sql_query(sql, conn, params=params)
+
+
+def table(path, name, *, where="", params=()):
+    allowed = {"scores", "grid_states", "models", "eval_results", "data_quality", "book_events"}
+    if name not in allowed:
+        raise ValueError("Unsupported table")
+    stamp = version(path)
+    exists = read(str(path), "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (name,), stamp)
+    if exists.empty:
+        return pd.DataFrame()
+    return read(str(path), f"SELECT * FROM {name}" + (" WHERE " + where if where else ""), params, stamp)

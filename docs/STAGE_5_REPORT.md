@@ -1,0 +1,10 @@
+# Báo cáo giai đoạn 5
+
+- Đã cài giao diện Streamlit ba tab: Đang kẹt trần/sàn, Chi tiết một mã, Kiểm chứng. Có lọc ngày/giờ/phía/mức, tóm tắt, bảng chấm/chưa chấm, biểu đồ Q/S có ngưỡng/gap/cảnh báo, giải thích từng mã, AUC/Brier/CI, nhóm theo phía/mốc, cảnh báo, độ nhạy, chất lượng và tải CSV.
+- Truy vấn SQLite chỉ đọc, cache 10 giây, nút làm mới và nhận diện phiên bản tệp để tránh dữ liệu cache cũ. Giao diện có nhãn mô phỏng nổi bật, câu miễn trừ, giới hạn ít phiên và không kết luận khi nhóm nhỏ. Sàn dùng màu/câu chữ riêng, không hàm ý điểm cao là tin tốt.
+- AppTest: **10 passed**; đã kiểm ba tab có dữ liệu, thiếu tệp, bảng rỗng, bảng models rỗng hoặc bị xóa, chưa evaluate, nhóm nhỏ/một lớp, lỗi truy vấn được che chi tiết, mã không kẹt và banner dữ liệu cũ. Kiểm hash xác nhận giao diện không đổi nội dung tệp DB. Demo CLI, golden, không nhìn trước và tái lập đã xanh ở giai đoạn 4.
+- Lượt kiểm tra tổng cuối: `pytest -q -p no:cacheprovider` — **155 passed trong 180,10 giây**. Tắt cache của pytest vì cache cũ trên máy báo lỗi quyền ghi; cache dữ liệu của ứng dụng vẫn được kiểm bình thường. Đã chạy demo thành công với `--raw data/demo_raw.db`, tạo `data/hct.db` và bảng/hình trong `out/`, không sửa tệp raw đang có của người dùng.
+- Máy chủ Streamlit khởi động tại `http://127.0.0.1:8501`, kiểm tra sức khỏe trả `200 OK`. Phần tự động của AC-6 đạt; phần kiểm tra trực tiếp bằng Chrome chưa thực hiện được: công cụ Computer Use hết thời gian chờ quyền truy cập ứng dụng. Không ghi nhận phần này là đã kiểm bằng tay.
+- Tệp mã nguồn, giao diện và báo cáo dùng UTF-8; dữ liệu mô phỏng và tệp probe/bộ thu riêng của người dùng không được commit. Không làm giai đoạn 6, không viết kết nối SSI v2 hay v3 và không cần `.env`.
+- `TODO(decision)` còn ba điểm từ giai đoạn trước: imbalance3 rỗng, Time sai định dạng và đúng biên 90 giây. Không xác minh [U] nào bằng dữ liệu thật; mô tả SSI v2 đã được đánh dấu lỗi thời, định dạng v3 vẫn chưa biết.
+- Bước tiếp theo: người dùng mở ba tab tại địa chỉ trên để kiểm tra trực tiếp giao diện; kết nối dữ liệu thật chỉ xem xét trong một yêu cầu riêng khi có đặc tả v3 đã xác minh.

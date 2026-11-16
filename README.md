@@ -6,12 +6,14 @@ Chạy sản phẩm (Python ≥ 3.11):
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m hct demo
+python -m hct demo --raw data/demo_raw.db
 streamlit run hct/app/main.py
 pytest -q
 ```
 
 `demo` tạo `data/raw.db`, `data/hct.db`, CSV có nhãn mô phỏng và hình PNG trong `out/`. Các lệnh rời: `mock`, `clean`, `grid`, `score`, `evaluate`, `export`; xem `python -m hct --help`. Có thể đặt `--config config.yaml` trước tên lệnh. `demo` hỗ trợ `--raw`, `--db`, `--out` để dùng đường dẫn khác. Ứng dụng mở cơ sở dữ liệu dẫn xuất chỉ đọc; không cần khóa hay `.env`. Đặt biến môi trường `HCT_DB` nếu cần xem một cơ sở dữ liệu mô phỏng khác.
+
+Lệnh ví dụ ở trên dùng riêng `data/demo_raw.db`, tránh đụng tới dữ liệu raw đang có. Nếu bỏ `--raw`, mặc định theo `config.yaml`. Bộ sinh mock từ chối ghi đè cơ sở dữ liệu chưa được xác định là mô phỏng. Các tệp dữ liệu và `out/` không được commit.
 
 Gói này đủ để một lập trình viên mới xây sản phẩm mà không phải đoán quyết định nghiệp vụ. Phát triển bằng **dữ liệu mô phỏng trước**; phần dữ liệu thật chờ khóa SSI.
 
