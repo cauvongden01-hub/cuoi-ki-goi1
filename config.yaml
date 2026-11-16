@@ -1,0 +1,20 @@
+timezone: Asia/Ho_Chi_Minh        # dự phòng UTC+7 cố định
+market: HOSE
+price_scale: 1                    # [U] đơn vị giá streaming
+paths: {raw_db: data/raw.db, hct_db: data/hct.db}
+grid: {sessions: [["09:15","11:30"],["13:00","14:30"]], gap_silence_seconds: 90}
+features: {w_minutes: 5, vbar_days: 20, vbar_min_days: 10}
+model:
+  weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+  observation_slots: ["10:00","11:00","13:30","14:00"]
+  band_percentiles: [33, 67]
+  alert_percentile: 10
+  alert_horizon_minutes: 15
+validation:
+  n_train_days: 3
+  n_test_days: 2
+  min_events_per_group: 20
+  bootstrap: {B: 1000, seed: 42, ci: [2.5, 97.5], min_clusters: 20}
+sensitivity: {weights: [[0.3333333,0.3333333,0.3333333],[0.5,0.25,0.25],[0.25,0.5,0.25],[0.25,0.25,0.5]], w_minutes: [3,5,10]}
+cleaning: {reject_out_of_order: true}
+collector: {channel: "X:ALL", stop_at: "15:00", silence_limit_seconds: 90, batch_size: 500, flush_every_seconds: 2.0, rest_min_interval_seconds: 0.3}

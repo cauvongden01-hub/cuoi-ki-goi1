@@ -1,0 +1,67 @@
+[
+ {
+  "line": 1,
+  "label": "ok_1",
+  "expect": "accepted"
+ },
+ {
+  "line": 2,
+  "label": "dup_of_ok_1",
+  "expect": "rejected:duplicate"
+ },
+ {
+  "line": 3,
+  "label": "ok_changed_q",
+  "expect": "accepted"
+ },
+ {
+  "line": 4,
+  "label": "out_of_order",
+  "expect": "rejected:out_of_order"
+ },
+ {
+  "line": 5,
+  "label": "object_content",
+  "expect": "accepted"
+ },
+ {
+  "line": 6,
+  "label": "bad_json",
+  "expect": "rejected:bad_json"
+ },
+ {
+  "line": 7,
+  "label": "missing_ceiling",
+  "expect": "rejected:missing_reference_prices"
+ },
+ {
+  "line": 8,
+  "label": "price_order",
+  "expect": "rejected:price_order"
+ },
+ {
+  "line": 9,
+  "label": "non_hose",
+  "expect": "rejected:not_in_scope"
+ },
+ {
+  "line": 10,
+  "label": "negative_vol",
+  "expect": "rejected:negative_volume"
+ },
+ {
+  "line": 11,
+  "label": "stale_date",
+  "expect": "rejected:stale_date"
+ },
+ {
+  "line": 12,
+  "label": "other_channel",
+  "expect": "skipped:other_channel"
+ },
+ {
+  "line": 13,
+  "label": "non_numeric_level",
+  "expect": "accepted_with_null_level"
+ }
+]

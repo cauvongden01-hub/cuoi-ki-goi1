@@ -1,0 +1,963 @@
+{
+ "w": 5,
+ "cases": [
+  {
+   "id": "C1_steady",
+   "desc": "tran 11 slot lien tuc, Q khong doi: D=10, T=0, R=Q/vbar",
+   "w": 5,
+   "vbar": 2000,
+   "index": 10,
+   "slots": [
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 10,
+    "status": "OK",
+    "t": 0.0,
+    "r": 0.5
+   }
+  },
+  {
+   "id": "C2_growing",
+   "desc": "Q tang gap doi sau moi 5 slot: T=ln2",
+   "w": 5,
+   "vbar": 2000,
+   "index": 10,
+   "slots": [
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1149,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1320,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1516,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1741,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 2297,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 2639,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 3031,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 3482,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 4000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 10,
+    "status": "OK",
+    "t": 0.6931471806,
+    "r": 2.0
+   }
+  },
+  {
+   "id": "C3_young",
+   "desc": "chuoi bat dau o slot 3, tai slot 6 moi D=3 < w=5: khong cham diem",
+   "w": 5,
+   "vbar": 2000,
+   "index": 6,
+   "slots": [
+    {
+     "state": "NONE",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "NONE",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "NONE",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 3,
+    "status": "NOT_SCORED_YOUNG"
+   }
+  },
+  {
+   "id": "C4_reenter",
+   "desc": "roi tran 1 slot roi quay lai: chuoi reset, D=3 < w",
+   "w": 5,
+   "vbar": 2000,
+   "index": 10,
+   "slots": [
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "NONE",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 3,
+    "status": "NOT_SCORED_YOUNG"
+   }
+  },
+  {
+   "id": "C5_contested",
+   "desc": "con lenh ban o gia tran: CONTESTED, khong cham diem",
+   "w": 5,
+   "vbar": 2000,
+   "index": 6,
+   "slots": [
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CONTESTED",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "status": "NOT_SCORED_CONTESTED"
+   }
+  },
+  {
+   "id": "C6_gap_in_streak",
+   "desc": "chuoi di qua 1 slot mat du lieu (collector dut): loai khoi huan luyen/kiem chung",
+   "w": 5,
+   "vbar": 2000,
+   "index": 10,
+   "slots": [
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": true
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 10,
+    "status": "NOT_SCORED_GAP"
+   }
+  },
+  {
+   "id": "C7_floor",
+   "desc": "san: Q la khoi luong cho ban muc 1; Q giam nua: T=ln(0.5)",
+   "w": 5,
+   "vbar": 1000,
+   "index": 10,
+   "slots": [
+    {
+     "state": "FLOOR",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 2000,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 1800,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 1500,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 1200,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 1100,
+     "gap": false
+    },
+    {
+     "state": "FLOOR",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "FLOOR",
+    "d": 10,
+    "status": "OK",
+    "t": -0.6931471806,
+    "r": 1.0
+   }
+  },
+  {
+   "id": "C8_no_history",
+   "desc": "vbar thieu: khong cham diem",
+   "w": 5,
+   "vbar": null,
+   "index": 10,
+   "slots": [
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 10,
+    "status": "NOT_SCORED_NO_HISTORY"
+   }
+  },
+  {
+   "id": "C9_boundary",
+   "desc": "D == w dung bien: duoc cham diem (D=5)",
+   "w": 5,
+   "vbar": 500,
+   "index": 6,
+   "slots": [
+    {
+     "state": "NONE",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    },
+    {
+     "state": "CEIL",
+     "q": 1000,
+     "gap": false
+    }
+   ],
+   "expect": {
+    "side": "CEIL",
+    "d": 5,
+    "status": "OK",
+    "t": 0.0,
+    "r": 2.0
+   }
+  }
+ ],
+ "book_cases": [
+  {
+   "id": "B1",
+   "desc": "tran, ben ban = 0",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     107000,
+     5000
+    ],
+    [
+     106900,
+     100
+    ],
+    [
+     106800,
+     50
+    ]
+   ],
+   "asks": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "expect": {
+    "state": "CEIL",
+    "q": 5000
+   }
+  },
+  {
+   "id": "B2",
+   "desc": "tran, ben ban rong (None)",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     107000,
+     5000
+    ]
+   ],
+   "asks": [
+    [
+     null,
+     null
+    ]
+   ],
+   "expect": {
+    "state": "CEIL",
+    "q": 5000
+   }
+  },
+  {
+   "id": "B3",
+   "desc": "tran, ben ban chuoi rong",
+   "ceiling": "107000",
+   "floor": "93000",
+   "bids": [
+    [
+     "107000",
+     "5000"
+    ]
+   ],
+   "asks": [
+    [
+     "",
+     ""
+    ]
+   ],
+   "expect": {
+    "state": "CEIL",
+    "q": 5000
+   }
+  },
+  {
+   "id": "B4",
+   "desc": "con ban o gia tran => tranh chap",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     107000,
+     5000
+    ]
+   ],
+   "asks": [
+    [
+     107000,
+     100
+    ]
+   ],
+   "expect": {
+    "state": "CONTESTED",
+    "q": null
+   }
+  },
+  {
+   "id": "B5",
+   "desc": "san, ben mua = 0",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     0,
+     0
+    ]
+   ],
+   "asks": [
+    [
+     93000,
+     7000
+    ],
+    [
+     93100,
+     10
+    ],
+    [
+     93200,
+     5
+    ]
+   ],
+   "expect": {
+    "state": "FLOOR",
+    "q": 7000
+   }
+  },
+  {
+   "id": "B6",
+   "desc": "so thuc bi sai so: 107000.0 van bang tran",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     107000.0,
+     5000.0
+    ]
+   ],
+   "asks": [
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "expect": {
+    "state": "CEIL",
+    "q": 5000
+   }
+  },
+  {
+   "id": "B7",
+   "desc": "khong o tran/san",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     100000,
+     5000
+    ]
+   ],
+   "asks": [
+    [
+     100100,
+     4000
+    ]
+   ],
+   "expect": {
+    "state": "NONE",
+    "q": null
+   }
+  },
+  {
+   "id": "B8",
+   "desc": "gia tran nhung khoi luong 0: khong tinh la o tran",
+   "ceiling": 107000,
+   "floor": 93000,
+   "bids": [
+    [
+     107000,
+     0
+    ]
+   ],
+   "asks": [
+    [
+     0,
+     0
+    ]
+   ],
+   "expect": {
+    "state": "NONE",
+    "q": null
+   }
+  }
+ ],
+ "ecdf": [
+  {
+   "train": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "x": 2,
+   "expect": 0.5
+  },
+  {
+   "train": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "x": 0,
+   "expect": 0.125
+  },
+  {
+   "train": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "x": 5,
+   "expect": 0.875
+  },
+  {
+   "train": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "x": 2.5,
+   "expect": 0.75
+  },
+  {
+   "train": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "x": 3,
+   "expect": 0.875
+  },
+  {
+   "train": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "x": 1,
+   "expect": 0.125
+  }
+ ],
+ "score": {
+  "fr": 0.5,
+  "ft": 0.125,
+  "fd": 0.875,
+  "weights": [
+   0.3333333333333333,
+   0.3333333333333333,
+   0.3333333333333333
+  ],
+  "expect_S": 50.0
+ },
+ "bands": {
+  "train_s": [
+   10,
+   20,
+   30,
+   40,
+   50,
+   60,
+   70,
+   80,
+   90,
+   100
+  ],
+  "q33": 39.7,
+  "q67": 70.3,
+  "percentile_method": "numpy linear",
+  "examples": [
+   {
+    "s": 70.3,
+    "band": "MANH"
+   },
+   {
+    "s": 70.29,
+    "band": "TRUNG_BINH"
+   },
+   {
+    "s": 39.7,
+    "band": "TRUNG_BINH"
+   },
+   {
+    "s": 39.69,
+    "band": "MONG"
+   }
+  ]
+ },
+ "metrics": {
+  "auc": [
+   {
+    "scores": [
+     0.1,
+     0.4,
+     0.35,
+     0.8
+    ],
+    "labels": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "expect": 0.75
+   },
+   {
+    "scores": [
+     1,
+     1
+    ],
+    "labels": [
+     0,
+     1
+    ],
+    "expect": 0.5
+   },
+   {
+    "scores": [
+     1,
+     2
+    ],
+    "labels": [
+     1,
+     1
+    ],
+    "expect": null,
+    "note": "mot lop => khong tinh duoc"
+   }
+  ],
+  "brier": [
+   {
+    "p": [
+     0.9,
+     0.2
+    ],
+    "y": [
+     1,
+     0
+    ],
+    "expect": 0.025
+   }
+  ],
+  "imbalance3": [
+   {
+    "vols": [
+     5000,
+     100,
+     50
+    ],
+    "expect": 0.970873786407767
+   },
+   {
+    "vols": [
+     100,
+     0,
+     0
+    ],
+    "expect": 1.0
+   },
+   {
+    "vols": [
+     0,
+     0,
+     0
+    ],
+    "expect": null
+   }
+  ]
+ }
+}

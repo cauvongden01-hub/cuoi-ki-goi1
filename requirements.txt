@@ -1,0 +1,9 @@
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+pyyaml>=6.0
+streamlit>=1.36
+plotly>=5.20
+tzdata>=2024.1
+ssi-fc-data>=2.2.2
+pytest>=8.0
