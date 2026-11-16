@@ -5,5 +5,5 @@ pyyaml>=6.0
 streamlit>=1.36
 plotly>=5.20
 tzdata>=2024.1
-ssi-fc-data>=2.2.2
+matplotlib>=3.8
 pytest>=8.0

@@ -1,0 +1,73 @@
+"""Offline mock-only command line. No API connection commands."""
+import argparse
+from copy import deepcopy
+import json
+from pathlib import Path
+
+from hct.config import load_config
+
+
+def demo(raw, db, out, config=None):
+    from hct.sources.mock import generate_mock
+    from hct.data.clean import clean
+    from hct.finance.grid import build_grid
+    from hct.analytics.pipeline import score_database
+    from hct.analytics.evaluate import evaluate_database
+    from hct.analytics.export import export_database
+    cfg = deepcopy(load_config() if config is None else config)
+    cfg["paths"] = {"raw_db": str(Path(raw).resolve()), "hct_db": str(Path(db).resolve())}
+    generate_mock(raw)
+    clean(raw, db, cfg)
+    build_grid(db, raw, cfg)
+    score_database(db, raw, cfg)
+    evaluate_database(db, raw)
+    return export_database(db, out)
+
+
+def main(argv=None):
+    import sys
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Sức mạnh hàng chờ — chỉ dữ liệu mô phỏng")
+    parser.add_argument("--config", type=Path)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--db", type=Path)
+        if name != "mock":
+            sub.add_argument("--raw", type=Path)
+        if name in ("clean", "export", "demo"):
+            sub.add_argument("--out", type=Path)
+    args = parser.parse_args(argv)
+    cfg = load_config(args.config)
+    raw = getattr(args, "raw", None) or Path(cfg["paths"]["raw_db"])
+    db = args.db or Path(cfg["paths"]["hct_db"])
+    try:
+        if args.command == "mock":
+            from hct.sources.mock import generate_mock
+            generate_mock(args.db or raw)
+        elif args.command == "clean":
+            from hct.data.clean import clean
+            print(json.dumps(clean(raw, args.out or db, cfg)))
+        elif args.command == "grid":
+            from hct.finance.grid import build_grid
+            build_grid(db, raw, cfg)
+        elif args.command == "score":
+            from hct.analytics.pipeline import score_database
+            cfg["paths"]["raw_db"] = str(raw.resolve())
+            score_database(db, raw, cfg)
+        elif args.command == "evaluate":
+            from hct.analytics.evaluate import evaluate_database
+            result = evaluate_database(db, raw)
+            print(result["conclusion"])
+        elif args.command == "export":
+            from hct.analytics.export import export_database
+            export_database(db, args.out or Path("out"))
+        else:
+            result = demo(raw, db, args.out or Path("out"), cfg)
+            print(result["source"])
+            print(result["conclusion"])
+        return 0
+    except (ValueError, OSError) as error:
+        parser.exit(1, f"Không hoàn thành: {error}\n")

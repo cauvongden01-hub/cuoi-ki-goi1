@@ -1,5 +1,18 @@
 # Gói tài liệu cho Codex — "Sức mạnh hàng chờ trần/sàn" (HOSE)
 
+> **Phiên bản hiện tại chỉ dùng dữ liệu mô phỏng, giai đoạn 0–5.** Không có kết nối SSI. Mô tả SSI v2 và bộ thu trong tài liệu gốc đã lỗi thời; định dạng v3 chưa xác minh. Không chạy các tệp probe/bộ thu để dùng ứng dụng này.
+
+Chạy sản phẩm (Python ≥ 3.11):
+
+```powershell
+python -m pip install -r requirements.txt
+python -m hct demo
+streamlit run hct/app/main.py
+pytest -q
+```
+
+`demo` tạo `data/raw.db`, `data/hct.db`, CSV có nhãn mô phỏng và hình PNG trong `out/`. Các lệnh rời: `mock`, `clean`, `grid`, `score`, `evaluate`, `export`; xem `python -m hct --help`. Có thể đặt `--config config.yaml` trước tên lệnh. `demo` hỗ trợ `--raw`, `--db`, `--out` để dùng đường dẫn khác. Ứng dụng mở cơ sở dữ liệu dẫn xuất chỉ đọc; không cần khóa hay `.env`. Đặt biến môi trường `HCT_DB` nếu cần xem một cơ sở dữ liệu mô phỏng khác.
+
 Gói này đủ để một lập trình viên mới xây sản phẩm mà không phải đoán quyết định nghiệp vụ. Phát triển bằng **dữ liệu mô phỏng trước**; phần dữ liệu thật chờ khóa SSI.
 
 ## Nội dung

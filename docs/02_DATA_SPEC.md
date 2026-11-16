@@ -1,5 +1,7 @@
 # 02 — Đặc tả dữ liệu
 
+> **Cảnh báo lỗi thời:** theo cập nhật của người dùng, SSI đã chuyển sang API v3 (`ssi-sdk`). Mục 1, 7, 8 bên dưới mô tả v2 và không được dùng để triển khai. Trong phạm vi giai đoạn 0–5 chỉ dùng fixture và mock; không viết kết nối SSI và không suy đoán định dạng v3. Mục 2–6 về canonical schema, làm sạch, lưới và mock vẫn áp dụng. `reference/collect_raw.py` cũng đã lỗi thời.
+
 Nhãn xác minh dùng xuyên suốt tài liệu:
 
 | Nhãn | Nghĩa |

@@ -35,14 +35,15 @@ def _merge(base, overrides):
     return base
 
 
-def load_config(path=None, env_path=None):
+def load_config(path=None, env_path=None, *, with_env=False):
     with DEFAULT_CONFIG.open(encoding="utf-8") as stream:
         config = yaml.safe_load(stream)
     if path is not None:
         with Path(path).open(encoding="utf-8") as stream:
             overrides = yaml.safe_load(stream) or {}
         if not isinstance(overrides, dict):
-            raise ValueError("C?u h?nh YAML ph?i l? m?t ?nh x?")
+            raise ValueError("Cấu hình YAML phải là một ánh xạ")
         config = _merge(deepcopy(config), overrides)
-    load_env(Path(path).parent / ".env" if env_path is None and path else (env_path or DEFAULT_CONFIG.parent / ".env"))
+    if with_env or env_path is not None:
+        load_env(Path(path).parent / ".env" if env_path is None and path else (env_path or DEFAULT_CONFIG.parent / ".env"))
     return config

@@ -1,5 +1,7 @@
 # AGENTS.md — Hướng dẫn cho Codex
 
+> Cập nhật phạm vi theo người dùng: chỉ thực hiện giai đoạn 0–5 bằng dữ liệu mô phỏng. SSI đã chuyển sang v3 (`ssi-sdk`), định dạng dữ liệu thật chưa biết. Không làm giai đoạn 6, không viết kết nối SSI, không dùng thư viện/kết nối v2. Phần SSI v2 trong `02_DATA_SPEC.md` mục 1, 7, 8 và `reference/collect_raw.py` chỉ là tài liệu lưu trữ đã lỗi thời; không dùng làm căn cứ triển khai. Công thức, canonical schema, fixtures và mock vẫn áp dụng.
+
 Bạn xây sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE) theo bốn đặc tả trong `docs/`. Người dùng là sinh viên làm đồ án, dùng bạn để viết mã; họ **chưa có khóa dữ liệu thật**, nên toàn bộ phát triển làm bằng dữ liệu mô phỏng trước.
 
 ## 1. Thứ tự đọc

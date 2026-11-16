@@ -7,7 +7,7 @@ from .features import imbalance3
 def ecdf_midrank(train, x):
     ordered = sorted(train)
     if not ordered:
-        raise ValueError("ECDF c?n d? li?u hu?n luy?n")
+        raise ValueError("ECDF cần dữ liệu huấn luyện")
     value = max(ordered[0], min(x, ordered[-1]))
     left, right = bisect_left(ordered, value), bisect_right(ordered, value)
     return (left + right) / (2 * len(ordered))
@@ -15,7 +15,7 @@ def ecdf_midrank(train, x):
 
 def score(fr, ft, fd, weights=(1/3, 1/3, 1/3)):
     if len(weights) != 3:
-        raise ValueError("C?n ba tr?ng s? R, T, D")
+        raise ValueError("Cần ba trọng số R, T, D")
     return 100 * sum(weight * value for weight, value in zip(weights, (fr, ft, fd)))
 
 
@@ -32,7 +32,7 @@ def band_of(s, q33, q67):
 
 def auc(scores, labels):
     if len(scores) != len(labels):
-        raise ValueError("?i?m v? nh?n ph?i c? c?ng ?? d?i")
+        raise ValueError("Điểm và nhãn phải có cùng độ dài")
     positives = sum(label == 1 for label in labels)
     negatives = sum(label == 0 for label in labels)
     if not positives or not negatives:
@@ -54,5 +54,5 @@ def auc(scores, labels):
 
 def brier(p, y):
     if len(p) != len(y) or not len(p):
-        raise ValueError("X?c su?t v? nh?n ph?i c?ng ?? d?i v? kh?ng r?ng")
+        raise ValueError("Xác suất và nhãn phải cùng độ dài và không rỗng")
     return sum((probability - label)**2 for probability, label in zip(p, y)) / len(p)

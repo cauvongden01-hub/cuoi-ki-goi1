@@ -184,8 +184,24 @@ class MockSource:
         """
         path = Path(db).resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
-        if any(Path(str(path) + suffix).exists() for suffix in ("-wal", "-shm")):
-            raise ValueError("Hãy đóng kết nối cơ sở dữ liệu đích trước khi sinh lại mock")
+        if path.exists():
+            with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as existing:
+                tables = {row[0] for row in existing.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                is_mock = ("daily_prices" in tables and existing.execute(
+                    "SELECT COUNT(*) FROM daily_prices WHERE source='mock'").fetchone()[0] > 0
+                    and existing.execute("SELECT COUNT(*) FROM daily_prices WHERE source IS NULL OR source!='mock'").fetchone()[0] == 0)
+                is_empty_raw = "raw_messages" in tables and existing.execute("SELECT COUNT(*) FROM raw_messages").fetchone()[0] == 0
+                if not is_mock and not is_empty_raw:
+                    raise ValueError("Không ghi đè cơ sở dữ liệu chưa xác định là mock. Hãy chọn đường dẫn --raw khác")
+        if path.exists() and any(Path(str(path) + suffix).exists() for suffix in ("-wal", "-shm")):
+            # A final read-only connection can leave empty WAL sidecars behind.
+            # Let SQLite checkpoint/remove them; never unlink live WAL files.
+            with closing(sqlite3.connect(path, timeout=1)) as existing:
+                busy, _, _ = existing.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                if busy:
+                    raise ValueError("Hãy đóng kết nối cơ sở dữ liệu đích trước khi sinh lại mock")
+            if any(Path(str(path) + suffix).exists() for suffix in ("-wal", "-shm")):
+                raise ValueError("Hãy đóng kết nối cơ sở dữ liệu đích trước khi sinh lại mock")
         rows, daily, logs, truth = self._dataset()
         with TemporaryDirectory(prefix="hct-mock-", dir=path.parent) as directory:
             temporary = Path(directory) / "mock.db"

@@ -4,7 +4,7 @@ from math import log
 
 def features(slots, i, w=5, vbar=None):
     if w < 1:
-        raise ValueError("C?a s? ph?i l?n h?n 0")
+        raise ValueError("Cửa sổ phải lớn hơn 0")
     if not 0 <= i < len(slots):
         raise IndexError(i)
     current = slots[i]

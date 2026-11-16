@@ -221,3 +221,13 @@ def test_seed_changes_output_and_faults_are_optional():
     assert first != other
     with pytest.raises(ValueError):
         MockSource(days=[])
+
+
+def test_mock_refuses_to_overwrite_unidentified_raw(tmp_path):
+    path = init_db(tmp_path / "unknown.db", "raw")
+    with closing(sqlite3.connect(path)) as conn, conn:
+        conn.execute("INSERT INTO raw_messages(recv_ts,trading_day,payload) VALUES (?,?,?)", (f"{DAY} 10:00:00.000", DAY, "preserve"))
+    with pytest.raises(ValueError, match="mock"):
+        MockSource().write(path)
+    with closing(sqlite3.connect(path)) as conn:
+        assert conn.execute("SELECT payload FROM raw_messages").fetchone()[0] == "preserve"

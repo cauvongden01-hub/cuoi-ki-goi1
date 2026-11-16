@@ -1,5 +1,7 @@
 # Nhật ký xác minh dữ liệu thật
 
+> Cập nhật phạm vi: toàn bộ bảng U1–U10 gốc bên dưới chỉ là ghi chép lịch sử v2, không phải đặc tả v3. Dữ liệu thật v3 chưa biết; không quan sát hoặc kết nối SSI trong giai đoạn 0–5. Các kiểm thử chỉ xác nhận hành vi của fixture/mock, không xác nhận giao thức thật.
+
 Giai đoạn 2 chỉ kiểm bằng fixture và dữ liệu mô phỏng, chưa kiểm bằng dữ liệu thật. Không đọc khóa hoặc gọi API SSI.
 
 | ID | Trạng thái hiện tại | Nơi sửa theo đặc tả |

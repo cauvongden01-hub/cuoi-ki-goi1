@@ -7,7 +7,7 @@ HCT_SCHEMA = "CREATE TABLE IF NOT EXISTS securities(symbol TEXT PRIMARY KEY, mar
 
 def init_db(path, kind="hct"):
     if kind not in ("raw", "hct"):
-        raise ValueError("Lo?i c? s? d? li?u ph?i l? raw ho?c hct")
+        raise ValueError("Loại cơ sở dữ liệu phải là raw hoặc hct")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
