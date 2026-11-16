@@ -1,9 +1,9 @@
-# Giai ?o?n 0 v? 1
+# Giai đoạn 0 và 1
 
-- G?0: config YAML v? n?p .env (bi?n m?i tr??ng ?u ti?n), m?i gi? UTC+7 d? ph?ng, ?? hai l??c ?? SQLite/WAL; ?? t?o data/hct.db r?ng. AC-9 xanh.
-- G?1: c?c h?m thu?n book_state, D/T/R, ECDF, S, m?c, AUC, Brier, imbalance3; kh?p to?n b? finance_cases.json. AC-1 xanh. Kh?ng import oracle v?o hct.
-- Ki?m tra: `python -m pytest -q` v? `pytest -q`: 48 test; g?m fixture, th?i gian thi?u tzdata, c?u h?nh/.env, l??c ?? idempotent, b?o m?t v? kh?ng d?ng d? li?u t??ng lai trong h?m thu?n.
-- C?ng c? tham chi?u ?? ch?y tr??c khi vi?t m?: make_fixtures, gen_mock, reference_pipeline. K?t qu? 69932 accepted, 723 duplicate, 5 bad_json, 5 other_channel; c?c s? li?u kh?p golden_mock. ??y ch? l? ki?m b? tham chi?u, ch?a ph?i pipeline s?n ph?m (giai ?o?n 2 tr? ?i).
-- TODO(decision): imbalance3 t?ng b?ng 0: m?c 5 c?a 03 ghi 0 nh?ng fixture/oracle ghi null. ?ang theo fixture: tr? None. Ch?a s?a ??c t? hay fixture.
-- [U] ?? ch?m: U1 (b?n r?ng: 0, chu?i r?ng, thi?u, null) ?? ki?m b?ng fixture; U3 gi? price_scale=1 theo m?c ??nh. Ch?a ki?m b?ng d? li?u th?t, kh?ng g?i SSI v? kh?ng c?n kh?a.
-- B??c ti?p: giai ?o?n 2, l?m s?ch v? ch?t l??ng d? li?u, AC-2.
+- GĐ0: cấu hình YAML và nạp `.env` (ưu tiên biến môi trường), múi giờ UTC+7 dự phòng, đủ hai lược đồ SQLite/WAL; đã tạo `data/hct.db` rỗng. AC-9 xanh.
+- GĐ1: các hàm thuần `book_state`, D/T/R, ECDF, S, mức, AUC, Brier, `imbalance3`; khớp toàn bộ `finance_cases.json`. AC-1 xanh. Không import oracle vào `hct`.
+- Kiểm tra: `python -m pytest -q` và `pytest -q`: **48 test xanh**; gồm fixture, thời gian thiếu tzdata, cấu hình/`.env`, lược đồ idempotent, bảo mật và không dùng dữ liệu tương lai trong hàm thuần.
+- Công cụ tham chiếu đã chạy trước khi viết mã: `make_fixtures`, `gen_mock`, `reference_pipeline`. Kết quả: 69.932 tin chấp nhận, 723 tin trùng, 5 tin JSON hỏng, 5 tin thuộc kênh khác; các số liệu khớp `golden_mock`. Đây chỉ là kiểm tra bộ tham chiếu, chưa phải quy trình xử lý của sản phẩm (giai đoạn 2 trở đi).
+- `TODO(decision)`: khi tổng khối lượng bằng 0, mục 5 của tài liệu `03_FINANCE_SPEC.md` ghi `imbalance3` bằng 0 nhưng fixture/oracle ghi `null`. Hiện theo fixture: trả `None`. Chưa sửa đặc tả hay fixture.
+- Các mục [U] đã chạm tới: U1 (bên rỗng: 0, chuỗi rỗng, thiếu, `null`) đã kiểm bằng fixture; U3 giữ `price_scale=1` theo mặc định. Chưa kiểm bằng dữ liệu thật, không gọi SSI và không cần khóa.
+- Bước tiếp theo: giai đoạn 2 — làm sạch và chất lượng dữ liệu, AC-2.
