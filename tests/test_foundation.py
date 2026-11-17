@@ -13,19 +13,19 @@ def test_config_defaults_and_override(tmp_path):
 
 
 def test_env_precedence(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("SSI_CONSUMER_ID", "existing")
-    monkeypatch.delenv("SSI_CONSUMER_SECRET", raising=False)
+    monkeypatch.setenv("SSI_API_KEY", "existing")
+    monkeypatch.delenv("SSI_API_SECRET", raising=False)
     path = tmp_path / ".env"
-    path.write_text('SSI_CONSUMER_ID=ignored\nSSI_CONSUMER_SECRET="sample-placeholder"\nUNRELATED=no\n')
+    path.write_text('SSI_API_KEY=ignored\nSSI_API_SECRET="sample-placeholder"\nUNRELATED=no\n')
     load_env(path)
     import os
-    assert os.environ["SSI_CONSUMER_ID"] == "existing"
-    assert os.environ["SSI_CONSUMER_SECRET"] == "sample-placeholder"
+    assert os.environ["SSI_API_KEY"] == "existing"
+    assert os.environ["SSI_API_SECRET"] == "sample-placeholder"
     assert capsys.readouterr() == ("", "")
 
 
 def test_schemas(tmp_path):
-    for kind, count in [("hct", 10), ("raw", 2)]:
+    for kind, count in [("hct", 11), ("raw", 4)]:
         path = tmp_path / kind / "test.db"
         init_db(path, kind)
         init_db(path, kind)

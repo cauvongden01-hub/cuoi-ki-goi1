@@ -21,7 +21,7 @@
  },
  {
   "line": 5,
-  "label": "object_content",
+  "label": "ok_floor_side",
   "expect": "accepted"
  },
  {
@@ -31,7 +31,7 @@
  },
  {
   "line": 7,
-  "label": "missing_ceiling",
+  "label": "missing_reference",
   "expect": "rejected:missing_reference_prices"
  },
  {
@@ -41,7 +41,7 @@
  },
  {
   "line": 9,
-  "label": "non_hose",
+  "label": "not_in_scope_cw",
   "expect": "rejected:not_in_scope"
  },
  {
@@ -61,7 +61,7 @@
  },
  {
   "line": 13,
-  "label": "non_numeric_level",
-  "expect": "accepted_with_null_level"
+  "label": "short_levels",
+  "expect": "accepted"
  }
 ]

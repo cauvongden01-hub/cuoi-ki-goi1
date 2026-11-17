@@ -66,7 +66,7 @@ def evaluate_database(db, raw=None, *, include_sensitivity=True):
     raw = raw if raw is not None else cfg["paths"]["raw_db"]
     grid, events, history = read_inputs(db, raw)
     rows, recomputed, sequences, _ = compute_scores(grid, history, cfg)
-    observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"])
+    observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"))
     train = [r for r in observations if r["trading_date"] in params["train_days"]]
     test = [r for r in observations if r["trading_date"] in params["test_days"]]
     if any(recomputed[key] != params[key] for key in ("ecdfs", "q33", "q67", "dS_p10")):
@@ -107,8 +107,8 @@ def evaluate_database(db, raw=None, *, include_sensitivity=True):
     with closing(sqlite3.connect(Path(db))) as conn, conn:
         conn.execute("DELETE FROM observations")
         conn.execute("DELETE FROM eval_results")
-        columns = ("trading_date", "symbol", "slot", "side", "q", "r", "t", "d", "s", "imb3", "y", "final_state")
-        conn.executemany("INSERT INTO observations VALUES (" + ",".join(["?"] * 12) + ")", [tuple(row[k] for k in columns) for row in observations])
+        columns = ("trading_date", "symbol", "slot", "side", "q", "r", "t", "d", "s", "imb3", "y", "final_state", "label_source")
+        conn.executemany("INSERT INTO observations VALUES (" + ",".join(["?"] * 13) + ")", [tuple(row[k] for k in columns) for row in observations])
         conn.executemany("INSERT INTO eval_results VALUES (?,?,?,?,?,?,?,?,?,?)", records)
         params["evaluation"] = summary
         conn.execute("UPDATE models SET params_json=? WHERE model_id=?", (json.dumps(params, ensure_ascii=False, sort_keys=True), model_id))

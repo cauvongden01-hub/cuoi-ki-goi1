@@ -10,10 +10,10 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 |---|---|
 | D1 | Chỉ **HOSE**, chỉ cổ phiếu |
 | D2 | **5 phiên** tự thu; 3 phiên đầu huấn luyện, 2 phiên cuối kiểm tra |
-| D3 | Thiết kế **độc lập nguồn dữ liệu**: `MockSource` và `SsiSource`; NEO chỉ thêm nếu người dùng cung cấp tài liệu NEO (không làm bây giờ) |
+| D3 | Nguồn dữ liệu: **SSI FastConnect v3** (`ssi-sdk`, đã quan sát thật 17/11); thiết kế vẫn độc lập nguồn: `MockSource` (cùng định dạng tin thật) và `SsiSource`. NEO không làm |
 | D4 | Tham số: `w=5` phút, lưới 1 phút, `V̄` = 20 phiên trước (tối thiểu 10), mốc quan sát 10:00/11:00/13:30/14:00, cảnh báo ΔS ≤ p10, chân trời cảnh báo 15 phút, mất dữ liệu = im lặng > 90 giây |
 | D5 | Ba trọng số bằng nhau (1/3) |
-| D6 | Python ≥ 3.11, SQLite, Streamlit; thư viện: numpy, pandas, scikit-learn, pyyaml, plotly, tzdata, ssi-fc-data, pytest |
+| D6 | Python ≥ 3.11, SQLite, Streamlit; thư viện: numpy, pandas, scikit-learn, pyyaml, plotly, tzdata, ssi-sdk, pytest |
 | D7 | Tên mã nguồn tiếng Anh; tài liệu, giao diện, thông báo cho người dùng cuối tiếng Việt |
 | D8 | **Một** ứng dụng Streamlit với 3 tab |
 | D9 | Hai tệp SQLite: `data/raw.db` (bộ thu) và `data/hct.db` (dẫn xuất); giao diện chỉ đọc |
@@ -24,9 +24,9 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 ## 3. Yêu cầu chức năng
 | ID | Yêu cầu | Module | Kiểm bằng |
 |---|---|---|---|
-| FR-01 | Thu nguyên văn tin kênh `X:ALL` vào `raw_messages`; không mất tin khi nối lại; nhật ký sự kiện | `collector` | T-COL |
+| FR-01 | Thu nguyên văn tin `QuoteMessage` của board HOSE (`subscribe_board`) vào `raw_messages`; không mất tin khi nối lại; nhật ký sự kiện | `collector` | T-COL |
 | FR-02 | Tự nối lại lùi lũy tiến, xin token mới, phát hiện im lặng >90 s, tự dừng sau 15:00 | `collector` | T-COL |
-| FR-03 | Nạp lịch sử khối lượng và đối chiếu nhãn qua REST `DailyStockPrice` (cần khóa; có thể bỏ qua khi mock) | `ssi_api` | T-REST (mock HTTP) |
+| FR-03 | Chụp `master_snapshot` (trần/sàn/tham chiếu, thử lại đến khi có dữ liệu) và `daily_ohlc` (khối lượng lịch sử) qua `ssi-sdk` | `collector` | T-COL (SDK giả) |
 | FR-10 | Làm sạch `raw_messages` → `book_events`/`rejected_messages` theo bảng `02` mục 3, idempotent | `data` | T-CLEAN |
 | FR-11 | Ghi chỉ số chất lượng `data_quality` mỗi ngày | `data` | T-CLEAN |
 | FR-20 | Dựng lưới 1 phút, LOCF, cờ `gap`, trạng thái `CEIL/FLOOR/CONTESTED/NONE` | `finance` | T-GRID, T-FIN |
@@ -41,7 +41,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | FR-51 | Xuất bảng/hình cho báo cáo ra `out/` (CSV + PNG) | `analytics` | T-E2E |
 
 ## 4. Yêu cầu phi chức năng
-- **NFR-SEC:** không có khóa trong mã/log/tệp được commit; không có lời gọi tới bất kỳ endpoint đặt lệnh nào (`FCTrading`, `fc-tradeapi`, `newOrder`, `modifyOrder`, `cancelOrder`); `.env`, `data/`, `*.db` bị `.gitignore`. Kiểm tự động T-SEC.
+- **NFR-SEC:** không có khóa trong mã/log/tệp được commit; không có lời gọi tới bất kỳ endpoint đặt lệnh nào (`ssi_sdk.Trading`, `trading_ws`, `place_*`, `subscribe_orders`, `subscribe_positions`, `private_key`, `newOrder`, `cancelOrder`); `.env`, `data/`, `*.db` bị `.gitignore`. Kiểm tự động T-SEC.
 - **NFR-REPRO:** cùng `raw.db` + cùng `config.yaml` + cùng seed ⇒ cùng kết quả từng chữ số; cấu hình đầy đủ được lưu vào `models.config_json`.
 - **NFR-TIME:** mọi mốc giờ UTC+7; chạy được trên Windows không cài tzdata.
 - **NFR-PERF:** làm sạch + dựng lưới + chấm điểm cho dữ liệu mock 5 phiên (~70.000 tin) dưới 3 phút trên máy thường.

@@ -66,43 +66,52 @@ metrics = {
     "imbalance3": [{"vols": [5000, 100, 50], "expect": 5000 / 5150}, {"vols": [100, 0, 0], "expect": 1.0}, {"vols": [0, 0, 0], "expect": None}],
 }
 
-# ---- raw messages mau (dinh dang SSI X; GIA) ----
-def msg(sym, t, recv, bid1=(107000, 5000), ask1=(0, 0), tv=100000, last=107000, extra=None, td="16/11/2026"):
-    c = {"RType": "X", "TradingDate": td, "Time": t, "Symbol": sym, "Exchange": "HOSE", "MarketId": "HOSE",
-         "Ceiling": 107000, "Floor": 93000, "RefPrice": 100000, "LastPrice": last, "TotalVol": tv,
-         "BidPrice1": bid1[0], "BidVol1": bid1[1], "BidPrice2": 106900, "BidVol2": 100, "BidPrice3": 106800, "BidVol3": 50,
-         "AskPrice1": ask1[0], "AskVol1": ask1[1], "AskPrice2": 0, "AskVol2": 0, "AskPrice3": 0, "AskVol3": 0,
-         "TradingSession": "LO", "TradingStatus": "N"}
-    if extra:
-        c.update(extra)
-    return {"recv_ts": recv, "trading_day": "2026-11-16", "channel": "X", "payload": json.dumps({"DataType": "X", "Content": json.dumps(c)})}
+# ---- raw messages mau (dinh dang SSI v3 QuoteMessage; GIA) ----
+DAY = "2026-11-16"
+def q(sym, t, recv, bids=((107000, 5000), (106900, 100), (106800, 50)), asks=(), day_slash="2026/11/16", ch="QuoteMessage"):
+    def pad(lv, k):
+        v = [x[k] for x in lv][:10]; return v + [0] * (10 - len(v))
+    pl = json.dumps({"_type": "QuoteMessage", "type": "quote", "trading_time": f"{day_slash} {t}", "symbol": sym,
+                     "bid_prices": pad(bids, 0), "bid_volumes": pad(bids, 1), "ask_prices": pad(asks, 0), "ask_volumes": pad(asks, 1)})
+    return {"recv_ts": recv, "trading_day": DAY, "channel": ch, "payload": pl}
+
+MASTER = {sym: {"board": "HOSE", "symbol": sym, "trading_date": "2026/11/16", "ceiling": 107000, "floor": 93000, "ref_price": 100000}
+          for sym in ("ZAA", "ZAB", "ZAF", "ZAG", "ZAH")}
+MASTER["ZAD"] = {**MASTER["ZAA"], "symbol": "ZAD", "floor": 120000}       # floor > ref: sai thu tu gia
+UNIVERSE = ["ZAA", "ZAB", "ZAC", "ZAD", "ZAF", "ZAG", "ZAH"]               # ZAC khong co trong master
 
 R = []
 def add_raw(label, m, expect):
     R.append({"label": label, "raw": m, "expect": expect})
-add_raw("ok_1", msg("ZAA", "10:00:01", "2026-11-16 10:00:01.250"), "accepted")
-add_raw("dup_of_ok_1", msg("ZAA", "10:00:01", "2026-11-16 10:00:01.900"), "rejected:duplicate")
-add_raw("ok_changed_q", msg("ZAA", "10:00:20", "2026-11-16 10:00:20.100", bid1=(107000, 4000)), "accepted")
-add_raw("out_of_order", msg("ZAA", "10:00:05", "2026-11-16 10:00:21.000", bid1=(107000, 3500)), "rejected:out_of_order")
-add_raw("object_content", {"recv_ts": "2026-11-16 10:01:00.000", "trading_day": "2026-11-16", "channel": "X",
-        "payload": json.dumps({"DataType": "X", "Content": {"Symbol": "ZAB", "Exchange": "HOSE", "Time": "10:01:00", "TradingDate": "16/11/2026", "Ceiling": 107000, "Floor": 93000, "RefPrice": 100000, "LastPrice": 100000, "TotalVol": 10, "BidPrice1": 99900, "BidVol1": 10, "AskPrice1": 100000, "AskVol1": 10}})}, "accepted")
-add_raw("bad_json", {"recv_ts": "2026-11-16 10:02:00.000", "trading_day": "2026-11-16", "channel": None, "payload": "{not json"}, "rejected:bad_json")
-add_raw("missing_ceiling", msg("ZAC", "10:03:00", "2026-11-16 10:03:00.000", extra={"Ceiling": None}), "rejected:missing_reference_prices")
-add_raw("price_order", msg("ZAD", "10:04:00", "2026-11-16 10:04:00.000", extra={"Floor": 120000}), "rejected:price_order")
-add_raw("non_hose", msg("ZAE", "10:05:00", "2026-11-16 10:05:00.000", extra={"Exchange": "HNX", "MarketId": "HNX"}), "rejected:not_in_scope")
-add_raw("negative_vol", msg("ZAF", "10:06:00", "2026-11-16 10:06:00.000", bid1=(107000, -5)), "rejected:negative_volume")
-add_raw("stale_date", msg("ZAG", "10:07:00", "2026-11-16 10:07:00.000", td="13/11/2026"), "rejected:stale_date")
-add_raw("other_channel", {"recv_ts": "2026-11-16 10:08:00.000", "trading_day": "2026-11-16", "channel": "MI", "payload": json.dumps({"DataType": "MI", "Content": "{}"})}, "skipped:other_channel")
-add_raw("non_numeric_level", msg("ZAH", "10:09:00", "2026-11-16 10:09:00.000", bid1=("ATO", 5000), extra={"BidPrice1": "ATO"}), "accepted_with_null_level")
+add_raw("ok_1", q("ZAA", "10:00:01", "2026-11-16 10:00:01.250"), "accepted")
+add_raw("dup_of_ok_1", q("ZAA", "10:00:01", "2026-11-16 10:00:01.900"), "rejected:duplicate")
+add_raw("ok_changed_q", q("ZAA", "10:00:20", "2026-11-16 10:00:20.100", bids=((107000, 4000), (106900, 100), (106800, 50))), "accepted")
+add_raw("out_of_order", q("ZAA", "10:00:05", "2026-11-16 10:00:21.000", bids=((107000, 3500),)), "rejected:out_of_order")
+add_raw("ok_floor_side", q("ZAB", "10:01:00", "2026-11-16 10:01:00.000", bids=(), asks=((93000, 7000), (93100, 10), (93200, 5))), "accepted")
+add_raw("bad_json", {"recv_ts": "2026-11-16 10:02:00.000", "trading_day": DAY, "channel": None, "payload": "{not json"}, "rejected:bad_json")
+add_raw("missing_reference", q("ZAC", "10:03:00", "2026-11-16 10:03:00.000"), "rejected:missing_reference_prices")
+add_raw("price_order", q("ZAD", "10:04:00", "2026-11-16 10:04:00.000"), "rejected:price_order")
+add_raw("not_in_scope_cw", q("CZZ2601", "10:05:00", "2026-11-16 10:05:00.000", bids=((3450, 150000),), asks=((3500, 180000),)), "rejected:not_in_scope")
+add_raw("negative_vol", q("ZAF", "10:06:00", "2026-11-16 10:06:00.000", bids=((107000, -5),)), "rejected:negative_volume")
+add_raw("stale_date", q("ZAG", "10:07:00", "2026-11-16 10:07:00.000", day_slash="2026/11/13"), "rejected:stale_date")
+add_raw("other_channel", {"recv_ts": "2026-11-16 10:08:00.000", "trading_day": DAY, "channel": "TradeMessage",
+        "payload": json.dumps({"_type": "TradeMessage", "type": "trade", "symbol": "ZAA", "price": 107000, "quantity": 100})}, "skipped:other_channel")
+add_raw("short_levels", q("ZAH", "10:09:00", "2026-11-16 10:09:00.000", bids=((99900, 100),), asks=((100000, 100),)), "accepted")
+short = json.loads(R[-1]["raw"]["payload"])
+for key in ("bid_prices", "bid_volumes", "ask_prices", "ask_volumes"):
+    short[key] = short[key][:1]
+R[-1]["raw"]["payload"] = json.dumps(short)
 
 os.makedirs(OUT, exist_ok=True)
 json.dump({"w": W, "cases": cases, "book_cases": book_cases, "ecdf": ecdf, "score": sc, "bands": band, "metrics": metrics},
-          open(os.path.join(OUT, "finance_cases.json"), "w"), indent=1)
-with open(os.path.join(OUT, "raw_sample.jsonl"), "w") as f:
+          open(os.path.join(OUT, "finance_cases.json"), "w", encoding="utf-8", newline="\n"), indent=1)
+with open(os.path.join(OUT, "raw_sample.jsonl"), "w", encoding="utf-8", newline="\n") as f:
     for r in R:
         f.write(json.dumps(r["raw"], ensure_ascii=False) + "\n")
+json.dump({"master": list(MASTER.values()), "universe": UNIVERSE, "note": "raw_sample.jsonl chay voi master_snapshot=master va universe=daily_ohlc.symbol=universe"},
+          open(os.path.join(OUT, "raw_sample_context.json"), "w", encoding="utf-8", newline="\n"), indent=1)
 json.dump([{"line": k + 1, "label": r["label"], "expect": r["expect"]} for k, r in enumerate(R)],
-          open(os.path.join(OUT, "expected_clean.json"), "w"), indent=1)
+          open(os.path.join(OUT, "expected_clean.json"), "w", encoding="utf-8", newline="\n"), indent=1)
 print(len(cases), "finance cases;", len(R), "raw lines")
 for c in cases:
     print(c["id"], c["expect"])

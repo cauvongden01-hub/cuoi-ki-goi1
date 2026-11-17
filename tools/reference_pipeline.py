@@ -1,6 +1,6 @@
 """Pipeline THAM CHIEU doc lap (raw.db -> ket qua), dung de sinh so lieu vang 'golden' tren du lieu mock.
 KHONG phai ma san pham: Codex phai xay hct/ theo docs/, roi doi chieu voi fixtures/golden_mock.json.
-   python tools/reference_pipeline.py --db data/mock_raw.db --out fixtures/golden_mock.json
+   python tools/reference_pipeline.py --db data/mock_raw_v3.db --out fixtures/golden_mock.json
 Yeu cau: numpy. Cac quy tac o day la ban thuc thi cua docs/02 va docs/03."""
 import argparse, json, math, sqlite3, sys, os
 from collections import defaultdict
@@ -21,55 +21,59 @@ def num(x):
         return None
 
 def parse(db):
-    """raw -> book_events da lam sach + thong ke. Tra (events_by_key, stats, all_recv)."""
+    """raw -> book_events da lam sach + thong ke. Dinh dang SSI v3 (QuoteMessage). Tra (events_by_key, stats, recv_all)."""
     con = sqlite3.connect(db)
     stats = defaultdict(int)
-    ev = defaultdict(list)
-    prev = {}
-    recv_all = defaultdict(list)
+    # tran/san/tham chieu theo (ngay, ma) tu master_snapshot (ban ghi moi nhat); universe = ma co trong daily_ohlc
+    master = {}
+    for day, sym, pl in con.execute("SELECT trading_day,symbol,payload FROM master_snapshot ORDER BY id"):
+        m = json.loads(pl)
+        if m.get("board") == "HOSE":
+            master[(day, sym)] = (num(m.get("ceiling")), num(m.get("floor")), num(m.get("ref_price")))
+    universe = {r[0] for r in con.execute("SELECT DISTINCT symbol FROM daily_ohlc")}
+    ev = defaultdict(list); prev = {}; recv_all = defaultdict(list)
     for rid, recv, day, ch, pl in con.execute("SELECT id,recv_ts,trading_day,channel,payload FROM raw_messages ORDER BY recv_ts,id"):
         recv_all[day].append(datetime.strptime(recv, "%Y-%m-%d %H:%M:%S.%f"))
         try:
             m = json.loads(pl)
         except Exception:
             stats["rejected:bad_json"] += 1; continue
-        if not isinstance(m, dict) or m.get("DataType") != "X":
+        if not isinstance(m, dict) or m.get("_type") != "QuoteMessage":
             stats["skipped:other_channel"] += 1; continue
-        c = m.get("Content")
-        if isinstance(c, str):
-            try: c = json.loads(c)
-            except Exception: stats["rejected:bad_json"] += 1; continue
-        sym = c.get("Symbol")
+        sym = m.get("symbol")
         if not sym:
             stats["rejected:missing_symbol"] += 1; continue
-        if c.get("Exchange") != "HOSE":
+        if sym not in universe:
             stats["rejected:not_in_scope"] += 1; continue
-        cl, fl, rf = num(c.get("Ceiling")), num(c.get("Floor")), num(c.get("RefPrice"))
-        if not (cl and fl and rf):
+        ms = master.get((day, sym))
+        if not ms or not all(ms):
             stats["rejected:missing_reference_prices"] += 1; continue
+        cl, fl, rf = ms
         if not (fl <= rf <= cl):
             stats["rejected:price_order"] += 1; continue
-        vols = [num(c.get(f"{s}Vol{k}")) for s in ("Bid", "Ask") for k in (1, 2, 3)]
-        raw_vols = [c.get(f"{s}Vol{k}") for s in ("Bid", "Ask") for k in (1, 2, 3)]
-        if any(v not in (None, "") and float(v) < 0 for v in raw_vols):
+        bp, bv, ap, av = (m.get(k) or [] for k in ("bid_prices", "bid_volumes", "ask_prices", "ask_volumes"))
+        if any((v is not None and v != "" and float(v) < 0) for v in list(bv) + list(av)):
             stats["rejected:negative_volume"] += 1; continue
-        td = datetime.strptime(c["TradingDate"], "%d/%m/%Y").strftime("%Y-%m-%d") if c.get("TradingDate") else None
+        tt = m.get("trading_time") or ""
+        try:
+            td, et = tt.split(" ")
+            td = td.replace("/", "-")
+        except ValueError:
+            td, et = None, None
         if td != day:
             stats["rejected:stale_date"] += 1; continue
-        et = c.get("Time")
-        bids = [(num(c.get(f"BidPrice{k}")), num(c.get(f"BidVol{k}"))) for k in (1, 2, 3)]
-        asks = [(num(c.get(f"AskPrice{k}")), num(c.get(f"AskVol{k}"))) for k in (1, 2, 3)]
-        sig = (et, num(c.get("TotalVol")), num(c.get("LastPrice")), tuple(bids), tuple(asks))
-        key = (day, sym)
-        p = prev.get(key)
+        lv = lambda P, V: tuple((num(P[k]) if k < len(P) else None, num(V[k]) if k < len(V) else None) for k in range(3))
+        bids, asks = lv(bp, bv), lv(ap, av)
+        sig = (et, bids, asks)
+        key = (day, sym); p = prev.get(key)
         if p is not None:
-            if sig[1:] == p[1:] and et == p[0]:
+            if sig == p:
                 stats["rejected:duplicate"] += 1; continue
-            if et and p[0] and et < p[0]:
+            if et < p[0]:
                 stats["rejected:out_of_order"] += 1; continue
         prev[key] = sig
         stats["accepted"] += 1
-        ev[key].append({"recv": datetime.strptime(recv, "%Y-%m-%d %H:%M:%S.%f"), "ceil": cl, "floor": fl, "bids": bids, "asks": asks})
+        ev[key].append({"recv": datetime.strptime(recv, "%Y-%m-%d %H:%M:%S.%f"), "ceil": cl, "floor": fl, "bids": list(bids), "asks": list(asks)})
     return ev, stats, recv_all
 
 def grid(events, day, recv_times):
@@ -110,8 +114,8 @@ def run(db, out):
     ev, stats, recv_all = parse(db)
     con = sqlite3.connect(db)
     hist = defaultdict(dict)
-    for d, s, v in con.execute("SELECT trading_date,symbol,total_match_vol FROM daily_prices"):
-        hist[s][d] = v
+    for d, s, v in con.execute("SELECT trading_date,symbol,volume FROM daily_ohlc"):
+        hist[s][d.replace("/", "-")] = v
     days = sorted({k[0] for k in ev}); train_days, test_days = days[:3], days[3:]
     rows = []   # moi slot cham diem
     for (day, sym), evs in sorted(ev.items()):
@@ -194,7 +198,8 @@ def run(db, out):
     res["alert"] = {"n_alert": len(A), "precision_break_15m": (sum(1 for _, b in A if b) / len(A)) if A else None,
                     "base_rate_non_alert": (sum(1 for _, b in B if b) / len(B)) if B else None,
                     "mean_lead_min": float(np.mean([b for _, b in A if b])) if any(b for _, b in A) else None}
-    json.dump(res, open(out, "w"), indent=1, default=lambda o: None if o is None else str(o))
+    with open(out, "w", encoding="utf-8", newline="\n") as stream:
+        json.dump(res, stream, indent=1, default=lambda o: None if o is None else str(o))
     return res
 
 if __name__ == "__main__":

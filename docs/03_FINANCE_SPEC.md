@@ -23,7 +23,7 @@ Fixture: `finance_cases.json → book_cases` (B1–B8).
 
 - **D** (F5): `D = i − j` với `j` là mốc đầu của chuỗi liên tục các mốc cùng `side` kết thúc ở `i` (mốc đầu có D=0). Một mốc `NONE`/`CONTESTED` làm **đứt** chuỗi. Nghỉ trưa không cộng, không đứt. Mốc `gap` bị bỏ qua (xem trên).
 - **T** (F3): `T = ln(Q_i / Q_{i−w})`, `w = 5`. Chỉ tính khi `D ≥ w` (nghĩa là mốc `i−w` cũng ở trạng thái cùng phía). Chưa đủ ⇒ `NOT_SCORED_YOUNG`.
-- **R** (F4): `R = Q_i / V̄`, `V̄` = trung bình `total_match_vol` (chỉ khớp lệnh thường) của **tối đa 20 phiên liền trước, không gồm ngày đang xét**, lấy từ `daily_prices`. Dưới 10 phiên lịch sử ⇒ `NOT_SCORED_NO_HISTORY`, ghi nhật ký, đếm vào `data_quality.symbols_no_history`. (Có thể hạ `vbar_min_days` trong cấu hình, kết quả phải ghi chú.)
+- **R** (F4): `R = Q_i / V̄`, `V̄` = trung bình `daily_volume.volume` lấy nguyên từ `daily_ohlc.volume` v3 của **tối đa 20 phiên liền trước, không gồm ngày đang xét**. Việc volume có gồm thỏa thuận hay không vẫn là U10; không tự hiệu chỉnh. Dưới 10 phiên lịch sử ⇒ `NOT_SCORED_NO_HISTORY`, ghi nhật ký, đếm vào `data_quality.symbols_no_history`. (Có thể hạ `vbar_min_days` trong cấu hình, kết quả phải ghi chú.)
 - Mọi phép so sánh ở mốc `gap`, chuỗi có `has_gap`, hoặc `CONTESTED` ⇒ `NOT_SCORED_*` và **không** vào huấn luyện/kiểm chứng.
 
 Trạng thái ưu tiên khi nhiều lý do: `GAP` > `CONTESTED` > `YOUNG` > `NO_HISTORY`.
@@ -41,7 +41,7 @@ Fixture: `finance_cases.json → cases` (C1–C9). Ví dụ C2: Q tăng 1000→�
 ## 4. Nhãn, quan sát, chia dữ liệu (F8, F9)
 
 - **Mốc quan sát:** `10:00, 11:00, 13:30, 14:00`. Quan sát = mã đang `OK` ở mốc đó.
-- **Nhãn `y`:** `1` nếu trạng thái cuối phiên (mục 5 `02_DATA_SPEC`) vẫn là cùng phía (`CEIL`/`FLOOR`), ngược lại `0` (kể cả `CONTESTED`). Nhãn lấy từ **streaming**; REST `Closeprice` chỉ để đối chiếu và báo cáo tỷ lệ khớp. `label_missing` ⇒ loại.
+- **Nhãn `y`:** `1` nếu trạng thái cuối phiên (mục 5 `02_DATA_SPEC`) vẫn là cùng phía (`CEIL`/`FLOOR`), ngược lại `0` (kể cả `CONTESTED`). Nhãn lấy từ **streaming**; `daily_ohlc.close` chỉ để đối chiếu và báo cáo tỷ lệ khớp (dự phòng REST mặc định tắt, xem `02` mục 5, DEC-1). `label_missing` ⇒ loại.
 - **Chia theo thời gian:** sắp các ngày tăng dần; `n_train_days = 3` ngày đầu huấn luyện, `n_test_days = 2` ngày cuối kiểm tra (tổng 5 phiên). Nếu có ít ngày hơn (mock thử nhỏ) thì `train = ⌈60%⌉`, phần còn lại kiểm tra; ít hơn 2 ngày ⇒ báo lỗi rõ. Không xáo trộn. Mọi đặc trưng của ngày `d` chỉ dùng thông tin ≤ thời điểm quan sát ngày `d` và `V̄` từ ngày < `d` ⇒ **không nhìn trước**. Có một test cố tình đổi tin sau mốc quan sát và khẳng định điểm tại mốc đó không đổi.
 
 ## 5. Phương án so sánh và thang đo (F10, F11)
@@ -71,11 +71,11 @@ Mỗi phương án cho một điểm số/xác suất trên các quan sát kiể
 
 ## 7. Số liệu vàng cho dữ liệu mock (`fixtures/golden_mock.json`)
 
-Sinh bằng `python tools/gen_mock.py --db data/mock_raw.db` rồi `python tools/reference_pipeline.py --db data/mock_raw.db --out out.json`. Sản phẩm của Codex phải khớp:
+Sinh bằng `python tools/gen_mock.py --db data/mock_raw_v3.db` rồi `python tools/reference_pipeline.py --db data/mock_raw_v3.db --out out.json`. Sản phẩm của Codex phải khớp:
 
 | Đại lượng | Giá trị vàng | Dung sai |
 |---|---|---|
-| Số tin: `accepted`, `rejected:duplicate`, `rejected:bad_json`, `skipped:other_channel` | 69932, 723, 5, 5 | **khớp chính xác** |
+| Số tin: `accepted`, `rejected:duplicate`, `rejected:bad_json`, `skipped:other_channel`, `rejected:not_in_scope` | 69932, 723, 5, 5, 152 | **khớp chính xác** |
 | Ngày huấn luyện/kiểm tra | 2026-11-02..04 / 2026-11-05..06 | khớp |
 | `q33`, `q67`, `dS_p10` | 40,3385; 59,8014; −17,0432 | 1e-4 |
 | Số quan sát huấn luyện / kiểm tra / dương trong kiểm tra | 85 / 46 / 27 | khớp chính xác |

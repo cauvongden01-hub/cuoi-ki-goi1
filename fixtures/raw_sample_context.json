@@ -1,0 +1,62 @@
+{
+ "master": [
+  {
+   "board": "HOSE",
+   "symbol": "ZAA",
+   "trading_date": "2026/11/16",
+   "ceiling": 107000,
+   "floor": 93000,
+   "ref_price": 100000
+  },
+  {
+   "board": "HOSE",
+   "symbol": "ZAB",
+   "trading_date": "2026/11/16",
+   "ceiling": 107000,
+   "floor": 93000,
+   "ref_price": 100000
+  },
+  {
+   "board": "HOSE",
+   "symbol": "ZAF",
+   "trading_date": "2026/11/16",
+   "ceiling": 107000,
+   "floor": 93000,
+   "ref_price": 100000
+  },
+  {
+   "board": "HOSE",
+   "symbol": "ZAG",
+   "trading_date": "2026/11/16",
+   "ceiling": 107000,
+   "floor": 93000,
+   "ref_price": 100000
+  },
+  {
+   "board": "HOSE",
+   "symbol": "ZAH",
+   "trading_date": "2026/11/16",
+   "ceiling": 107000,
+   "floor": 93000,
+   "ref_price": 100000
+  },
+  {
+   "board": "HOSE",
+   "symbol": "ZAD",
+   "trading_date": "2026/11/16",
+   "ceiling": 107000,
+   "floor": 120000,
+   "ref_price": 100000
+  }
+ ],
+ "universe": [
+  "ZAA",
+  "ZAB",
+  "ZAC",
+  "ZAD",
+  "ZAF",
+  "ZAG",
+  "ZAH"
+ ],
+ "note": "raw_sample.jsonl chay voi master_snapshot=master va universe=daily_ohlc.symbol=universe"
+}

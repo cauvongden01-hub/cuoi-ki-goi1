@@ -4,8 +4,7 @@ from collections import Counter, defaultdict
 REASONS = ("bad_json", "missing_symbol", "not_in_scope", "missing_reference_prices",
            "price_order", "negative_volume", "stale_date", "duplicate", "out_of_order")
 OWNED_METRICS = ("raw_total", "accepted", "skipped:other_channel", "clock_skew",
-                 "band_unexpected", "symbols_seen", "warn:fractional_price",
-                 "warn:scope_fallback", "warn:invalid_exch_time",
+                 "band_unexpected", "symbols_seen",
                  *("rejected:" + reason for reason in REASONS))
 
 

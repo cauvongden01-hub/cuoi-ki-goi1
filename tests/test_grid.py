@@ -24,16 +24,13 @@ SAMPLE = json.loads((ROOT / "fixtures/raw_sample.jsonl").read_text(encoding="utf
 
 
 def event(stamp="10:00:00.000", rid=1, **updates):
-    envelope = json.loads(SAMPLE["payload"])
-    content = json.loads(envelope["Content"])
+    from tests.v3_helpers import context
+    content = json.loads(SAMPLE["payload"])
     content.update(updates)
-    payload = json.dumps({"DataType": "X", "Content": content})
-    raw = RawMessage(rid, f"{DAY} {stamp}", DAY, "X", payload)
-    result = MessageCleaner().to_book_event(raw)
-    columns = ["raw_id", "symbol", "trading_date", "recv_ts", "exch_time", "ceiling", "floor", "ref",
-               "last_price", "total_vol"]
+    raw = RawMessage(rid, f"{DAY} {stamp}", DAY, "QuoteMessage", json.dumps(content))
+    result = MessageCleaner().to_book_event(raw, context())
+    columns = ["raw_id", "symbol", "trading_date", "recv_ts", "exch_time", "ceiling", "floor", "ref"]
     columns += [f"{side}{level}_{field}" for side in ("bid", "ask") for level in range(1, 4) for field in ("p", "v")]
-    columns += ["trading_session", "trading_status"]
     return dict(zip(columns, result.db_values()))
 
 
@@ -47,10 +44,10 @@ def test_slots_include_endpoints_and_skip_lunch():
 
 def test_exact_boundary_and_same_timestamp_id_tie():
     slots = ["09:59", "10:00", "10:01"]
-    events = [event(), event("10:00:00.001", rid=2, BidVol1=7000)]
+    events = [event(), event("10:00:00.001", rid=2, bid_volumes=[7000,100,50])]
     rows = grid_for_symbol(events, DAY, [e["recv_ts"] for e in events], slots=slots)
     assert [(r["state"], r["q"]) for r in rows] == [("NONE", None), ("CEIL", 5000), ("CEIL", 7000)]
-    rows = grid_for_symbol([event(rid=2, BidVol1=9000), event()], DAY, (), slots=["10:00"], gaps=[0])
+    rows = grid_for_symbol([event(rid=2, bid_volumes=[9000,100,50]), event()], DAY, (), slots=["10:00"], gaps=[0])
     assert rows[0]["q"] == 9000
 
 
@@ -77,7 +74,7 @@ def test_gap_propagates_until_streak_breaks():
     assert rows[4]["gap"] == 1
     assert rows[5]["gap"] == 0 and rows[5]["q"] == 5000
     assert features(rows, 5, vbar=2000)["status"] == "NOT_SCORED_GAP"
-    rows = grid_for_symbol([event(), event("10:06:00.000", rid=2, BidPrice1=100000),
+    rows = grid_for_symbol([event(), event("10:06:00.000", rid=2, bid_prices=[100000,99900,99800]),
                             event("10:07:00.000", rid=3)], DAY, heartbeat, slots=slots)
     assert features(rows, 10, w=3, vbar=2000)["status"] == "OK"
 
@@ -87,13 +84,13 @@ def test_no_future_or_previous_day_state():
     rows = grid_for_symbol([previous, event("10:00:00.001")], DAY, (), slots=["10:00"], gaps=[0])
     assert rows[0]["state"] == "NONE"
     first = grid_for_symbol([event()], DAY, (), slots=["10:00"], gaps=[0])
-    future = grid_for_symbol([event(), event("10:00:00.001", rid=2, BidVol1=100)], DAY, (), slots=["10:00"], gaps=[0])
+    future = grid_for_symbol([event(), event("10:00:00.001", rid=2, bid_volumes=[100,100,50])], DAY, (), slots=["10:00"], gaps=[0])
     assert first == future
 
 
 def test_floor_contested_and_volumes():
-    floor = event(BidPrice1=0, BidVol1=0, AskPrice1=93000, AskVol1=8000)
-    contested = event("10:01:00.000", rid=2, AskPrice1=107000, AskVol1=100)
+    floor = event(bid_prices=[0], bid_volumes=[0], ask_prices=[93000], ask_volumes=[8000])
+    contested = event("10:01:00.000", rid=2, ask_prices=[107000], ask_volumes=[100])
     rows = grid_for_symbol([floor, contested], DAY, (), slots=["10:00", "10:01"], gaps=[0, 0])
     assert [(r["state"], r["q"]) for r in rows] == [("FLOOR", 8000), ("CONTESTED", None)]
     assert rows[0]["ask1_v"] == 8000
@@ -101,8 +98,9 @@ def test_floor_contested_and_volumes():
 
 def test_gap_uses_rejected_and_other_channel_messages(tmp_path):
     raw, out = tmp_path / "raw.db", tmp_path / "hct.db"
-    init_db(raw, "raw")
-    heartbeat = [(f"{DAY} 10:0{i}:00.000", DAY, "MI", '{"DataType":"MI","Content":{}}') for i in range(1, 4)]
+    from tests.v3_helpers import make_raw
+    make_raw(raw, rows=[])
+    heartbeat = [(f"{DAY} 10:0{i}:00.000", DAY, "MI", '{"_type":"TradeMessage"}') for i in range(1, 4)]
     heartbeat.append((f"{DAY} 10:04:00.000", DAY, None, "{bad"))
     with closing(sqlite3.connect(raw)) as conn, conn:
         conn.executemany("INSERT INTO raw_messages(recv_ts,trading_day,channel,payload) VALUES (?,?,?,?)",
@@ -138,7 +136,7 @@ def mock_pipeline(tmp_path_factory):
 def test_mock_exact_reference_messages_history_logs_and_golden(mock_pipeline):
     raw, reference, out, stats, count = mock_pipeline
     with closing(sqlite3.connect(raw)) as actual, closing(sqlite3.connect(reference)) as expected:
-        for table in ("raw_messages", "collector_log", "daily_prices"):
+        for table in ("raw_messages", "collector_log", "master_snapshot", "daily_ohlc"):
             assert actual.execute(f"SELECT * FROM {table} ORDER BY 1,2").fetchall() == expected.execute(
                 f"SELECT * FROM {table} ORDER BY 1,2").fetchall()
         assert actual.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
@@ -168,7 +166,9 @@ def test_source_protocol_replay_and_rng_isolation():
     iterator = source.messages()
     first = next(iterator)
     assert isinstance(first, RawMessage) and first.id == 1
-    assert source.to_book_event(first).symbol in {f"Z{a}{b}" for a in "ABCD" for b in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
+    from hct.sources.base import Context
+    ctx = Context({("2026-11-02",json.loads(first.payload)["symbol"]): {"ceiling":1000000,"floor":100,"ref_price":10000}}, {json.loads(first.payload)["symbol"]})
+    assert source.to_book_event(first,ctx).symbol in {f"Z{a}{b}" for a in "ABCD" for b in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
     assert next(MockSource(days=["2026-11-02"], faults=False).messages()) == first
     assert random.getstate() == state
 
@@ -196,7 +196,7 @@ def test_grid_rollback_on_missing_raw_day(tmp_path):
     init_db(out)
     values = event()
     with closing(sqlite3.connect(out)) as conn, conn:
-        conn.execute("INSERT INTO book_events VALUES (" + ",".join(["?"] * 24) + ")", tuple(values.values()))
+        conn.execute("INSERT INTO book_events VALUES (" + ",".join(["?"] * 20) + ")", tuple(values.values()))
         conn.execute("INSERT INTO grid_states(trading_date,symbol,slot,state) VALUES (?,?,?,?)", (DAY,"ZAA","10:00","CEIL"))
         conn.execute("INSERT INTO data_quality VALUES (?, 'gap_slots', 7)", (DAY,))
     with pytest.raises(ValueError, match="raw"):

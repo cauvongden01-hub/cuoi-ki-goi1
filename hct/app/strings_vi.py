@@ -22,7 +22,7 @@ TEXT = {
     "limits": "Giới hạn", "limits_body": "Chỉ {n_test_days} phiên kiểm tra, chỉ HOSE; các mã cùng phiên chịu tác động chung của thị trường nên khoảng tin cậy có thể quá hẹp. Đây là quan hệ thống kê, không phải nhân quả; không khuyến nghị đầu tư.",
     "small": "Chưa kết luận (< 20 quan sát)", "one_class": "Không tính được (chỉ một lớp hoặc chưa có mô hình xác suất)",
     "weak_ci": "Khoảng tin cậy thiếu tin cậy (< 20 cụm)", "csv": "Tải CSV · {name}",
-    "rest_unavailable": "Chưa có đối chiếu REST; chỉ dùng dữ liệu mô phỏng.",
+    "rest_unavailable": "Đối chiếu close từ daily_ohlc mô phỏng; nhãn chính lấy từ QuoteMessage. Không dùng nhãn REST dự phòng (DEC-1).",
     "sensitivity_range": "AUC(S) trong các cấu hình định trước: {low:.4f}–{high:.4f}.",
     "stable": "Thứ tự so với raw_Q không đảo trong các cấu hình đã kiểm.",
     "unstable": "Thứ tự so với raw_Q có thể đảo hoặc chưa đủ dữ liệu; chưa kết luận vững.",

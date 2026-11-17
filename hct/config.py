@@ -5,7 +5,7 @@ import os
 import yaml
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "config.yaml"
-SECRET_NAMES = ("SSI_CONSUMER_ID", "SSI_CONSUMER_SECRET")
+SECRET_NAMES = ("SSI_API_KEY", "SSI_API_SECRET")
 
 
 def load_env(path=".env"):

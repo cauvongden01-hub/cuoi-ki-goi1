@@ -3,7 +3,8 @@
   "accepted": 69932,
   "rejected:duplicate": 723,
   "rejected:bad_json": 5,
-  "skipped:other_channel": 5
+  "skipped:other_channel": 5,
+  "rejected:not_in_scope": 152
  },
  "train_days": [
   "2026-11-02",
@@ -31,7 +32,7 @@
   },
   "logit_RTD": {
    "auc": 0.530214424951267,
-   "brier": 0.24248165021400808
+   "brier": 0.2424816502140081
   },
   "imbalance3_platt": {
    "auc": 0.7368421052631579,

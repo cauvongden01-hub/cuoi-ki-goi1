@@ -1,8 +1,8 @@
-"""Sinh du lieu GIA (ma ZAA..ZDV, khong phai ma that) o dang tin nhan SSI kenh X vao raw.db.
-   python tools/gen_mock.py --db data/mock_raw.db --days 2026-11-02,2026-11-03,2026-11-04,2026-11-05,2026-11-06 --seed 20261116
-Ghi: raw_messages, collector_log, daily_prices (lich su khoi luong de tinh R), data/mock_ground_truth.csv.
+"""Sinh du lieu GIA (ma ZAA..ZDV, khong phai ma that) theo DINH DANG THAT cua SSI v3 (QuoteMessage 10 muc) vao raw.db.
+   python tools/gen_mock.py --db data/mock_raw_v3.db --days 2026-11-02,2026-11-03,2026-11-04,2026-11-05,2026-11-06 --seed 20261116
+Ghi: raw_messages, collector_log, master_snapshot (tran/san/tham chieu theo ngay), daily_ohlc (lich su khoi luong de tinh R), mock_ground_truth.csv.
 Thiet ke: moi dot ket tran/san co 'suc manh an' theta~N(0,1); theta cao => hang cho day (R cao), tang Q, it vo. => R, D mang tin hieu co chu y.
-Dinh dang tin nhan la GIA DINH theo tai lieu SSI (chua xac minh bang du lieu that)."""
+Dinh dang QuoteMessage khop tin that da thu ngay 2026-11-17. GIA DINH [M] duy nhat: ben doi dien rong khi ket tran/san = toan so 0 (can kiem tra bang du lieu that, muc U1)."""
 import argparse, csv, json, math, os, random, sqlite3
 from datetime import datetime, timedelta
 
@@ -37,14 +37,13 @@ def fmt(day, minute, sec, ms=0):
     return d.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
 
 def x_msg(day, sym, p, tstr, last, tv, bids, asks):
-    c = {"RType": "X", "TradingDate": datetime.strptime(day, "%Y-%m-%d").strftime("%d/%m/%Y"), "Time": tstr, "Symbol": sym,
-         "Exchange": "HOSE", "MarketId": "HOSE", "Ceiling": p["ceil"], "Floor": p["floor"], "RefPrice": p["ref"],
-         "LastPrice": last, "TotalVol": tv, "TradingSession": "LO", "TradingStatus": "N"}
-    for k in range(3):
-        bp, bv = bids[k] if k < len(bids) else (0, 0)
-        ap, av = asks[k] if k < len(asks) else (0, 0)
-        c.update({f"BidPrice{k+1}": bp, f"BidVol{k+1}": bv, f"AskPrice{k+1}": ap, f"AskVol{k+1}": av})
-    return json.dumps({"DataType": "X", "Content": json.dumps(c)})
+    """QuoteMessage SSI v3: 10 muc, rong = 0. (p, last, tv khong dung: tran/san nam o master_snapshot.)"""
+    def pad(lv, k):
+        v = [x[k] for x in lv][:10]
+        return v + [0] * (10 - len(v))
+    return json.dumps({"_type": "QuoteMessage", "type": "quote", "trading_time": day.replace("-", "/") + " " + tstr,
+                       "symbol": sym, "bid_prices": pad(bids, 0), "bid_volumes": pad(bids, 1),
+                       "ask_prices": pad(asks, 0), "ask_volumes": pad(asks, 1)})
 
 def run(db, days, seed, faults=True):
     rng = random.Random(seed)
@@ -54,7 +53,8 @@ def run(db, days, seed, faults=True):
     con = sqlite3.connect(db)
     con.execute("CREATE TABLE raw_messages(id INTEGER PRIMARY KEY AUTOINCREMENT, recv_ts TEXT NOT NULL, trading_day TEXT NOT NULL, channel TEXT, payload TEXT NOT NULL)")
     con.execute("CREATE TABLE collector_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, level TEXT, event TEXT, detail TEXT)")
-    con.execute("CREATE TABLE daily_prices(trading_date TEXT, symbol TEXT, ceiling INT, floor INT, ref INT, close INT, total_match_vol INT, total_deal_vol INT, source TEXT, PRIMARY KEY(trading_date,symbol))")
+    con.execute("CREATE TABLE master_snapshot(id INTEGER PRIMARY KEY AUTOINCREMENT, recv_ts TEXT NOT NULL, trading_day TEXT NOT NULL, symbol TEXT, payload TEXT NOT NULL)")
+    con.execute("CREATE TABLE daily_ohlc(trading_date TEXT, symbol TEXT, open INT, high INT, low INT, close INT, volume INT, value REAL, PRIMARY KEY(trading_date, symbol))")
     base = {s: (rng.lognormvariate(math.log(30000), 0.6), rng.lognormvariate(math.log(1.2e6), 0.7)) for s in SYMS}
     gt = []
     mins = minutes()
@@ -70,7 +70,7 @@ def run(db, days, seed, faults=True):
     for hd in hist:
         for s in SYMS:
             ref = rnd(base[s][0])
-            con.execute("INSERT INTO daily_prices VALUES(?,?,?,?,?,?,?,?,?)", (hd, s, ceil_t(ref*1.07)//1, floor_t(ref*0.93), ref, ref, int(base[s][1]*rng.lognormvariate(0, .25)), 0, "mock"))
+            con.execute("INSERT INTO daily_ohlc VALUES(?,?,?,?,?,?,?,?)", (hd, s, ref, ref, ref, ref, int(base[s][1]*rng.lognormvariate(0, .25)), 0.0))
     for di, day in enumerate(days):
         out = []
         for s in SYMS:
@@ -137,14 +137,21 @@ def run(db, days, seed, faults=True):
                 bids = [(lastp, 1000)]; asks = [(lastp + tick(lastp), 1000)]
             tstr = tail[11:19]
             out.append((tail, x_msg(day, s, p, tstr, lastp, tv, bids, asks)))
-            con.execute("INSERT INTO daily_prices VALUES(?,?,?,?,?,?,?,?,?)", (day, s, ceil_p, floor_p, ref, lastp, tv, 0, "mock"))
+            con.execute("INSERT INTO daily_ohlc VALUES(?,?,?,?,?,?,?,?)", (day, s, ref, ref, ref, lastp, tv, 0.0))
+            con.execute("INSERT INTO master_snapshot(recv_ts,trading_day,symbol,payload) VALUES(?,?,?,?)", (fmt(day, 8 * 60 + 30, 0), day, s,
+                        json.dumps({"board": "HOSE", "symbol": s, "trading_date": day.replace("-", "/"), "ceiling": ceil_p, "floor": floor_p, "ref_price": ref})))
         out.sort(key=lambda r: r[0])
-        rows = [(r, day, "X", pl) for r, pl in out]
+        nz = random.Random(seed + 1)
+        for _ in range(30):     # tin chung quyen (CW) khong thuoc pham vi: phai bi loai not_in_scope
+            m_ = nz.choice(mins); sc = nz.randint(0, 59)
+            out.append((fmt(day, m_, sc, nz.randint(0, 900)), x_msg(day, "CZZ2601", None, f"{m_//60:02d}:{m_%60:02d}:{sc:02d}", 0, 0, [(3450, 150000)], [(3500, 180000)])))
+        out.sort(key=lambda r: r[0])
+        rows = [(r, day, "QuoteMessage", pl) for r, pl in out]
         if faults:
             extra = []
             for (r, d_, c, pl) in rows[:: 97]:
                 extra.append((r[:-1] + ("9" if r[-1] != "9" else "8"), d_, c, pl))   # trung lap
-            extra += [(rows[40][0], day, None, "{not json"), (rows[80][0], day, "MI", json.dumps({"DataType": "MI", "Content": "{}"}))]
+            extra += [(rows[40][0], day, None, "{not json"), (rows[80][0], day, "TradeMessage", json.dumps({"_type": "TradeMessage", "type": "trade", "symbol": "ZAA", "price": 1000, "quantity": 100}))]
             rows += extra
             rows.sort(key=lambda r: r[0])
             if di == 1:   # mat ket noi 3 phut (10:20-10:23) o phien 2
@@ -154,13 +161,13 @@ def run(db, days, seed, faults=True):
                 con.execute("INSERT INTO collector_log(ts,level,event,detail) VALUES(?,?,?,?)", (hi, "INFO", "connected", "mock"))
         con.executemany("INSERT INTO raw_messages(recv_ts,trading_day,channel,payload) VALUES(?,?,?,?)", rows)
     con.commit(); con.close()
-    with open(os.path.splitext(db)[0] + "_ground_truth.csv", "w", newline="") as f:
+    with open(os.path.splitext(db)[0] + "_ground_truth.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f); w.writerow(["trading_day", "symbol", "side", "start_slot", "theta", "held_at_close"]); w.writerows(gt)
     return len(gt)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default="data/mock_raw.db")
+    ap.add_argument("--db", default="data/mock_raw_v3.db")
     ap.add_argument("--days", default="2026-11-02,2026-11-03,2026-11-04,2026-11-05,2026-11-06")
     ap.add_argument("--seed", type=int, default=20261116)
     ap.add_argument("--no-faults", action="store_true")

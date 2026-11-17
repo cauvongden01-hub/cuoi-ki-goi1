@@ -15,7 +15,7 @@ def sensitivity(grid, events, history, cfg):
         variant["features"]["w_minutes"] = window
         variant["model"]["weights"] = weights
         rows, params, sequences, _ = compute_scores(grid, history, variant)
-        observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"])
+        observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"))
         train = [r for r in observations if r["trading_date"] in params["train_days"]]
         test = [r for r in observations if r["trading_date"] in params["test_days"]]
         model = fit_calibrator(train, "raw_Q")

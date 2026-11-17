@@ -34,7 +34,7 @@ def test_history_and_model_fit_exclude_future(demo_run):
         cfg = json.loads(conn.execute("SELECT config_json FROM models").fetchone()[0])
     grid, _, history = read_inputs(demo_run["db"], demo_run["raw"])
     rows, params, _, _ = compute_scores(grid, history, cfg)
-    changed = [dict(r, total_match_vol=999999999) if r["trading_date"] >= "2026-11-05" else r for r in history]
+    changed = [dict(r, volume=999999999) if r["trading_date"] >= "2026-11-05" else r for r in history]
     altered, new_params, _, _ = compute_scores(grid, changed, cfg)
     assert params == new_params
     assert [r for r in rows if r["trading_date"] == "2026-11-05"] == [r for r in altered if r["trading_date"] == "2026-11-05"]

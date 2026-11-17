@@ -40,11 +40,11 @@ def features(slots, i, w=5, vbar=None):
     return {**result, "status": "NOT_SCORED_" + reason}
 
 
-def average_volume(daily_prices, trading_date, days=20, min_days=10):
-    """Use only prior sessions, with regular matched volume (no deals)."""
-    history = sorted((row for row in daily_prices if row["trading_date"] < trading_date),
+def average_volume(daily_volume, trading_date, days=20, min_days=10):
+    """Use prior daily_ohlc volume unchanged; inclusion of deals remains U10."""
+    history = sorted((row for row in daily_volume if row["trading_date"] < trading_date),
                      key=lambda row: row["trading_date"])[-days:]
-    volumes = [row["total_match_vol"] for row in history if row["total_match_vol"] is not None]
+    volumes = [row["volume"] for row in history if row["volume"] is not None]
     if len(volumes) < min_days or not volumes:
         return None
     return sum(volumes) / len(volumes)

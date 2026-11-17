@@ -56,7 +56,7 @@ def test_status_priority_and_gap_reset():
     assert features(slots[:3], 2)["status"] == "NOT_SCORED_YOUNG"
 
 def test_history_excludes_current_and_future():
-    rows = [{"trading_date":f"2026-10-{d:02}", "total_match_vol":d*100, "total_deal_vol":999999} for d in range(1, 26)]
+    rows = [{"trading_date":f"2026-10-{d:02}", "volume":d*100, "total_deal_vol":999999} for d in range(1, 26)]
     assert average_volume(rows, "2026-10-25") == 1450
     assert average_volume(rows, "2026-10-10") is None
     assert average_volume(rows[:24], "2026-10-25") == average_volume(rows, "2026-10-25")

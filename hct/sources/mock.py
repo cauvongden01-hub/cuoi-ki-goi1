@@ -14,7 +14,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 
 from hct.data.clean import MessageCleaner
-from hct.db import RAW_SCHEMA, HCT_SCHEMA
+from hct.db import RAW_SCHEMA
 from .base import RawMessage
 
 DEFAULT_SEED = 20261116
@@ -47,17 +47,13 @@ def _timestamp(day, minute, second, milliseconds=0):
 
 
 def _envelope(day, symbol, prices, exchange_time, last, total_volume, bids, asks):
-    content = {"RType": "X", "TradingDate": datetime.fromisoformat(day).strftime("%d/%m/%Y"),
-               "Time": exchange_time, "Symbol": symbol, "Exchange": "HOSE", "MarketId": "HOSE",
-               "Ceiling": prices["ceil"], "Floor": prices["floor"], "RefPrice": prices["ref"],
-               "LastPrice": last, "TotalVol": total_volume, "TradingSession": "LO", "TradingStatus": "N"}
-    for index in range(3):
-        bp, bv = bids[index] if index < len(bids) else (0, 0)
-        ap, av = asks[index] if index < len(asks) else (0, 0)
-        level = index + 1
-        content.update({f"BidPrice{level}": bp, f"BidVol{level}": bv,
-                        f"AskPrice{level}": ap, f"AskVol{level}": av})
-    return json.dumps({"DataType": "X", "Content": json.dumps(content)})
+    def pad(levels, field):
+        values = [level[field] for level in levels][:10]
+        return values + [0] * (10 - len(values))
+    return json.dumps({"_type": "QuoteMessage", "type": "quote",
+                       "trading_time": day.replace("-", "/") + " " + exchange_time,
+                       "symbol": symbol, "bid_prices": pad(bids, 0), "bid_volumes": pad(bids, 1),
+                       "ask_prices": pad(asks, 0), "ask_volumes": pad(asks, 1)})
 
 
 class MockSource:
@@ -75,15 +71,15 @@ class MockSource:
         self.seed, self.faults = seed, faults
         self._cleaner = MessageCleaner()
 
-    def to_book_event(self, raw):
-        return self._cleaner.to_book_event(raw)
+    def to_book_event(self, raw, ctx):
+        return self._cleaner.to_book_event(raw, ctx)
 
     def _dataset(self):
         rng = random.Random(self.seed)
         base = {symbol: (rng.lognormvariate(math.log(30000), .6),
                          rng.lognormvariate(math.log(1.2e6), .7)) for symbol in SYMBOLS}
         minutes = list(range(9 * 60 + 15, 11 * 60 + 30)) + list(range(13 * 60, 14 * 60 + 30))
-        daily, messages, logs, truth = [], [], [], []
+        daily, messages, logs, truth, master = [], [], [], [], []
         first_day = datetime.fromisoformat(self.days[0])
         history, offset = [], 0
         while len(history) < 25:
@@ -94,8 +90,8 @@ class MockSource:
         for day in history:
             for symbol in SYMBOLS:
                 ref = _round_tick(base[symbol][0])
-                daily.append((day, symbol, _ceil_tick(ref * 1.07), _floor_tick(ref * .93), ref, ref,
-                              int(base[symbol][1] * rng.lognormvariate(0, .25)), 0, "mock"))
+                daily.append((day, symbol, ref, ref, ref, ref,
+                              int(base[symbol][1] * rng.lognormvariate(0, .25)), 0.0))
         for day_index, day in enumerate(self.days):
             updates = []
             for symbol in SYMBOLS:
@@ -155,24 +151,34 @@ class MockSource:
                     last_price = min(max(_round_tick(int(last)), floor + _tick(floor)), ceiling - _tick(ceiling))
                     bids, asks = [(last_price, 1000)], [(last_price + _tick(last_price), 1000)]
                 updates.append((tail, _envelope(day, symbol, prices, tail[11:19], last_price, total, bids, asks)))
-                daily.append((day, symbol, ceiling, floor, ref, last_price, total, 0, "mock"))
+                daily.append((day, symbol, ref, ref, ref, last_price, total, 0.0))
+                master.append((_timestamp(day, 510, 0), day, symbol,
+                               json.dumps({"board": "HOSE", "symbol": symbol, "trading_date": day.replace("-", "/"),
+                                           "ceiling": ceiling, "floor": floor, "ref_price": ref})))
             updates.sort(key=lambda update: update[0])
-            rows = [(stamp, day, "X", payload) for stamp, payload in updates]
+            noise = random.Random(self.seed + 1)
+            for _ in range(30):
+                minute, second = noise.choice(minutes), noise.randint(0, 59)
+                updates.append((_timestamp(day, minute, second, noise.randint(0, 900)),
+                                _envelope(day, "CZZ2601", None, f"{minute//60:02d}:{minute%60:02d}:{second:02d}",
+                                          0, 0, [(3450, 150000)], [(3500, 180000)])))
+            updates.sort(key=lambda update: update[0])
+            rows = [(stamp, day, "QuoteMessage", payload) for stamp, payload in updates]
             if self.faults:
                 duplicates = [(stamp[:-1] + ("9" if stamp[-1] != "9" else "8"), date, channel, payload)
                               for stamp, date, channel, payload in rows[::97]]
                 rows += duplicates + [(rows[40][0], day, None, "{not json"),
-                                      (rows[80][0], day, "MI", json.dumps({"DataType": "MI", "Content": "{}"}))]
+                                      (rows[80][0], day, "TradeMessage", json.dumps({"_type": "TradeMessage", "type": "trade", "symbol": "ZAA", "price": 1000, "quantity": 100}))]
                 rows.sort(key=lambda row: row[0])
                 if day_index == 1:
                     lo, hi = _timestamp(day, 620, 0), _timestamp(day, 623, 0)
                     rows = [row for row in rows if not lo <= row[0] < hi]
                     logs.extend([(lo, "WARN", "stream_closed", "mock outage"), (hi, "INFO", "connected", "mock")])
             messages.extend(rows)
-        return messages, daily, logs, truth
+        return messages, daily, logs, truth, master
 
     def messages(self):
-        rows, _, _, _ = self._dataset()
+        rows, _, _, _, _ = self._dataset()
         for index, row in enumerate(rows, 1):
             yield RawMessage(index, *row)
 
@@ -187,7 +193,7 @@ class MockSource:
         if path.exists():
             with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as existing:
                 tables = {row[0] for row in existing.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-                is_mock = ("daily_prices" in tables and existing.execute(
+                is_mock = existing.execute("PRAGMA application_id").fetchone()[0] == 1212372045 or ("daily_prices" in tables and existing.execute(
                     "SELECT COUNT(*) FROM daily_prices WHERE source='mock'").fetchone()[0] > 0
                     and existing.execute("SELECT COUNT(*) FROM daily_prices WHERE source IS NULL OR source!='mock'").fetchone()[0] == 0)
                 is_empty_raw = "raw_messages" in tables and existing.execute("SELECT COUNT(*) FROM raw_messages").fetchone()[0] == 0
@@ -202,16 +208,15 @@ class MockSource:
                     raise ValueError("Hãy đóng kết nối cơ sở dữ liệu đích trước khi sinh lại mock")
             if any(Path(str(path) + suffix).exists() for suffix in ("-wal", "-shm")):
                 raise ValueError("Hãy đóng kết nối cơ sở dữ liệu đích trước khi sinh lại mock")
-        rows, daily, logs, truth = self._dataset()
+        rows, daily, logs, truth, master = self._dataset()
         with TemporaryDirectory(prefix="hct-mock-", dir=path.parent) as directory:
             temporary = Path(directory) / "mock.db"
             with closing(sqlite3.connect(temporary)) as conn, conn:
                 conn.execute("PRAGMA journal_mode=WAL")
+                conn.execute("PRAGMA application_id=1212372045")
                 conn.executescript(RAW_SCHEMA)
-                daily_schema = next(statement for statement in HCT_SCHEMA.split(";")
-                                    if "CREATE TABLE IF NOT EXISTS daily_prices(" in statement)
-                conn.execute(daily_schema)
-                conn.executemany("INSERT INTO daily_prices VALUES (?,?,?,?,?,?,?,?,?)", daily)
+                conn.executemany("INSERT INTO daily_ohlc VALUES (?,?,?,?,?,?,?,?)", daily)
+                conn.executemany("INSERT INTO master_snapshot(recv_ts,trading_day,symbol,payload) VALUES (?,?,?,?)", master)
                 conn.executemany("INSERT INTO raw_messages(recv_ts,trading_day,channel,payload) VALUES (?,?,?,?)", rows)
                 conn.executemany("INSERT INTO collector_log(ts,level,event,detail) VALUES (?,?,?,?)", logs)
             temporary.replace(path)

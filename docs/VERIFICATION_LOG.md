@@ -1,5 +1,18 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Cập nhật hợp đồng v3 — 17/11/2026
+
+Phần ghi chép cũ bên dưới là lịch sử trước khi tài liệu v3 được cung cấp. Code giai đoạn 0–5 hiện dùng đúng hợp đồng v3 đã cập nhật trong `02_DATA_SPEC.md`: QuoteMessage 10 mức, master_snapshot và daily_ohlc. Chỉ kiểm bằng fixture/mock; không đọc khóa, không chạy bộ thu, không kết nối SSI.
+
+- U1: bên rỗng vẫn theo giả định mock; các dạng rỗng đã kiểm bằng fixture.
+- U2/U4/U5/U6/U9: không quan sát thêm; thuộc phần nguồn/thu dữ liệu thật, ngoài phạm vi lần này.
+- U3: giá nguyên đồng theo tài liệu đã được người dùng xác minh; đã bỏ price_scale.
+- U7: universe từ daily_ohlc, không dùng regex dự phòng; mock kiểm loại CW (152 tin).
+- U8/U11: đã kiểm quy tắc trùng/sai thứ tự/lệch giờ bằng giả lập, chưa xác minh thêm bằng dữ liệu thật.
+- U10: giữ nguyên volume từ daily_ohlc, chưa biết có gồm thỏa thuận; không giả định đây chỉ là khối lượng khớp lệnh thường.
+- U12/DEC-1: nhãn từ quote cuối ngày có recv_ts đạt label.min_recv_time; thiếu nhãn thì loại, label_source='stream'. fallback_rest vẫn false và chưa triển khai bật khi chưa được duyệt. daily_ohlc.close chỉ dùng đối chiếu chất lượng.
+- TODO cũ về Time đã được đóng: trading_time sai định dạng phải bị stale_date theo đặc tả v3. Hai điểm về imbalance3 rỗng và biên 90 giây vẫn theo fixture/khoảng thời gian cụ thể.
+
 > Cập nhật phạm vi: toàn bộ bảng U1–U10 gốc bên dưới chỉ là ghi chép lịch sử v2, không phải đặc tả v3. Dữ liệu thật v3 chưa biết; không quan sát hoặc kết nối SSI trong giai đoạn 0–5. Các kiểm thử chỉ xác nhận hành vi của fixture/mock, không xác nhận giao thức thật.
 
 Giai đoạn 2 chỉ kiểm bằng fixture và dữ liệu mô phỏng, chưa kiểm bằng dữ liệu thật. Không đọc khóa hoặc gọi API SSI.
