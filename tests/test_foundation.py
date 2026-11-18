@@ -12,6 +12,13 @@ def test_config_defaults_and_override(tmp_path):
     assert cfg["market"] == "HOSE"
 
 
+def test_twelve_quarter_hour_observation_slots():
+    slots = load_config()["model"]["observation_slots"]
+    assert slots == ["09:45", "10:00", "10:15", "10:30", "10:45", "11:00", "11:15",
+                     "13:15", "13:30", "13:45", "14:00", "14:15"]
+    assert len(slots) == len(set(slots)) == 12
+
+
 def test_env_precedence(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("SSI_API_KEY", "existing")
     monkeypatch.delenv("SSI_API_SECRET", raising=False)

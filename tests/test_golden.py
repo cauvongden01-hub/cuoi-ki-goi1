@@ -1,6 +1,10 @@
 import json
 from pathlib import Path
 import pytest
+import sqlite3
+from contextlib import closing
+from hct.config import load_config
+from hct.finance.scoring import auc
 
 
 def test_golden_full_mock_pipeline(demo_run):
@@ -30,3 +34,22 @@ def test_export_labels_and_figures(demo_run):
         with Image.open(demo_run["out"] / f"{metric}.png") as image:
             assert image.width >= 1000 and image.height >= 600
     assert "không phải khuyến nghị đầu tư" in (demo_run["out"] / "README.txt").read_text(encoding="utf-8")
+
+
+def test_all_twelve_slots_and_per_slot_golden(demo_run):
+    golden = json.loads((Path(__file__).resolve().parents[1] / "fixtures/golden_mock.json").read_text(encoding="utf-8"))
+    slots = load_config()["model"]["observation_slots"]
+    assert set(golden["per_slot_auc_S"]) == set(slots)
+    assert set(demo_run["summary"]["groups"]) == {"all", "CEIL", "FLOOR", *slots}
+    with closing(sqlite3.connect(demo_run["db"])) as conn:
+        assert {row[0] for row in conn.execute("SELECT DISTINCT slot FROM observations")} == set(slots)
+        test_days = demo_run["summary"]["test_days"]
+        placeholders = ",".join("?" for _ in test_days)
+        for slot, expected in golden["per_slot_auc_S"].items():
+            rows = conn.execute(f"SELECT s,y FROM observations WHERE slot=? AND trading_date IN ({placeholders})",
+                                [slot, *test_days]).fetchall()
+            actual = auc([s for s, _ in rows], [y for _, y in rows])
+            if expected is None:
+                assert actual is None
+            else:
+                assert actual == pytest.approx(expected, abs=1e-4)
