@@ -1,0 +1,10 @@
+# Đồng bộ trục thời gian — 18/11/2026
+
+- Đã đọc lại đặc tả 02/03 và D13: schema BookEvent có event_ts; lưới, nhãn, chỉ báo dữ liệu cũ và thời điểm mô hình dùng giờ sàn. recv_ts chỉ để chẩn đoán và tính clock_offset_median. Schema dẫn xuất trước đây được dựng lại; raw không bị sửa.
+- Làm sạch theo id. Trùng = cùng sổ lệnh 3 mức mua/bán với tin hợp lệ trước, bất kể giờ; rule trùng đứng trước sai thứ tự. Tin bị loại không cập nhật mốc so sánh. Master mới nhất chọn theo thứ tự nhận, không dựa vào đồng hồ máy thu.
+- Gap tính trên mọi tin raw có trading_time hợp lệ, kể cả tin trùng, ngoài universe và loại tin khác. Không lấy recv_ts làm dự phòng. Miễn gap trong 90 giây đầu mỗi phiên; nghỉ trưa không làm mất chuỗi D buổi chiều. Khoảng kiểm tra vẫn là (t−90s,t].
+- Nhãn LOCF tại label.state_at=14:45:30 theo event_ts/raw_id. Ngày phải có tin thị trường trong (14:44:00,14:45:30]; không yêu cầu từng mã có quote mới cuối ngày. Thiếu bằng chứng luồng sống thì loại quan sát của cả ngày. Tin sau mốc nhãn không được nhìn trước. Đối chiếu daily_ohlc.close giữ nguyên; DEC-1 vẫn tắt.
+- Đã đồng bộ cấu hình 12 mốc quan sát theo bản đặc tả/golden hiện hành. Tham chiếu độc lập khớp golden với sai số số thực dưới 1e-12, số đếm/ngày khớp tuyệt đối: 420/231 quan sát train/test, 169 nhãn dương, 52 cụm; AUC(S)=0,7720939, raw_Q=0,7791563, imbalance3=0,7772476, 328 cảnh báo. Không đổi công thức hoặc chọn tham số để S thắng.
+- Đã bổ sung hồi quy cho lệch recv_ts +571 giây (scores và observations không đổi), thứ tự nhận khi đồng thời, luồng sống nhờ quote bị loại trùng/MarketFlag, biên nhãn, mở phiên/nghỉ trưa và migration schema. `pytest -q -p no:cacheprovider`: **161 passed trong 219,81 giây**; gồm kiểm thử toàn bộ demo tái lập và giao diện. Tắt riêng cache pytest để tránh lỗi quyền ghi cache cũ.
+- [U] chạm tới: U8/U11/U12 theo tài liệu mới và kiểm bằng giả lập; không tự xác nhận thêm dữ liệu thật. TODO còn: imbalance3 rỗng theo fixture None; DEC-1 chưa duyệt. Không làm giai đoạn 6, không đọc khóa hay kết nối SSI. Tệp văn bản dùng UTF-8.
+- Bước tiếp theo: chạy demo với đường dẫn mock riêng trong README và xem giao diện; dữ liệu thật chỉ do người dùng chạy.

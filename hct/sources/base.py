@@ -20,8 +20,8 @@ class BookEvent:
     raw_id: int
     symbol: str
     trading_date: str
-    recv_ts: str
-    exch_time: str
+    event_ts: str
+    recv_ts: str | None
     ceiling: int
     floor: int
     ref: int
@@ -30,12 +30,12 @@ class BookEvent:
     warnings: tuple[str, ...] = field(default=(), compare=False)
 
     def signature(self):
-        return self.exch_time, self.bids, self.asks
+        return self.bids, self.asks
 
     def db_values(self):
         levels = tuple(value for side in (self.bids, self.asks) for level in side for value in level)
-        return (self.raw_id, self.symbol, self.trading_date, self.recv_ts,
-                self.exch_time, self.ceiling, self.floor, self.ref, *levels)
+        return (self.raw_id, self.symbol, self.trading_date, self.event_ts,
+                self.recv_ts, self.ceiling, self.floor, self.ref, *levels)
 
 @dataclass(frozen=True)
 class Reject:

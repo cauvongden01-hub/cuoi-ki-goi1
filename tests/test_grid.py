@@ -27,9 +27,10 @@ def event(stamp="10:00:00.000", rid=1, **updates):
     from tests.v3_helpers import context
     content = json.loads(SAMPLE["payload"])
     content.update(updates)
+    content["trading_time"] = DAY.replace("-", "/") + " " + stamp[:8]
     raw = RawMessage(rid, f"{DAY} {stamp}", DAY, "QuoteMessage", json.dumps(content))
     result = MessageCleaner().to_book_event(raw, context())
-    columns = ["raw_id", "symbol", "trading_date", "recv_ts", "exch_time", "ceiling", "floor", "ref"]
+    columns = ["raw_id", "symbol", "trading_date", "event_ts", "recv_ts", "ceiling", "floor", "ref"]
     columns += [f"{side}{level}_{field}" for side in ("bid", "ask") for level in range(1, 4) for field in ("p", "v")]
     return dict(zip(columns, result.db_values()))
 
@@ -44,8 +45,8 @@ def test_slots_include_endpoints_and_skip_lunch():
 
 def test_exact_boundary_and_same_timestamp_id_tie():
     slots = ["09:59", "10:00", "10:01"]
-    events = [event(), event("10:00:00.001", rid=2, bid_volumes=[7000,100,50])]
-    rows = grid_for_symbol(events, DAY, [e["recv_ts"] for e in events], slots=slots)
+    events = [event(), event("10:00:01.000", rid=2, bid_volumes=[7000,100,50])]
+    rows = grid_for_symbol(events, DAY, [e["event_ts"] for e in events], slots=slots)
     assert [(r["state"], r["q"]) for r in rows] == [("NONE", None), ("CEIL", 5000), ("CEIL", 7000)]
     rows = grid_for_symbol([event(rid=2, bid_volumes=[9000,100,50]), event()], DAY, (), slots=["10:00"], gaps=[0])
     assert rows[0]["q"] == 9000
@@ -53,7 +54,7 @@ def test_exact_boundary_and_same_timestamp_id_tie():
 
 @pytest.mark.parametrize("stamp,expected", [
     ("09:58:29.999", 1), ("09:58:30.000", 1), ("09:58:30.001", 0),
-    ("10:00:00.000", 0), ("10:00:00.001", 1),
+    ("10:00:00.000", 0), ("10:00:01.000", 1),
 ])
 def test_gap_exact_interval(stamp, expected):
     assert gap_flags(DAY, [f"{DAY} {stamp}"], ["10:00"]) == [expected]
@@ -81,10 +82,10 @@ def test_gap_propagates_until_streak_breaks():
 
 def test_no_future_or_previous_day_state():
     previous = event("09:00:00.000") | {"trading_date": "2026-11-15"}
-    rows = grid_for_symbol([previous, event("10:00:00.001")], DAY, (), slots=["10:00"], gaps=[0])
+    rows = grid_for_symbol([previous, event("10:00:01.000")], DAY, (), slots=["10:00"], gaps=[0])
     assert rows[0]["state"] == "NONE"
     first = grid_for_symbol([event()], DAY, (), slots=["10:00"], gaps=[0])
-    future = grid_for_symbol([event(), event("10:00:00.001", rid=2, bid_volumes=[100,100,50])], DAY, (), slots=["10:00"], gaps=[0])
+    future = grid_for_symbol([event(), event("10:00:01.000", rid=2, bid_volumes=[100,100,50])], DAY, (), slots=["10:00"], gaps=[0])
     assert first == future
 
 
@@ -100,19 +101,22 @@ def test_gap_uses_rejected_and_other_channel_messages(tmp_path):
     raw, out = tmp_path / "raw.db", tmp_path / "hct.db"
     from tests.v3_helpers import make_raw
     make_raw(raw, rows=[])
-    heartbeat = [(f"{DAY} 10:0{i}:00.000", DAY, "MI", '{"_type":"TradeMessage"}') for i in range(1, 4)]
+    heartbeat = [(f"{DAY} 10:0{i}:00.000", DAY, "TradeMessage", json.dumps({"_type":"TradeMessage","trading_time":f"2026/11/16 10:0{i}:00"})) for i in range(1, 4)]
     heartbeat.append((f"{DAY} 10:04:00.000", DAY, None, "{bad"))
+    event_payload = json.loads(SAMPLE["payload"])
+    event_payload["trading_time"] = "2026/11/16 10:00:00"
+    event_payload = json.dumps(event_payload)
     with closing(sqlite3.connect(raw)) as conn, conn:
         conn.executemany("INSERT INTO raw_messages(recv_ts,trading_day,channel,payload) VALUES (?,?,?,?)",
-                         [(f"{DAY} 10:00:00.000", DAY, "X", SAMPLE["payload"]), *heartbeat])
+                         [(f"{DAY} 10:00:00.000", DAY, "QuoteMessage", event_payload), *heartbeat])
     clean(raw, out)
     config = {"grid": {"sessions": [["10:00", "10:06"]], "gap_silence_seconds": 90}}
     assert build_grid(out, raw, config) == 7
     with closing(sqlite3.connect(out)) as conn:
         rows = conn.execute("SELECT slot,q,gap FROM grid_states ORDER BY slot").fetchall()
-        assert [gap for _, _, gap in rows] == [0, 0, 0, 0, 0, 0, 1]
+        assert [gap for _, _, gap in rows] == [0, 0, 0, 0, 0, 1, 1]
         assert all(q == 5000 for _, q, _ in rows)
-        assert conn.execute("SELECT value FROM data_quality WHERE metric='gap_slots'").fetchone()[0] == 1
+        assert conn.execute("SELECT value FROM data_quality WHERE metric='gap_slots'").fetchone()[0] == 2
 
 
 @pytest.fixture(scope="module")

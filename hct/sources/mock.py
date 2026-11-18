@@ -142,7 +142,7 @@ class MockSource:
                                        f"{minute//60:02d}:{minute%60:02d}:{second:02d}", mid, total, bids, asks)))
                 if side:
                     truth.append((day, symbol, side, f"{start//60:02d}:{start%60:02d}", round(theta, 4), int(not broke)))
-                tail = _timestamp(day, 14 * 60 + 46, rng.randint(0, 20))
+                tail = _timestamp(day, 14 * 60 + 45, rng.randint(5, 25))
                 if side and not broke:
                     last_price = ceiling if side == "CEIL" else floor
                     levels = [(last_price, max(int(last_queue or 100), 100))]

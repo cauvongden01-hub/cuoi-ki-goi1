@@ -11,7 +11,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | D1 | Chỉ **HOSE**, chỉ cổ phiếu |
 | D2 | **5 phiên** tự thu; 3 phiên đầu huấn luyện, 2 phiên cuối kiểm tra |
 | D3 | Nguồn dữ liệu: **SSI FastConnect v3** (`ssi-sdk`, đã quan sát thật 17/11); thiết kế vẫn độc lập nguồn: `MockSource` (cùng định dạng tin thật) và `SsiSource`. NEO không làm |
-| D4 | Tham số: `w=5` phút, lưới 1 phút, `V̄` = 20 phiên trước (tối thiểu 10), mốc quan sát 10:00/11:00/13:30/14:00, cảnh báo ΔS ≤ p10, chân trời cảnh báo 15 phút, mất dữ liệu = im lặng > 90 giây |
+| D4 | Tham số: `w=5` phút, lưới 1 phút, `V̄` = 20 phiên trước (tối thiểu 10), 12 mốc quan sát mỗi 15 phút (09:45–11:15, 13:15–14:15), cảnh báo ΔS ≤ p10, chân trời cảnh báo 15 phút, mất dữ liệu = im lặng > 90 giây |
 | D5 | Ba trọng số bằng nhau (1/3) |
 | D6 | Python ≥ 3.11, SQLite, Streamlit; thư viện: numpy, pandas, scikit-learn, pyyaml, plotly, tzdata, ssi-sdk, pytest |
 | D7 | Tên mã nguồn tiếng Anh; tài liệu, giao diện, thông báo cho người dùng cuối tiếng Việt |
@@ -20,6 +20,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | D10 | Thời gian lưu giờ Việt Nam (UTC+7), dạng chuỗi `YYYY-MM-DD HH:MM:SS.mmm` |
 | D11 | Dữ liệu thật **không** đưa vào kho mã/nộp bài trừ khi người dùng cho phép (điều khoản nguồn); `data/` nằm trong `.gitignore`. Chỉ nộp dữ liệu mock |
 | D12 | Khóa API chỉ nằm trong `.env`; không in ra, không ghi log, không nằm trong mã/báo cáo/video |
+| D13 | **Trục thời gian = giờ sàn (`trading_time` → `event_ts`), không dùng `recv_ts`**: đồng hồ máy thu thật đã lệch ~571 s (xem `02` mục 1, 5) |
 
 ## 3. Yêu cầu chức năng
 | ID | Yêu cầu | Module | Kiểm bằng |
@@ -52,7 +53,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 |---|---|---|
 | AC-1 | Toàn bộ fixtures: `finance_cases.json` (C1–C9, B1–B8, ECDF, S, bands, AUC, Brier, imbalance3) khớp | `pytest tests/test_finance.py` |
 | AC-2 | `raw_sample.jsonl`: từng dòng ra đúng kết quả như `expected_clean.json` | `pytest tests/test_clean.py` |
-| AC-3 | Lưới: tin lúc đúng 10:00:00.000 thấy ở mốc 10:00, 10:00:00.001 không thấy; nghỉ trưa không đứt D; mốc im lặng >90 s → `gap`; chuỗi qua `gap` → `NOT_SCORED_GAP` | `pytest tests/test_grid.py` |
+| AC-3 | Lưới theo `event_ts`: tin 10:00:00 thấy ở mốc 10:00, 10:00:01 không thấy; nghỉ trưa không đứt D; mốc im lặng >90 s → `gap`, **ngoại trừ 90 giây đầu mỗi phiên (mốc 13:00 sau nghỉ trưa không bị `gap`)**; chuỗi qua `gap` → `NOT_SCORED_GAP`; thay đổi `recv_ts` của mọi tin một hằng số không đổi kết quả | `pytest tests/test_grid.py` |
 | AC-4 | Không nhìn trước: đổi/xóa mọi tin sau mốc quan sát không làm đổi `S` tại mốc đó; `V̄` chỉ dùng ngày < ngày xét | `pytest tests/test_nolook.py` |
 | AC-5 | Số liệu vàng mock (`03` mục 7) trong dung sai | `pytest tests/test_golden.py` |
 | AC-6 | `python -m hct demo` (mock end-to-end) chạy xong, tạo `data/hct.db` và `out/`, rồi `streamlit run hct/app/main.py` hiển thị 3 tab không lỗi | `pytest tests/test_ui.py` (Streamlit `AppTest`) + chạy tay |

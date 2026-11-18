@@ -8,6 +8,7 @@ import sqlite3
 
 from hct.config import load_config
 from hct.timeutil import parse_ts
+from hct.data.events import read_event_times
 from .book import book_state
 
 DEFAULT_SESSIONS = (("09:15", "11:30"), ("13:00", "14:30"))
@@ -27,36 +28,35 @@ def minute_slots(sessions=DEFAULT_SESSIONS):
     return slots
 
 
-def gap_flags(day, receive_times, slots, silence_seconds=90):
-    """Count all raw messages in (t - silence_seconds, t], even rejected ones."""
+def gap_flags(day, event_times, slots, silence_seconds=90, sessions=DEFAULT_SESSIONS):
+    """Raw exchange timestamps in (t-window,t], exempting session openings."""
     if silence_seconds <= 0:
         raise ValueError("Khoảng im lặng phải lớn hơn 0")
-    times = sorted(parse_ts(value) if isinstance(value, str) else value for value in receive_times)
+    times = sorted(parse_ts(value) if isinstance(value, str) else value for value in event_times)
+    openings = [parse_ts(f"{day} {start}:00") for start, _ in sessions]
     flags = []
     for slot in slots:
         timestamp = parse_ts(f"{day} {slot}:00.000")
         lower = timestamp - timedelta(seconds=silence_seconds)
-        # TODO(decision): prose says >90s, but spec 02 section 5 explicitly
-        # defines (t-90s,t]. Follow that interval (and reference): exactly 90s
-        # old is outside the window, pending clarification of the prose.
-        flags.append(int(bisect_right(times, timestamp) == bisect_right(times, lower)))
+        opening_grace = any(timedelta(0) <= timestamp - start < timedelta(seconds=90) for start in openings)
+        flags.append(int(not opening_grace and bisect_right(times, timestamp) == bisect_right(times, lower)))
     return flags
 
 
-def grid_for_symbol(events, day, receive_times, *, sessions=DEFAULT_SESSIONS, silence_seconds=90,
+def grid_for_symbol(events, day, event_times, *, sessions=DEFAULT_SESSIONS, silence_seconds=90,
                     slots=None, gaps=None):
-    """Events are canonical DB mappings. recv_ts/raw_id resolve same-time ties.
+    """Events are canonical DB mappings. event_ts/raw_id resolve same-time ties.
 
     No event from after the slot is visible. No prior-day state is carried in.
     Gap flags do not overwrite LOCF state, so features can mark a whole streak.
     """
     slots = minute_slots(sessions) if slots is None else slots
-    gaps = gap_flags(day, receive_times, slots, silence_seconds) if gaps is None else gaps
+    gaps = gap_flags(day, event_times, slots, silence_seconds, sessions) if gaps is None else gaps
     if len(slots) != len(gaps):
         raise ValueError("Số mốc và số cờ gap phải bằng nhau")
     ordered = sorted((event for event in events if event["trading_date"] == day),
-                     key=lambda event: (event["recv_ts"], event["raw_id"]))
-    times = [parse_ts(event["recv_ts"]) for event in ordered]
+                     key=lambda event: (event["event_ts"], event["raw_id"]))
+    times = [parse_ts(event["event_ts"]) for event in ordered]
     result, index = [], -1
     for slot, gap in zip(slots, gaps):
         timestamp = parse_ts(f"{day} {slot}:00.000")
@@ -90,18 +90,14 @@ def build_grid(db, raw=None, config=None):
     grid_config = cfg.get("grid", {})
     slots = minute_slots(grid_config.get("sessions", DEFAULT_SESSIONS))
     silence = grid_config.get("gap_silence_seconds", 90)
-    with closing(sqlite3.connect(raw.as_uri() + "?mode=ro", uri=True)) as reader:
-        receive_times = defaultdict(list)
-        for (stamp,) in reader.execute("SELECT recv_ts FROM raw_messages ORDER BY recv_ts,id"):
-            day = parse_ts(stamp).date().isoformat()
-            receive_times[day].append(stamp)
+    event_times = read_event_times(raw)
     # Do not create a new empty derived database if the caller gave a wrong path.
     with closing(sqlite3.connect(db.as_uri() + "?mode=rw", uri=True)) as writer, writer:
         writer.row_factory = sqlite3.Row
         events = defaultdict(list)
-        for row in writer.execute("SELECT * FROM book_events ORDER BY trading_date,symbol,recv_ts,raw_id"):
+        for row in writer.execute("SELECT * FROM book_events ORDER BY trading_date,symbol,event_ts,raw_id"):
             events[(row["trading_date"], row["symbol"])].append(dict(row))
-        gaps_by_day = {day: gap_flags(day, times, slots, silence) for day, times in receive_times.items()}
+        gaps_by_day = {day: gap_flags(day, times, slots, silence, grid_config.get("sessions", DEFAULT_SESSIONS)) for day, times in event_times.items()}
         writer.execute("DELETE FROM grid_states")
         writer.execute("DELETE FROM data_quality WHERE metric='gap_slots'")
         count = 0

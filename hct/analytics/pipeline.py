@@ -8,7 +8,9 @@ import logging
 from pathlib import Path
 import sqlite3
 import numpy as np
-from datetime import datetime
+from datetime import datetime, timedelta
+from hct.timeutil import parse_ts
+from hct.data.events import read_event_times
 
 from hct.config import load_config
 from hct.finance.book import book_state
@@ -22,7 +24,7 @@ def read_inputs(db, raw):
     with closing(sqlite3.connect(Path(db))) as conn:
         conn.row_factory = sqlite3.Row
         grid = [dict(row) for row in conn.execute("SELECT * FROM grid_states ORDER BY trading_date,symbol,slot")]
-        events = [dict(row) for row in conn.execute("SELECT * FROM book_events ORDER BY recv_ts,raw_id")]
+        events = [dict(row) for row in conn.execute("SELECT * FROM book_events ORDER BY event_ts,raw_id")]
         history = [dict(row) for row in conn.execute("SELECT * FROM daily_volume ORDER BY trading_date,symbol")]
     if raw is not None:
         with closing(sqlite3.connect(Path(raw).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
@@ -96,8 +98,28 @@ def compute_scores(grid, history, cfg):
 def label_cutoff(options):
     if options.get("fallback_rest", False):
         raise ValueError("DEC-1 chưa được duyệt; không bật nhãn dự phòng REST")
-    value = options.get("min_recv_time", "14:45")
-    return datetime.strptime(value, "%H:%M:%S" if value.count(":") == 2 else "%H:%M").strftime("%H:%M:%S")
+    value = options.get("state_at", "14:45:30")
+    return datetime.strptime(value, "%H:%M:%S").strftime("%H:%M:%S")
+
+
+def final_label_events(events, options=None, event_times=None):
+    """LOCF at cutoff, requiring market-wide exchange-time liveness."""
+    cutoff = label_cutoff(options or {})
+    if event_times is None:
+        event_times = defaultdict(list)
+        for event in events:
+            event_times[event["trading_date"]].append(event["event_ts"])
+    alive = set()
+    for day, times in event_times.items():
+        end = parse_ts(f"{day} {cutoff}")
+        start = end - timedelta(seconds=90)
+        if any(start < parse_ts(stamp) <= end for stamp in times):
+            alive.add(day)
+    final = {}
+    for event in sorted(events, key=lambda e: (e["event_ts"], e["raw_id"])):
+        if event["trading_date"] in alive and event["event_ts"][11:] <= cutoff:
+            final[(event["trading_date"], event["symbol"])] = event
+    return final
 
 
 def event_state(event):
@@ -105,17 +127,14 @@ def event_state(event):
     return book_state(event["ceiling"], event["floor"], *sides)[0]
 
 
-def make_observations(rows, events, sequences, slots, label=None):
-    cutoff = label_cutoff(label or {})
-    final = {}
-    for event in sorted(events, key=lambda e: (e["recv_ts"], e["raw_id"])):
-        final[(event["trading_date"], event["symbol"])] = event
+def make_observations(rows, events, sequences, slots, label=None, event_times=None):
+    final = final_label_events(events, label, event_times)
     observations = []
     for row in rows:
         if row["status"] != "OK" or row["s"] is None or row["slot"] not in slots:
             continue
         end = final.get((row["trading_date"], row["symbol"]))
-        if not end or end["recv_ts"][11:19] < cutoff:
+        if not end:
             continue
         final_state = event_state(end)
         slot = sequences[(row["trading_date"], row["symbol"])][row["index"]]
@@ -132,7 +151,8 @@ def score_database(db, raw=None, config=None):
     raw = raw if raw is not None else cfg["paths"]["raw_db"]
     grid, events, history = read_inputs(db, raw)
     rows, params, sequences, no_history = compute_scores(grid, history, cfg)
-    observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"))
+    event_times = read_event_times(raw)
+    observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"), event_times)
     training = [row for row in observations if row["trading_date"] in params["train_days"]]
     params["calibrators"] = {method: fit_calibrator(training, method) for method in METHODS}
     fingerprint = json.dumps({"config": cfg, "params": params}, sort_keys=True, ensure_ascii=False)
@@ -143,16 +163,16 @@ def score_database(db, raw=None, config=None):
             conn.execute(f"DELETE FROM {table}")
         conn.executemany("INSERT INTO scores VALUES (" + ",".join(["?"] * 17) + ")",
                          [tuple(row[k] for k in columns) + (model_id,) for row in rows])
-        conn.execute("INSERT INTO models VALUES (?,?,?,?,?)", (model_id, max(e["recv_ts"] for e in events),
+        conn.execute("INSERT INTO models VALUES (?,?,?,?,?)", (model_id, max(e["event_ts"] for e in events),
                      json.dumps(cfg, ensure_ascii=False, sort_keys=True), json.dumps(params["train_days"]),
                      json.dumps(params, ensure_ascii=False, sort_keys=True)))
         conn.execute("DELETE FROM data_quality WHERE metric IN ('symbols_no_history','source_mock','rest_close_agreement')")
         closes = {(r["trading_date"], r["symbol"]): r["close"] for r in history}
-        final = {(e["trading_date"], e["symbol"]): e for e in events}
+        final = final_label_events(events, cfg.get("label"), event_times)
         agreement = defaultdict(list)
         for key, end in final.items():
             close = closes.get(key)
-            if close is not None and end["recv_ts"][11:19] >= label_cutoff(cfg.get("label", {})):
+            if close is not None:
                 rest_state = "CEIL" if close == end["ceiling"] else "FLOOR" if close == end["floor"] else "NONE"
                 agreement[key[0]].append(event_state(end) == rest_state)
         for day in sorted({row["trading_date"] for row in grid}):

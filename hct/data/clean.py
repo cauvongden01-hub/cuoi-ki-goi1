@@ -11,6 +11,7 @@ from hct.db import init_db
 from hct.sources.base import BookEvent, Context, RawMessage, Reject, Skip, Source
 from hct.timeutil import format_ts, parse_ts
 from .quality import CleaningQuality
+from .events import event_timestamp
 
 LOGGER = logging.getLogger(__name__)
 
@@ -35,10 +36,10 @@ def in_scope(symbol, universe):
     return symbol in universe
 
 def load_context(reader):
-    """Use newest HOSE snapshot by recv_ts/id, even if captured after quotes."""
+    """Use the newest received HOSE snapshot, ordered by capture id."""
     universe = {str(row[0]).strip().upper() for row in reader.execute("SELECT DISTINCT symbol FROM daily_ohlc") if row[0]}
     master = {}
-    for row in reader.execute("SELECT * FROM master_snapshot ORDER BY recv_ts,id"):
+    for row in reader.execute("SELECT * FROM master_snapshot ORDER BY id"):
         try:
             item = _fields(json.loads(row["payload"]))
             if str(item.get("board", "")).upper() != "HOSE":
@@ -97,28 +98,25 @@ class MessageCleaner:
             return Reject("negative_volume")
         try:
             trading = datetime.strptime(content.get("trading_time", "").replace("-", "/"), "%Y/%m/%d %H:%M:%S")
-            received = parse_ts(raw.recv_ts)
         except (ValueError, TypeError, AttributeError):
-            return Reject("stale_date", "Invalid trading_time or recv_ts")
+            return Reject("stale_date", "Invalid trading_time")
         if trading.date().isoformat() != raw_day:
             return Reject("stale_date")
         warnings = []
-        if abs((received - trading.replace(tzinfo=received.tzinfo)).total_seconds()) > 120:
-            warnings.append("clock_skew")
         if not 1.05 <= ceiling / ref <= 1.09:
             warnings.append("band_unexpected")
         def levels(side):
             prices, volumes = arrays[side + "_prices"], arrays[side + "_volumes"]
             return tuple((_integer(prices[k]) if k < len(prices) else None,
                           _integer(volumes[k]) if k < len(volumes) else None) for k in range(3))
-        event = BookEvent(raw.id, symbol, raw_day, format_ts(received), trading.strftime("%H:%M:%S"),
+        event = BookEvent(raw.id, symbol, raw_day, trading.strftime("%Y-%m-%d %H:%M:%S"), raw.recv_ts,
                           ceiling, floor, ref, levels("bid"), levels("ask"), tuple(warnings))
         key = event.symbol, event.trading_date
         previous = self.previous.get(key)
         if previous is not None:
             if previous.signature() == event.signature():
                 return Reject("duplicate")
-            if self.reject_out_of_order and event.exch_time < previous.exch_time:
+            if self.reject_out_of_order and event.event_ts < previous.event_ts:
                 return Reject("out_of_order")
         self.previous[key] = event
         return event
@@ -132,7 +130,7 @@ def clean(raw, out, config=None, *, source: Source | None = None):
         reader.row_factory = sqlite3.Row
         reader.execute("PRAGMA query_only=ON")
         ctx = load_context(reader)
-        rows = reader.execute("SELECT * FROM raw_messages ORDER BY recv_ts,id")
+        rows = reader.execute("SELECT * FROM raw_messages ORDER BY id")
         init_db(out)
         with closing(sqlite3.connect(out)) as writer, writer:
             for table in ("book_events", "rejected_messages", "securities", "daily_volume", "reference_prices"):
@@ -154,6 +152,12 @@ def clean(raw, out, config=None, *, source: Source | None = None):
                 message = RawMessage(**dict(row))
                 result = adapter.to_book_event(message, ctx)
                 day = normalize_day(message.trading_day)
+                stamp = event_timestamp(message.payload)
+                if stamp is not None:
+                    try:
+                        quality.record_offset(day, (parse_ts(message.recv_ts) - parse_ts(stamp)).total_seconds())
+                    except (ValueError, TypeError):
+                        pass
                 if isinstance(result, BookEvent):
                     writer.execute("INSERT INTO book_events VALUES (" + ",".join(["?"] * 20) + ")", result.db_values())
                     quality.record(day, "accepted", result)

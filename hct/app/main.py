@@ -178,7 +178,7 @@ def render(path, cfg):
                 st.dataframe(quality_frame(quality), hide_index=True, use_container_width=True)
             latest = table(path, "book_events", where="trading_date=?", params=(day,))
             if not latest.empty:
-                stamp = latest["recv_ts"].max()
+                stamp = latest["event_ts"].max()
                 st.caption(T["latest"].format(stamp=stamp))
                 now = now_vietnam()
                 if now.date().isoformat() == day and any(start <= now.strftime("%H:%M") <= end for start, end in cfg["grid"]["sessions"]) and (now - parse_ts(stamp)).total_seconds() > 300:

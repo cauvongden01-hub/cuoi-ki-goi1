@@ -18,10 +18,13 @@ def test_future_raw_does_not_change_observation_score(demo_run, tmp_path, operat
         query = "SELECT symbol,status,r,t,d,s,delta_s FROM scores WHERE trading_date='2026-11-05' AND slot='10:00' ORDER BY symbol"
         before = conn.execute(query).fetchall()
     with closing(sqlite3.connect(raw)) as conn, conn:
+        from hct.data.events import event_timestamp
+        future = [(rid,) for rid,payload in conn.execute("SELECT id,payload FROM raw_messages")
+                  if (stamp := event_timestamp(payload)) is not None and stamp > "2026-11-05 10:00:00"]
         if operation == "delete":
-            conn.execute("DELETE FROM raw_messages WHERE recv_ts > '2026-11-05 10:00:00.000'")
+            conn.executemany("DELETE FROM raw_messages WHERE id=?", future)
         else:
-            conn.execute("UPDATE raw_messages SET payload='{invalid' WHERE recv_ts > '2026-11-05 10:00:00.000'")
+            conn.executemany("UPDATE raw_messages SET payload='{invalid' WHERE id=?", future)
     clean(raw, db, cfg)
     build_grid(db, raw, cfg)
     score_database(db, raw, cfg)

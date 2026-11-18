@@ -13,7 +13,7 @@ def test_golden_full_mock_pipeline(demo_run):
     for name, reference in [("S", "S_platt"), ("raw_Q", "raw_Q_platt"), ("imbalance3", "imbalance3_platt"), ("logit_RTD", "logit_RTD")]:
         assert result["models"][name]["auc"] == pytest.approx(golden["models"][reference]["auc"], abs=1e-4 if name == "S" else .02)
         assert result["models"][name]["brier"] == pytest.approx(golden["models"][reference]["brier"], abs=.01)
-    assert result["models"]["S"]["n_clusters"] == 35
+    assert result["models"]["S"]["n_clusters"] == golden["n_clusters"]
     assert [result["models"]["S"]["ci_low"], result["models"]["S"]["ci_high"]] == pytest.approx(golden["S_auc_ci95"])
     assert result["alert"]["n_alert"] == golden["alert"]["n_alert"]
     for key in ("precision_break_15m", "base_rate_non_alert", "mean_lead_min"):

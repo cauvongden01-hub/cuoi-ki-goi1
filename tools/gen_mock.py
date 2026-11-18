@@ -127,7 +127,7 @@ def run(db, days, seed, faults=True):
                 held = not broke
                 gt.append((day, s, ep_side, f"{start//60:02d}:{start%60:02d}", round(theta, 4), int(held)))
             # tin cuoi phien (sau ATC) the hien trang thai cuoi
-            tail = fmt(day, 14 * 60 + 46, rng.randint(0, 20))
+            tail = fmt(day, 14 * 60 + 45, rng.randint(5, 25))
             if ep_side and not broke:
                 bids = [(ceil_p, max(int(lastq or 100), 100))] if ep_side == "CEIL" else []
                 asks = [(floor_p, max(int(lastq or 100), 100))] if ep_side == "FLOOR" else []
@@ -161,7 +161,7 @@ def run(db, days, seed, faults=True):
                 con.execute("INSERT INTO collector_log(ts,level,event,detail) VALUES(?,?,?,?)", (hi, "INFO", "connected", "mock"))
         con.executemany("INSERT INTO raw_messages(recv_ts,trading_day,channel,payload) VALUES(?,?,?,?)", rows)
     con.commit(); con.close()
-    with open(os.path.splitext(db)[0] + "_ground_truth.csv", "w", encoding="utf-8", newline="") as f:
+    with open(os.path.splitext(db)[0] + "_ground_truth.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["trading_day", "symbol", "side", "start_slot", "theta", "held_at_close"]); w.writerows(gt)
     return len(gt)
 

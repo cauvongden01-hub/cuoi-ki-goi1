@@ -97,21 +97,18 @@ add_raw("stale_date", q("ZAG", "10:07:00", "2026-11-16 10:07:00.000", day_slash=
 add_raw("other_channel", {"recv_ts": "2026-11-16 10:08:00.000", "trading_day": DAY, "channel": "TradeMessage",
         "payload": json.dumps({"_type": "TradeMessage", "type": "trade", "symbol": "ZAA", "price": 107000, "quantity": 100})}, "skipped:other_channel")
 add_raw("short_levels", q("ZAH", "10:09:00", "2026-11-16 10:09:00.000", bids=((99900, 100),), asks=((100000, 100),)), "accepted")
-short = json.loads(R[-1]["raw"]["payload"])
-for key in ("bid_prices", "bid_volumes", "ask_prices", "ask_volumes"):
-    short[key] = short[key][:1]
-R[-1]["raw"]["payload"] = json.dumps(short)
+add_raw("dup_same_book_new_time", q("ZAA", "10:10:00", "2026-11-16 10:10:00.000", bids=((107000, 4000), (106900, 100), (106800, 50))), "rejected:duplicate")
 
 os.makedirs(OUT, exist_ok=True)
 json.dump({"w": W, "cases": cases, "book_cases": book_cases, "ecdf": ecdf, "score": sc, "bands": band, "metrics": metrics},
-          open(os.path.join(OUT, "finance_cases.json"), "w", encoding="utf-8", newline="\n"), indent=1)
-with open(os.path.join(OUT, "raw_sample.jsonl"), "w", encoding="utf-8", newline="\n") as f:
+          open(os.path.join(OUT, "finance_cases.json"), "w"), indent=1)
+with open(os.path.join(OUT, "raw_sample.jsonl"), "w") as f:
     for r in R:
         f.write(json.dumps(r["raw"], ensure_ascii=False) + "\n")
 json.dump({"master": list(MASTER.values()), "universe": UNIVERSE, "note": "raw_sample.jsonl chay voi master_snapshot=master va universe=daily_ohlc.symbol=universe"},
-          open(os.path.join(OUT, "raw_sample_context.json"), "w", encoding="utf-8", newline="\n"), indent=1)
+          open(os.path.join(OUT, "raw_sample_context.json"), "w"), indent=1)
 json.dump([{"line": k + 1, "label": r["label"], "expect": r["expect"]} for k, r in enumerate(R)],
-          open(os.path.join(OUT, "expected_clean.json"), "w", encoding="utf-8", newline="\n"), indent=1)
+          open(os.path.join(OUT, "expected_clean.json"), "w"), indent=1)
 print(len(cases), "finance cases;", len(R), "raw lines")
 for c in cases:
     print(c["id"], c["expect"])

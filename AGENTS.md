@@ -10,7 +10,7 @@ Bạn xây sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE) theo b
 2. **Không bịa SSI.** Chỉ dùng hàm/trường đã nêu trong `02` mục 1 (nhãn [V-run]/[V-src]). Điều chưa biết [U] xử lý đúng như bảng `02` mục 8 (một nơi sửa duy nhất) và ghi vào `docs/VERIFICATION_LOG.md`.
 3. **Không bao giờ đặt lệnh.** Từ `ssi_sdk` chỉ import `Config, Auth, Data, Stream` và `enums.Board`. Không dùng `Trading`, `trading_ws`, `place_*`, `subscribe_orders/positions`, `private_key`.
 4. **Bí mật:** khóa chỉ đọc từ `.env`/biến môi trường `SSI_CONSUMER_ID`, `SSI_CONSUMER_SECRET`; không in, không ghi log, không đưa vào test hoặc fixture. `.env`, `data/`, `*.db` không được commit.
-5. **Công thức:** làm đúng `03`. **Không chỉnh công thức/ngưỡng để kết quả đẹp hơn.** Trên mock `S` thua `raw_Q` là kết quả đúng (xem `03` mục 7).
+5. **Trục thời gian là `event_ts` (giờ sàn), không bao giờ là `recv_ts`** (D13). Công thức: làm đúng `03`. **Không chỉnh công thức/ngưỡng để kết quả đẹp hơn.** Trên mock `S` kém `raw_Q` là kết quả đúng (xem `03` mục 7).
 6. **Không import `tools/oracle.py` hay `tools/reference_pipeline.py` vào `hct/`.** Chúng chỉ để đối chiếu. Được tham khảo logic, nhưng phải tự cài và có test.
 7. **Làm sạch không sửa `raw_messages`.** Mọi bước dẫn xuất xóa-dựng-lại được (idempotent).
 8. Mỗi giai đoạn dưới đây chỉ coi là xong khi **test của nó xanh**. Commit sau mỗi giai đoạn.
@@ -57,7 +57,7 @@ streamlit run hct/app/main.py
 | **4** | `analytics/*`: chia, ECDF/ngưỡng, quan sát, nhãn, bốn phương án, bootstrap, cảnh báo, độ nhạy, xuất bảng | AC-4, AC-5, AC-7 xanh |
 | **5** | `app/*` theo `04_UI_SPEC.md` | AC-6 xanh (AppTest), chạy tay xem 3 tab |
 | **6** | `sources/ssi.py` và `collector.py` từ `reference/collect_v3.py` + `snapshot_master.py` theo `02` mục 7 (6 việc), kiểm thử bằng `ssi_sdk` giả | AC-8 xanh; SDK giả: ngắt/im lặng/token hết hạn/master rỗng rồi có, không mất tin |
-| **7** | `docs/VERIFICATION_LOG.md` (mẫu bảng U1–U10 để người dùng điền), `README_RUN.md` hướng dẫn chạy từng bước bằng tiếng Việt đơn giản | người dùng làm theo từ máy sạch được |
+| **7** | `docs/VERIFICATION_LOG.md` (mẫu bảng U1–U13 để người dùng điền), `README_RUN.md` hướng dẫn chạy từng bước bằng tiếng Việt đơn giản | người dùng làm theo từ máy sạch được |
 
 Giai đoạn 6 **chỉ kiểm được bằng SDK giả** (bạn không có khóa). Ghi rõ trong báo cáo: "đã kiểm bằng giả lập, chưa kiểm bằng dữ liệu thật"; người dùng tự chạy thật.
 
@@ -66,7 +66,7 @@ Giai đoạn 6 **chỉ kiểm được bằng SDK giả** (bạn không có khó
 
 ## 7. Khi người dùng có khóa thật (hướng dẫn cho người dùng, không tự làm thay)
 1. Người dùng đã/đang thu bằng `collect_v3.py` vào `data/raw_v3.db` và chạy `python tools/inspect_v3.py --db data/raw_v3.db --day <ngày>`, rồi dán báo cáo cho bạn.
-2. Bạn **chỉ sửa `sources/ssi.py`, `finance/book.py` và `config.yaml`** theo bảng U1–U12, thêm fixture mới tương ứng, cập nhật `VERIFICATION_LOG.md`. Không đổi công thức; không tự bật `label.fallback_rest` (DEC-1).
+2. Bạn **chỉ sửa `sources/ssi.py`, `finance/book.py` và `config.yaml`** theo bảng U1–U13, thêm fixture mới tương ứng, cập nhật `VERIFICATION_LOG.md`. Không đổi công thức; không tự bật `label.fallback_rest` (DEC-1).
 3. Với ≥ 5 phiên: `clean → grid → score → evaluate`; kiểm tra `data_quality` (bao nhiêu mốc `gap`, bao nhiêu mã thiếu lịch sử) trước khi tin vào kết quả.
 
 ## 8. Báo cáo cuối mỗi giai đoạn (ngắn)

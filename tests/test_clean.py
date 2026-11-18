@@ -42,7 +42,7 @@ def test_canonical_fields_and_context_tables(cleaned):
         conn.row_factory = sqlite3.Row
         event = dict(conn.execute("SELECT * FROM book_events WHERE raw_id=1").fetchone())
         assert event == dict(raw_id=1,symbol="ZAA",trading_date="2026-11-16",recv_ts="2026-11-16 10:00:01.250",
-                             exch_time="10:00:01",ceiling=107000,floor=93000,ref=100000,
+                             event_ts="2026-11-16 10:00:01",ceiling=107000,floor=93000,ref=100000,
                              bid1_p=107000,bid1_v=5000,bid2_p=106900,bid2_v=100,bid3_p=106800,bid3_v=50,
                              ask1_p=None,ask1_v=None,ask2_p=None,ask2_v=None,ask3_p=None,ask3_v=None)
         assert conn.execute("SELECT COUNT(*) FROM securities").fetchone()[0] == len(DATA["universe"])
@@ -60,7 +60,7 @@ def test_idempotence_raw_unchanged_and_quality_ownership(cleaned):
     assert snapshot(out, tables) == before
     assert snapshot(raw, raw_tables) == before_raw
     counts = {m:v for _,m,v in before["data_quality"]}
-    assert counts["raw_total"] == 13 and counts["accepted"] == 4 and counts["symbols_seen"] == 3
+    assert counts["raw_total"] == 14 and counts["accepted"] == 4 and counts["symbols_seen"] == 3
     assert counts["raw_total"] == counts["accepted"] + counts["skipped:other_channel"] + sum(
         v for k,v in counts.items() if k.startswith("rejected:"))
 
@@ -141,17 +141,22 @@ def test_latest_hose_master_and_slash_history(tmp_path):
         conn.execute("UPDATE daily_ohlc SET trading_date='2026/11/13'")
     clean(raw,out)
     with closing(sqlite3.connect(out)) as conn:
-        assert conn.execute("SELECT ceiling FROM book_events").fetchone()[0] == 108000
+        assert conn.execute("SELECT ceiling FROM book_events").fetchone()[0] == 109000
         assert conn.execute("SELECT trading_date FROM daily_volume LIMIT 1").fetchone()[0] == "2026-11-13"
 
-def test_warnings_and_strict_clock_boundary(cleaned):
-    event = parse(changed(trading_time="2026/11/16 09:58:01"))
-    assert "clock_skew" in event.warnings
-    exact = replace(changed(trading_time="2026/11/16 09:58:01"),recv_ts="2026-11-16 10:00:01.000")
-    assert "clock_skew" not in parse(exact).warnings
+def test_clock_offset_is_diagnostic(tmp_path):
+    from datetime import timedelta
+    from hct.timeutil import parse_ts,format_ts
+    rows = [dict(row,recv_ts=format_ts(parse_ts(row["recv_ts"])+timedelta(seconds=571))) for row in RAW_ROWS[:3]]
+    raw,out=make_raw(tmp_path/"raw.db",rows),tmp_path/"out.db"
+    clean(raw,out)
+    with closing(sqlite3.connect(out)) as conn:
+        assert conn.execute("SELECT value FROM data_quality WHERE metric='clock_offset_median'").fetchone()[0] == pytest.approx(571.25)
+        assert conn.execute("SELECT event_ts FROM book_events WHERE raw_id=1").fetchone()[0] == "2026-11-16 10:00:01"
     ctx=context()
     ctx.master[("2026-11-16","ZAA")]["ceiling"]=120000
     assert "band_unexpected" in parse(ctx=ctx).warnings
+
 
 def test_transaction_rollback(cleaned):
     raw,out,_=cleaned
@@ -166,7 +171,7 @@ def test_transaction_rollback(cleaned):
 
 def test_order_and_input_paths(tmp_path):
     raw=make_raw(tmp_path/"raw.db",list(reversed(RAW_ROWS[:3])))
-    assert clean(raw,tmp_path/"out.db")=={"accepted":2,"rejected:duplicate":1}
+    assert clean(raw,tmp_path/"out.db")=={"accepted":1,"rejected:out_of_order":2}
     with pytest.raises(ValueError): clean(raw,raw)
     with pytest.raises(sqlite3.OperationalError): clean(tmp_path/"missing.db",tmp_path/"new.db")
     assert not (tmp_path/"new.db").exists()

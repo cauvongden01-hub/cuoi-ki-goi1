@@ -40,6 +40,7 @@ COLUMNS = {"symbol": "Mã", "side": "Phía", "q": "Q", "r": "R", "t": "T", "d": 
            "trading_date": "Ngày", "name": "Cấu hình", "w_minutes": "Cửa sổ (phút)", "weights": "Trọng số R/T/D",
            "auc": "AUC(S)", "raw_Q_auc": "AUC(raw_Q)", "n_events": "Số quan sát", "note": "Ghi chú"}
 QUALITY = {"raw_total": "Tổng tin nhận", "accepted": "Tin chấp nhận", "clock_skew": "Lệch đồng hồ > 120 giây",
+           "clock_offset_median": "Trung vị lệch giờ máy thu so với sàn (giây)",
            "gap_slots": "Mốc mất dữ liệu", "symbols_seen": "Mã đã thấy", "symbols_no_history": "Mã thiếu lịch sử",
            "source_mock": "Nguồn mô phỏng", "band_unexpected": "Biên giá bất thường", "rest_close_agreement": "Tỷ lệ khớp nhãn REST",
            "warn:scope_fallback": "Dùng danh mục mã giả theo regex", "warn:fractional_price": "Giá có phần thập phân",

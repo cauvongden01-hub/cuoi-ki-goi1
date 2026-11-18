@@ -120,7 +120,7 @@ def test_stale_data_banner(demo_run, tmp_path, monkeypatch):
     path = tmp_path / "stale.db"
     shutil.copy2(demo_run["db"], path)
     with closing(sqlite3.connect(path)) as conn, conn:
-        conn.execute("UPDATE book_events SET recv_ts='2026-11-06 13:00:00.000' WHERE trading_date='2026-11-06'")
+        conn.execute("UPDATE book_events SET event_ts='2026-11-06 13:00:00' WHERE trading_date='2026-11-06'")
     monkeypatch.setattr(timeutil, "now_vietnam", lambda: datetime(2026, 11, 6, 14, 0, tzinfo=timezone(timedelta(hours=7))))
     app = run_app(path, monkeypatch)
     assert not app.exception and not app.error

@@ -9,7 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from oracle import book_state, features, ecdf_midrank, score, bands, auc, brier, imbalance3
 
-W = 5; N_HIST = 20; MIN_HIST = 10; GAP_S = 90; OBS = ["10:00", "11:00", "13:30", "14:00"]
+W = 5; N_HIST = 20; MIN_HIST = 10; GAP_S = 90; OBS = ["09:45","10:00","10:15","10:30","10:45","11:00","11:15","13:15","13:30","13:45","14:00","14:15"]
 SLOTS = [f"{h:02d}:{m:02d}" for h in range(9, 15) for m in range(60)]
 SLOTS = [t for t in SLOTS if ("09:15" <= t <= "11:30") or ("13:00" <= t <= "14:30")]
 H = 15            # horizon canh bao (phut)
@@ -32,12 +32,15 @@ def parse(db):
             master[(day, sym)] = (num(m.get("ceiling")), num(m.get("floor")), num(m.get("ref_price")))
     universe = {r[0] for r in con.execute("SELECT DISTINCT symbol FROM daily_ohlc")}
     ev = defaultdict(list); prev = {}; recv_all = defaultdict(list)
-    for rid, recv, day, ch, pl in con.execute("SELECT id,recv_ts,trading_day,channel,payload FROM raw_messages ORDER BY recv_ts,id"):
-        recv_all[day].append(datetime.strptime(recv, "%Y-%m-%d %H:%M:%S.%f"))
+    # TRUC THOI GIAN = trading_time (gio san giao dich). recv_ts phu thuoc dong ho may thu (da lech ~571 s) nen KHONG dung lam truc.
+    for rid, recv, day, ch, pl in con.execute("SELECT id,recv_ts,trading_day,channel,payload FROM raw_messages ORDER BY id"):
         try:
             m = json.loads(pl)
         except Exception:
             stats["rejected:bad_json"] += 1; continue
+        if isinstance(m, dict) and isinstance(m.get("trading_time"), str):     # moi tin co gio san deu tinh vao 'con song'
+            try: recv_all[m["trading_time"][:10].replace("/", "-")].append(datetime.strptime(m["trading_time"], "%Y/%m/%d %H:%M:%S"))
+            except ValueError: pass
         if not isinstance(m, dict) or m.get("_type") != "QuoteMessage":
             stats["skipped:other_channel"] += 1; continue
         sym = m.get("symbol")
@@ -64,16 +67,15 @@ def parse(db):
             stats["rejected:stale_date"] += 1; continue
         lv = lambda P, V: tuple((num(P[k]) if k < len(P) else None, num(V[k]) if k < len(V) else None) for k in range(3))
         bids, asks = lv(bp, bv), lv(ap, av)
-        sig = (et, bids, asks)
-        key = (day, sym); p = prev.get(key)
+        key = (day, sym); p = prev.get(key)       # p = (gio, 3 muc mua, 3 muc ban) cua tin hop le truoc do
         if p is not None:
-            if sig == p:
+            if (bids, asks) == (p[1], p[2]):      # cung so lenh 3 muc dau (bat ke gio) => khong thay doi gi voi LOCF
                 stats["rejected:duplicate"] += 1; continue
             if et < p[0]:
                 stats["rejected:out_of_order"] += 1; continue
-        prev[key] = sig
+        prev[key] = (et, bids, asks)
         stats["accepted"] += 1
-        ev[key].append({"recv": datetime.strptime(recv, "%Y-%m-%d %H:%M:%S.%f"), "ceil": cl, "floor": fl, "bids": list(bids), "asks": list(asks)})
+        ev[key].append({"recv": datetime.strptime(tt, "%Y/%m/%d %H:%M:%S"), "ceil": cl, "floor": fl, "bids": list(bids), "asks": list(asks)})
     return ev, stats, recv_all
 
 def grid(events, day, recv_times):
@@ -87,7 +89,8 @@ def grid(events, day, recv_times):
             j = k; k += 1
         e = events[j] if j >= 0 else None
         a = bisect.bisect_right(rt, ts - timedelta(seconds=GAP_S)); b = bisect.bisect_right(rt, ts)
-        gap = (b - a) == 0
+        sess0 = d0 + timedelta(hours=9, minutes=15) if tt < "12:00" else d0 + timedelta(hours=13)
+        gap = (b - a) == 0 and (ts - sess0) >= timedelta(seconds=GAP_S)    # 90 giay dau moi phien khong xet (nghi trua/ATO la im lang binh thuong)
         if e is None:
             out.append({"t": tt, "state": "NONE", "q": None, "gap": gap, "bids": [], "asks": []}); continue
         st, q = book_state(e["ceil"], e["floor"], e["bids"], e["asks"])
@@ -123,9 +126,11 @@ def run(db, out):
         prev_days = sorted(d for d in hist[sym] if d < day)[-N_HIST:]
         vbar = float(np.mean([hist[sym][d] for d in prev_days])) if len(prev_days) >= MIN_HIST else None
         g = grid(evs, day, recv_all[day])
-        final = evs[-1]; fin_state = None
-        if final["recv"] >= datetime.strptime(day, "%Y-%m-%d") + timedelta(hours=14, minutes=45):
-            fin_state = book_state(final["ceil"], final["floor"], final["bids"], final["asks"])[0]
+        fin_state = None                           # nhan: trang thai LOCF tai 14:45:30 neu luong con song quanh gio dong cua
+        d0 = datetime.strptime(day, "%Y-%m-%d"); t_end = d0 + timedelta(hours=14, minutes=45, seconds=30)
+        if any(t_end - timedelta(minutes=1, seconds=30) < x <= t_end for x in recv_all[day]):
+            last = [e for e in evs if e["recv"] <= t_end]
+            if last: fin_state = book_state(last[-1]["ceil"], last[-1]["floor"], last[-1]["bids"], last[-1]["asks"])[0]
         for i, s in enumerate(g):
             f = features(g, i, W, vbar)
             if f.get("status") == "NOT_SCORED_NOT_AT_LIMIT": continue
@@ -198,8 +203,7 @@ def run(db, out):
     res["alert"] = {"n_alert": len(A), "precision_break_15m": (sum(1 for _, b in A if b) / len(A)) if A else None,
                     "base_rate_non_alert": (sum(1 for _, b in B if b) / len(B)) if B else None,
                     "mean_lead_min": float(np.mean([b for _, b in A if b])) if any(b for _, b in A) else None}
-    with open(out, "w", encoding="utf-8", newline="\n") as stream:
-        json.dump(res, stream, indent=1, default=lambda o: None if o is None else str(o))
+    json.dump(res, open(out, "w"), indent=1, default=lambda o: None if o is None else str(o))
     return res
 
 if __name__ == "__main__":

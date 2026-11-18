@@ -11,6 +11,7 @@ from .alerts import evaluate_alerts
 from .models import METHODS, probabilities
 from .pipeline import compute_scores, make_observations, read_inputs
 from .sensitivity import sensitivity
+from hct.data.events import read_event_times
 
 LIMITATION = "Chỉ 2 phiên kiểm tra; các mã cùng phiên chịu tác động chung của thị trường, khoảng tin cậy vẫn có thể quá hẹp. Quan hệ thống kê, không phải nhân quả."
 DISCLAIMER = "Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh."
@@ -66,7 +67,8 @@ def evaluate_database(db, raw=None, *, include_sensitivity=True):
     raw = raw if raw is not None else cfg["paths"]["raw_db"]
     grid, events, history = read_inputs(db, raw)
     rows, recomputed, sequences, _ = compute_scores(grid, history, cfg)
-    observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"))
+    event_times = read_event_times(raw)
+    observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"), event_times)
     train = [r for r in observations if r["trading_date"] in params["train_days"]]
     test = [r for r in observations if r["trading_date"] in params["test_days"]]
     if any(recomputed[key] != params[key] for key in ("ecdfs", "q33", "q67", "dS_p10")):
@@ -77,7 +79,7 @@ def evaluate_database(db, raw=None, *, include_sensitivity=True):
                for name, group in scopes.items()}
     alerts = evaluate_alerts(rows, sequences, params["test_days"], params["dS_p10"],
                              cfg["model"]["alert_horizon_minutes"], cfg["validation"]["min_events_per_group"])
-    variants = sensitivity(grid, events, history, cfg) if include_sensitivity else []
+    variants = sensitivity(grid, events, history, cfg, event_times) if include_sensitivity else []
     all_methods = {row["name"]: row for row in metrics["all"]}
     s_auc = all_methods["S"]["auc"]
     worse = [name for name in ("raw_Q", "imbalance3") if s_auc is not None and all_methods[name]["auc"] is not None and s_auc <= all_methods[name]["auc"]]

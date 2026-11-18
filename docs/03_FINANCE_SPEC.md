@@ -23,8 +23,8 @@ Fixture: `finance_cases.json → book_cases` (B1–B8).
 
 - **D** (F5): `D = i − j` với `j` là mốc đầu của chuỗi liên tục các mốc cùng `side` kết thúc ở `i` (mốc đầu có D=0). Một mốc `NONE`/`CONTESTED` làm **đứt** chuỗi. Nghỉ trưa không cộng, không đứt. Mốc `gap` bị bỏ qua (xem trên).
 - **T** (F3): `T = ln(Q_i / Q_{i−w})`, `w = 5`. Chỉ tính khi `D ≥ w` (nghĩa là mốc `i−w` cũng ở trạng thái cùng phía). Chưa đủ ⇒ `NOT_SCORED_YOUNG`.
-- **R** (F4): `R = Q_i / V̄`, `V̄` = trung bình `daily_volume.volume` lấy nguyên từ `daily_ohlc.volume` v3 của **tối đa 20 phiên liền trước, không gồm ngày đang xét**. Việc volume có gồm thỏa thuận hay không vẫn là U10; không tự hiệu chỉnh. Dưới 10 phiên lịch sử ⇒ `NOT_SCORED_NO_HISTORY`, ghi nhật ký, đếm vào `data_quality.symbols_no_history`. (Có thể hạ `vbar_min_days` trong cấu hình, kết quả phải ghi chú.)
-- Mọi phép so sánh ở mốc `gap`, chuỗi có `has_gap`, hoặc `CONTESTED` ⇒ `NOT_SCORED_*` và **không** vào huấn luyện/kiểm chứng.
+- **R** (F4): `R = Q_i / V̄`, `V̄` = trung bình `total_match_vol` (chỉ khớp lệnh thường) của **tối đa 20 phiên liền trước, không gồm ngày đang xét**, lấy từ `daily_prices`. Dưới 10 phiên lịch sử ⇒ `NOT_SCORED_NO_HISTORY`, ghi nhật ký, đếm vào `data_quality.symbols_no_history`. (Có thể hạ `vbar_min_days` trong cấu hình, kết quả phải ghi chú.)
+- Mốc `gap` (mục 5 `02`; 90 giây đầu mỗi phiên không bao giờ là `gap`). Mọi phép so sánh ở mốc `gap`, chuỗi có `has_gap`, hoặc `CONTESTED` ⇒ `NOT_SCORED_*` và **không** vào huấn luyện/kiểm chứng.
 
 Trạng thái ưu tiên khi nhiều lý do: `GAP` > `CONTESTED` > `YOUNG` > `NO_HISTORY`.
 
@@ -40,8 +40,8 @@ Fixture: `finance_cases.json → cases` (C1–C9). Ví dụ C2: Q tăng 1000→�
 
 ## 4. Nhãn, quan sát, chia dữ liệu (F8, F9)
 
-- **Mốc quan sát:** `10:00, 11:00, 13:30, 14:00`. Quan sát = mã đang `OK` ở mốc đó.
-- **Nhãn `y`:** `1` nếu trạng thái cuối phiên (mục 5 `02_DATA_SPEC`) vẫn là cùng phía (`CEIL`/`FLOOR`), ngược lại `0` (kể cả `CONTESTED`). Nhãn lấy từ **streaming**; `daily_ohlc.close` chỉ để đối chiếu và báo cáo tỷ lệ khớp (dự phòng REST mặc định tắt, xem `02` mục 5, DEC-1). `label_missing` ⇒ loại.
+- **Mốc quan sát:** `09:45, 10:00, 10:15, 10:30, 10:45, 11:00, 11:15, 13:15, 13:30, 13:45, 14:00, 14:15` (12 mốc, cách nhau 15 phút; quyết định 18/11 vì dữ liệu thật chỉ có 1–2 mã kẹt trần/sàn mỗi mốc, 4 mốc là quá ít). Quan sát = mã đang `OK` ở mốc đó.
+- **Nhãn `y`:** `1` nếu trạng thái cuối phiên (LOCF tại 14:45:30 theo giờ sàn, mục 5 `02_DATA_SPEC`) vẫn là cùng phía (`CEIL`/`FLOOR`), ngược lại `0` (kể cả `CONTESTED`). Nhãn lấy từ **streaming**; `daily_ohlc.close` chỉ để đối chiếu và báo cáo tỷ lệ khớp (dự phòng REST mặc định tắt, xem `02` mục 5, DEC-1). `label_missing` ⇒ loại.
 - **Chia theo thời gian:** sắp các ngày tăng dần; `n_train_days = 3` ngày đầu huấn luyện, `n_test_days = 2` ngày cuối kiểm tra (tổng 5 phiên). Nếu có ít ngày hơn (mock thử nhỏ) thì `train = ⌈60%⌉`, phần còn lại kiểm tra; ít hơn 2 ngày ⇒ báo lỗi rõ. Không xáo trộn. Mọi đặc trưng của ngày `d` chỉ dùng thông tin ≤ thời điểm quan sát ngày `d` và `V̄` từ ngày < `d` ⇒ **không nhìn trước**. Có một test cố tình đổi tin sau mốc quan sát và khẳng định điểm tại mốc đó không đổi.
 
 ## 5. Phương án so sánh và thang đo (F10, F11)
@@ -77,13 +77,13 @@ Sinh bằng `python tools/gen_mock.py --db data/mock_raw_v3.db` rồi `python to
 |---|---|---|
 | Số tin: `accepted`, `rejected:duplicate`, `rejected:bad_json`, `skipped:other_channel`, `rejected:not_in_scope` | 69932, 723, 5, 5, 152 | **khớp chính xác** |
 | Ngày huấn luyện/kiểm tra | 2026-11-02..04 / 2026-11-05..06 | khớp |
-| `q33`, `q67`, `dS_p10` | 40,3385; 59,8014; −17,0432 | 1e-4 |
-| Số quan sát huấn luyện / kiểm tra / dương trong kiểm tra | 85 / 46 / 27 | khớp chính xác |
-| AUC `S` (kiểm tra) | 0,6062 | 1e-4 |
-| AUC `raw_Q`, `imbalance3`, `logit_RTD` | 0,7388; 0,7368; 0,5302 | 0,02 |
-| Brier `S`, `raw_Q`, `imbalance3`, `logit_RTD` | 0,2531; 0,2014; 0,2197; 0,2425 | 0,01 |
-| Cảnh báo: số, độ chính xác, tỷ lệ nền, báo trước trung bình | 188; 0,1277; 0,1084; 8,42 phút | số cảnh báo khớp, còn lại 0,01 (0,3 phút) |
-| Số cụm bootstrap | 35 | khớp chính xác |
+| `q33`, `q67`, `dS_p10` | 40,4330; 59,0486; −18,5525 | 1e-4 |
+| Số quan sát huấn luyện / kiểm tra / dương trong kiểm tra | 420 / 231 / 169 | khớp chính xác |
+| AUC `S` (kiểm tra) | 0,7721 | 1e-4 |
+| AUC `raw_Q`, `imbalance3`, `logit_RTD` | 0,7792; 0,7772; 0,7472 | 0,02 |
+| Brier `S`, `raw_Q`, `imbalance3`, `logit_RTD` | 0,1611; 0,1646; 0,1761; 0,1674 | 0,01 |
+| Cảnh báo: số, độ chính xác, tỷ lệ nền, báo trước trung bình | 328; 0,0793; 0,0873; 8,31 phút | số cảnh báo khớp, còn lại 0,01 (0,3 phút) |
+| Số cụm bootstrap | 52 | khớp chính xác |
 
-Lưu ý quan trọng khi đọc bảng này: trên mock, **`S` thua `raw_Q` và `imbalance3`**, khoảng tin cậy của AUC(S) là [0,42; 0,78] (rộng). Đây là kết quả trung thực của quy tắc đã chốt, không phải lỗi; **không được chỉnh công thức để S thắng**. Mock chỉ để kiểm tra đường ống, không để khẳng định S tốt.
+Lưu ý quan trọng khi đọc bảng này: trên mock, **`S` kém `raw_Q` và `imbalance3` một chút** (0,772 so với 0,779 và 0,777), khoảng tin cậy của AUC(S) là [0,67; 0,86] (rộng). Đây là kết quả trung thực của quy tắc đã chốt, không phải lỗi; **không được chỉnh công thức để S thắng**. Mock chỉ để kiểm tra đường ống, không để khẳng định S tốt.
 Các số này thay đổi nếu sửa bất kỳ quy tắc nào trong `02` hoặc `03`; khi đó phải chạy lại `reference_pipeline.py` và cập nhật golden **cùng một commit** kèm giải thích.

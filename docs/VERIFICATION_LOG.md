@@ -1,5 +1,15 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Cập nhật event_ts — 18/11/2026
+
+Theo đặc tả mới do người dùng cung cấp, U1/U2/U11/U12 đã có quan sát thật; lần làm việc này chỉ kiểm bằng mô phỏng, không chạy lại bằng khóa thật.
+
+- U8: sổ lệnh 3 mức giống tin hợp lệ trước thì loại trùng dù giờ khác; xử lý theo id, chỉ tin hợp lệ cập nhật mốc so sánh. Đã kiểm fixture thứ 14 và tình huống lệch/thứ tự giờ nhận.
+- U11: event_ts từ trading_time là trục duy nhất của lưới/nhãn. recv_ts chỉ lưu chẩn đoán, có clock_offset_median; kiểm dịch giờ nhận +571 giây không đổi scores và observations.
+- U12: nhãn LOCF tại label.state_at=14:45:30; luồng còn sống khi bất kỳ tin raw có trading_time trong (14:44:00,14:45:30]. Tin trùng/bị loại/MarketFlag có thời gian vẫn tính vào kiểm tra còn sống. Thiếu luồng sống thì loại toàn bộ quan sát của ngày. DEC-1 vẫn tắt.
+- Gap theo mọi tin raw có trading_time, không suy từ recv_ts. Hai mốc đầu mỗi phiên 09:15/09:16 và 13:00/13:01 được miễn gap; nghỉ trưa không làm mất chuỗi D của buổi chiều. Khoảng tra cứu vẫn là (t−90s,t].
+- TODO cũ về Time và biên gap đã có quy tắc cụ thể; chỉ còn bất nhất imbalance3 rỗng (fixture None, phần diễn giải ghi 0). Không đổi công thức hoặc cố làm S thắng.
+
 ## Cập nhật hợp đồng v3 — 17/11/2026
 
 Phần ghi chép cũ bên dưới là lịch sử trước khi tài liệu v3 được cung cấp. Code giai đoạn 0–5 hiện dùng đúng hợp đồng v3 đã cập nhật trong `02_DATA_SPEC.md`: QuoteMessage 10 mức, master_snapshot và daily_ohlc. Chỉ kiểm bằng fixture/mock; không đọc khóa, không chạy bộ thu, không kết nối SSI.
