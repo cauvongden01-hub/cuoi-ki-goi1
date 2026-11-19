@@ -28,3 +28,16 @@ def table(path, name, *, where="", params=()):
     if exists.empty:
         return pd.DataFrame()
     return read(str(path), f"SELECT * FROM {name}" + (" WHERE " + where if where else ""), params, stamp)
+
+
+def session_dates(path):
+    stamp = version(path)
+    names = set(read(str(path), "SELECT name FROM sqlite_master WHERE type='table'", stamp=stamp)["name"])
+    if "grid_states" not in names:
+        return []
+    return read(str(path), "SELECT DISTINCT trading_date FROM grid_states ORDER BY trading_date", stamp=stamp)["trading_date"].tolist()
+
+
+def latest_event(path, day):
+    frame = read(str(path), "SELECT MAX(event_ts) AS event_ts FROM book_events WHERE trading_date=?", (day,), version(path))
+    return frame.iloc[0]["event_ts"] if not frame.empty else None

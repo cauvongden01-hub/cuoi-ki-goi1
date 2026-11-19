@@ -33,7 +33,7 @@ def test_three_tabs_and_simulation_data(demo_run, monkeypatch):
     assert hashlib.sha256(demo_run["db"].read_bytes()).digest() == before
     app.selectbox[0].select("2026-11-03").run()
     assert not app.exception and not app.error
-    app.select_slider[0].set_value("10:22").run()
+    app.select_slider[0].set_value("13:30").run()
     assert not app.exception and not app.error
     app.button[0].click().run()
     assert not app.exception
@@ -98,7 +98,7 @@ def test_symbol_without_limit(demo_run, tmp_path, monkeypatch):
     with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE grid_states SET state='NONE',q=NULL WHERE symbol='ZAA'")
     app = run_app(path, monkeypatch)
-    app.selectbox[-1].select("ZAA").run()
+    app.selectbox(key="detail_symbol").select("ZAA").run()
     assert not app.exception and not app.error
     assert TEXT["no_limit"] in [info.value for info in app.info]
 
@@ -125,3 +125,124 @@ def test_stale_data_banner(demo_run, tmp_path, monkeypatch):
     app = run_app(path, monkeypatch)
     assert not app.exception and not app.error
     assert TEXT["stale"] in [warning.value for warning in app.warning]
+
+
+def test_observation_moment_updates_real_table_cards_and_distribution(demo_run, monkeypatch):
+    from hct.config import load_config
+    app = run_app(demo_run["db"], monkeypatch)
+    slots = load_config()["model"]["observation_slots"]
+    assert app.select_slider(key="moment").options == slots
+    app.select_slider(key="moment").set_value("13:30").run()
+    assert not app.exception and not app.error
+    day = app.selectbox(key="session_day").value
+    with closing(sqlite3.connect(demo_run["db"])) as conn:
+        rows = conn.execute("SELECT symbol,side,s,band,alert FROM scores WHERE trading_date=? AND slot=? AND status='OK' ORDER BY s DESC,symbol", (day,"13:30")).fetchall()
+    frame = app.tabs[0].dataframe[0].value
+    assert frame["Mã"].tolist() == [row[0] for row in rows]
+    expected = [sum(row[1]=="CEIL" for row in rows),sum(row[1]=="FLOOR" for row in rows),sum(row[3]=="MONG" for row in rows),sum(row[4] for row in rows)]
+    assert [int(metric.value) for metric in app.tabs[0].metric[:4]] == expected
+    chart = next(p for p in app.get("plotly_chart") if p.proto.id.endswith("score_distribution"))
+    assert sum(len(trace["x"]) for trace in json.loads(chart.proto.spec)["data"]) == len(frame)
+
+
+def test_filters_apply_together_and_empty_result(demo_run,monkeypatch):
+    from hct.config import load_config
+    slots = load_config()["model"]["observation_slots"]
+    with closing(sqlite3.connect(demo_run["db"])) as conn:
+        day,slot,side,band,symbol = conn.execute("SELECT trading_date,slot,side,band,symbol FROM scores WHERE status='OK' AND alert=1 AND slot IN (" + ",".join("?" for _ in slots) + ") ORDER BY trading_date DESC,s DESC LIMIT 1", slots).fetchone()
+    app=run_app(demo_run["db"],monkeypatch)
+    app.selectbox(key="session_day").select(day).run()
+    app.select_slider(key="moment").set_value(slot).run()
+    app.selectbox(key="side_filter").select(side).run()
+    app.selectbox(key="band_filter").select(band).run()
+    app.checkbox(key="alerts_filter").check().run()
+    app.text_input(key="symbol_search").set_value(symbol).run()
+    assert not app.exception and not app.error
+    assert app.tabs[0].dataframe[0].value["Mã"].tolist()==[symbol]
+    app.text_input(key="symbol_search").set_value("NO-SUCH-SYMBOL").run()
+    assert app.tabs[0].dataframe[0].value.empty
+    assert TEXT["filter_empty"] in [i.value for i in app.info]
+
+
+def test_dataframe_row_selection_opens_exact_symbol(demo_run,monkeypatch):
+    app=run_app(demo_run["db"],monkeypatch)
+    frame=app.tabs[0].dataframe[0]
+    index=min(1,len(frame.value)-1)
+    target=frame.value.iloc[index]["Mã"]
+    # AppTest has no dataframe.click API. Send the same native widget state
+    # as the browser's single-row selection, exercising the real callback.
+    states=app._tree.get_widget_states()
+    widget=next((w for w in states.widgets if w.id==frame.proto.id),None)
+    if widget is None:
+        widget=states.widgets.add(id=frame.proto.id)
+    widget.string_value=json.dumps({"selection":{"rows":[index],"columns":[],"cells":[]}})
+    app._run(states)
+    assert not app.exception and not app.error
+    assert app.session_state["chapter"]==TABS[1]
+    assert app.selectbox(key="detail_symbol").value==target
+    assert app.multiselect(key="compare_symbols").value==[target]
+
+
+def test_play_stop_advances_without_blocking(demo_run,monkeypatch):
+    from hct.config import load_config
+    slots=load_config()["model"]["observation_slots"]
+    app=run_app(demo_run["db"],monkeypatch)
+    app.button(key="play").click().run()
+    assert app.session_state["playing"] and app.select_slider(key="moment").value==slots[0]
+    app.session_state["next_tick"]=0
+    app.run()
+    assert app.select_slider(key="moment").value==slots[1]
+    app.button(key="stop").click().run()
+    app.session_state["next_tick"]=0
+    app.run()
+    assert not app.session_state["playing"] and app.select_slider(key="moment").value==slots[1]
+    assert not app.exception and not app.error
+
+
+def test_weight_sandbox_preserves_official_scores_results_and_db(demo_run,monkeypatch):
+    import pandas as pd
+    before=hashlib.sha256(demo_run["db"].read_bytes()).digest()
+    app=run_app(demo_run["db"],monkeypatch)
+    official=app.tabs[0].dataframe[0].value.copy()
+    comparison=app.tabs[2].dataframe[0].value.copy()
+    app.slider(key="weight_r").set_value(1.0).run()
+    app.slider(key="weight_t").set_value(0.0).run()
+    app.slider(key="weight_d").set_value(0.0).run()
+    assert not app.exception and not app.error
+    pd.testing.assert_frame_equal(app.tabs[0].dataframe[0].value,official)
+    pd.testing.assert_frame_equal(app.tabs[2].dataframe[0].value,comparison)
+    preview=next(f.value for f in app.tabs[0].dataframe if TEXT["preview_s"] in f.value.columns)
+    with closing(sqlite3.connect(demo_run["db"])) as conn:
+        expected=dict(conn.execute("SELECT symbol,100*f_r FROM scores WHERE trading_date=? AND slot=? AND status='OK'",(app.selectbox(key="session_day").value,app.select_slider(key="moment").value)))
+    assert preview[TEXT["preview_s"]].tolist()==pytest.approx([expected[s] for s in preview["Mã"]])
+    assert before==hashlib.sha256(demo_run["db"].read_bytes()).digest()
+    assert any(TEXT["experiment_notice"]==w.value for w in app.warning)
+
+
+def test_three_symbol_comparison_and_group_selector(demo_run,monkeypatch):
+    app=run_app(demo_run["db"],monkeypatch)
+    symbols=app.selectbox(key="detail_symbol").options[:3]
+    app.multiselect(key="compare_symbols").set_value(symbols).run()
+    chart=next(p for p in app.get("plotly_chart") if p.proto.id.endswith("symbol_comparison"))
+    traces=json.loads(chart.proto.spec)["data"]
+    assert [trace["name"] for trace in traces]==symbols
+    assert all(trace["connectgaps"] is False and "customdata" in trace for trace in traces)
+    small=next(name for name,rows in demo_run["summary"]["groups"].items() if name!="all" and rows[0]["n_events"]<20)
+    app.selectbox(key="validation_scope").select(small).run()
+    assert not app.exception and not app.error
+    assert all(value==TEXT["small"] for value in app.tabs[2].dataframe[0].value["AUC"])
+
+
+def test_footer_neutral_labels_and_cache_on_filter(demo_run,monkeypatch):
+    app=run_app(demo_run["db"],monkeypatch)
+    for tab in app.tabs:
+        assert any(TEXT["disclaimer"] in text.value for text in tab.markdown)
+    frame=app.tabs[0].dataframe[0].value
+    assert not frame["Mức"].str.contains("Dễ thoát",na=False).any()
+    # Warm the cache with the stable WAL/file signature, then forbid DB reads.
+    app.run()
+    def forbidden(*args,**kwargs):
+        raise AssertionError("Repeated filter must use cached database reads")
+    monkeypatch.setattr(sqlite3,"connect",forbidden)
+    app.text_input(key="symbol_search").set_value("Z").run()
+    assert not app.exception and not app.error

@@ -21,16 +21,16 @@ TEXT = {
     "by_scope": "AUC theo phía và mốc quan sát", "alerts": "Đánh giá cảnh báo", "sensitivity": "Độ nhạy",
     "limits": "Giới hạn", "limits_body": "Chỉ {n_test_days} phiên kiểm tra, chỉ HOSE; các mã cùng phiên chịu tác động chung của thị trường nên khoảng tin cậy có thể quá hẹp. Đây là quan hệ thống kê, không phải nhân quả; không khuyến nghị đầu tư.",
     "small": "Chưa kết luận (< 20 quan sát)", "one_class": "Không tính được (chỉ một lớp hoặc chưa có mô hình xác suất)",
-    "weak_ci": "Khoảng tin cậy thiếu tin cậy (< 20 cụm)", "csv": "Tải CSV · {name}",
+    "weak_ci": "Khoảng tin cậy thiếu tin cậy (< 20 cụm)", "csv": "Xuất CSV · {name}",
     "rest_unavailable": "Đối chiếu close từ daily_ohlc mô phỏng; nhãn chính lấy từ QuoteMessage. Không dùng nhãn REST dự phòng (DEC-1).",
     "sensitivity_range": "AUC(S) trong các cấu hình định trước: {low:.4f}–{high:.4f}.",
     "stable": "Thứ tự so với raw_Q không đảo trong các cấu hình đã kiểm.",
     "unstable": "Thứ tự so với raw_Q có thể đảo hoặc chưa đủ dữ liệu; chưa kết luận vững.",
 }
-TABS = ("Đang kẹt trần/sàn", "Chi tiết một mã", "Kiểm chứng")
+TABS = ("Chương 1 · Bức tranh thị trường", "Chương 2 · Câu chuyện một mã", "Chương 3 · Kiểm chứng mô hình")
 SIDES = {"CEIL": "🟣 Trần", "FLOOR": "🟠 Sàn", "CONTESTED": "Tranh chấp", "NONE": "Không kẹt"}
 BANDS = {"MANH": "◆ Vững", "TRUNG_BINH": "◐ Trung bình", "MONG": "◇ Mỏng"}
-FLOOR_BANDS = {"MANH": "◆ Kẹt chắc", "TRUNG_BINH": "◐ Trung bình", "MONG": "◇ Dễ thoát sàn"}
+FLOOR_BANDS = {"MANH": "◆ Kẹt chắc", "TRUNG_BINH": "◐ Trung bình", "MONG": "◇ Mỏng"}
 STATUS = {"NOT_SCORED_GAP": "Mất dữ liệu quanh thời điểm này", "NOT_SCORED_YOUNG": "Mới kẹt chưa đủ w phút",
           "NOT_SCORED_NO_HISTORY": "Thiếu lịch sử khối lượng", "NOT_SCORED_CONTESTED": "Còn lệnh đối ứng ở giá trần/sàn",
           "NOT_SCORED_NO_MODEL": "Chưa có mô hình cho phía này", "OK": "Đủ điều kiện"}
@@ -50,3 +50,45 @@ REASONS = {"bad_json": "JSON hỏng", "missing_symbol": "Thiếu mã", "not_in_s
            "negative_volume": "Khối lượng âm", "stale_date": "Sai ngày giao dịch", "duplicate": "Tin trùng", "out_of_order": "Sai thứ tự"}
 ALERT_COLUMNS = {"n_alert": "Số cảnh báo", "precision_break_15m": "Độ chính xác vỡ trong 15 phút",
                  "base_rate_non_alert": "Tỷ lệ nền", "mean_lead_min": "Báo trước trung bình (phút)"}
+
+TEXT.update({
+    "brand": "HCT Analytics", "brand_tag": "HÀNH TRÌNH DỮ LIỆU", "navigation": "Hành trình khám phá",
+    "hero": "Theo dõi hàng chờ, đọc những thay đổi và kiểm chứng bằng dữ liệu.",
+    "chapter_1": "Bức tranh thị trường", "chapter_2": "Câu chuyện một mã", "chapter_3": "Kiểm chứng mô hình",
+    "intro_1": "Tại {slot}: {ceil} mã kẹt trần, {floor} mã kẹt sàn trong bộ lọc đang chọn.",
+    "intro_2": "Đọc diễn biến hàng chờ qua các mốc giao dịch trong ngày.",
+    "intro_3": "Giữ kết quả ngoài mẫu và các giới hạn ở cùng một nơi.",
+    "list": "Danh sách mã đang kẹt", "distribution": "Phân bố điểm S", "distribution_empty": "Chưa có điểm S trong bộ lọc này.",
+    "count_axis": "Số mã", "score_axis": "Điểm S", "filter_empty": "Không có mã phù hợp với bộ lọc.",
+    "selection_hint": "Bấm một dòng để mở đúng mã ở Chương 2.",
+    "play": "▶ Phát", "stop": "Ⅱ Dừng", "play_help": "Phát lần lượt 12 mốc quan sát theo giờ sàn. Không nội suy dữ liệu.",
+    "only_alerts": "Chỉ mã đang cảnh báo", "search": "Tìm mã", "search_placeholder": "Nhập mã từ dữ liệu đang có",
+    "previous": "so với phiên trước tại cùng mốc", "compare": "So sánh 2–3 mã", "compare_help": "Tối đa 3 mã trong ngày, cùng thang điểm S. Đường đứt tại các mốc không có điểm hoặc gap.",
+    "comparison_title": "Đối chiếu diễn biến điểm S", "experiment": "Thử nghiệm trọng số",
+    "experiment_notice": "Thử nghiệm, không thay đổi kết quả kiểm chứng chính thức",
+    "experiment_help": "Chỉ ghép lại F_R, F_T, F_D đã lưu cho các mã trong bảng đang lọc. Không fit mô hình, không đổi ngưỡng hay cảnh báo, không ghi vào hct.db.",
+    "weight_r": "Trọng số R", "weight_t": "Trọng số T", "weight_d": "Trọng số D",
+    "zero_weights": "Hãy chọn ít nhất một trọng số lớn hơn 0.", "official_s": "S chính thức", "preview_s": "S thử nghiệm",
+    "terms": "Chú giải chỉ số", "select_scope": "Nhóm kiểm chứng", "scope_all": "Tất cả quan sát kiểm tra",
+    "scope_ceil": "Chỉ Trần", "scope_floor": "Chỉ Sàn", "group_chart": "AUC và khoảng tin cậy của nhóm đang chọn",
+    "missing_ci": "Khoảng tin cậy chỉ được tính cho S; giá trị chưa tính được được để trống.",
+    "raw_received": "Tin nhận", "raw_accepted": "Tin chấp nhận", "raw_rejected": "Tin loại", "raw_skipped": "Bỏ qua loại tin khác",
+    "quality_help": "Các số dưới đây tính cho cả phiên; không phải số mã chưa chấm điểm. Tin loại được tách đúng theo lý do làm sạch.",
+    "official": "Kết quả chính thức", "session": "Phiên giao dịch", "source_real": "DỮ LIỆU THẬT",
+    "source_note": "Nguồn lấy từ thông tin đã lưu trong hct.db.", "info_mark": "ⓘ",
+    "missing_artifacts": "Giao diện dùng dữ liệu sẵn có; không có thao tác đặt lệnh.",
+    "hover_score": "S: %{y:.2f}<br>Q: %{customdata[0]:,.0f}<br>R: %{customdata[1]:.3f}<br>T: %{customdata[2]:.3f}<br>D: %{customdata[3]:.0f} phút<br>ΔS: %{customdata[4]:.2f}<extra>%{fullData.name}</extra>",
+    "hover_queue": "Q: %{y:,.0f}<br>R: %{customdata[1]:.3f}<br>T: %{customdata[2]:.3f}<br>D: %{customdata[3]:.0f} phút<extra>%{fullData.name}</extra>",
+    "hover_distribution": "Khoảng S: %{x}<br>Số mã: %{y}<extra>%{fullData.name}</extra>",
+    "experiment_empty": "Không có đủ F_R/F_T/F_D trong bộ lọc này để thử nghiệm.",
+    "normalised_weights": "Trọng số được chuẩn hóa theo tổng đã chọn; kết quả chính thức giữ nguyên.",
+})
+HELP = {
+    "q": "Q: số cổ phiếu chờ tại mức giá trần (bên mua) hoặc sàn (bên bán).",
+    "r": "R = Q / khối lượng bình quân phiên trước. Ví dụ R = 0,5 là hàng chờ bằng một nửa bình quân phiên. Không phải xác suất.",
+    "t": "T = ln(Q hiện tại / Q cách w phút giao dịch). Dương: dày lên; âm: mỏng đi. Không phải phần trăm trực tiếp.",
+    "d": "D: số phút trong chuỗi kẹt liên tục theo lưới giao dịch; không cộng thời gian nghỉ trưa. Mốc đầu D = 0.",
+    "s": "S (0–100): tổng hợp hạng ECDF của R, T, D. Cao ở sàn nghĩa là hàng chờ bán còn chắc, không phải tín hiệu tích cực.",
+    "delta_s": "ΔS: chênh lệch điểm S so với w phút giao dịch trước trong cùng chuỗi. Đây là điểm số, không phải phần trăm.",
+    "alert": "Cảnh báo khi ΔS chạm ngưỡng đã fit trên train. Chỉ là mô tả được kiểm chứng ngoài mẫu, không gợi ý giao dịch.",
+}

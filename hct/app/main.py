@@ -1,5 +1,5 @@
-"""Three-tab, read-only simulation dashboard. Run with streamlit run."""
-from datetime import datetime
+"""Pastel three-chapter dashboard; every interaction is read-only and UI-local."""
+import html
 import json
 import logging
 import math
@@ -12,257 +12,365 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import pandas as pd
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
-from hct.app.queries import table
-from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, QUALITY, REASONS, ALERT_COLUMNS
+from hct.app.queries import table, session_dates, latest_event
+from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, ALERT_COLUMNS, HELP
+from hct.app.theme import apply_theme
+from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
+                                 playback_start, playback_stop, playback_step)
+from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
+                           fallback_scores, distribution, comparison_chart, auc_chart)
 from hct.config import load_config
-from hct.finance.features import features
 from hct.timeutil import now_vietnam, parse_ts
 
 
-def band_text(band, side):
-    return (FLOOR_BANDS if side == "FLOOR" else BANDS).get(band, "")
+def footer():
+    st.markdown('<div class="hct-footer">' + html.escape(T["disclaimer"]) + '</div>', unsafe_allow_html=True)
+
+
+def heading(number, title, subtitle=""):
+    st.markdown(f'<div class="hct-chapter"><div class="hct-kicker">CHƯƠNG {number:02d}</div>'
+                f'<h2>{html.escape(title)}</h2><p>{html.escape(subtitle)}</p></div>', unsafe_allow_html=True)
 
 
 def download(frame, name, key):
     labelled = frame.copy()
-    labelled.insert(0, "nguon", T["source"])
+    labelled.insert(0, "nguon", T["source"] if st.session_state.get("mock_source", True) else T["source_real"])
     st.download_button(T["csv"].format(name=name), labelled.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f"{key}.csv", mime="text/csv", key=key)
 
 
-def quality_frame(frame):
-    frame = frame.copy()
-    frame["metric"] = frame["metric"].map(lambda m: QUALITY.get(m, REASONS.get(m.split(":")[-1], m)))
-    return frame.rename(columns=COLUMNS)
+def display_terms():
+    with st.popover(T["terms"] + " " + T["info_mark"]):
+        for key, description in HELP.items():
+            st.markdown(f"**{key.upper() if key != 'delta_s' else 'ΔS'}** · {description}")
 
 
-def present_scores(frame):
-    keys = [key for key in ("symbol", "side", "q", "r", "t", "d", "s", "band", "delta_s", "alert") if key in frame]
-    display = frame[keys].copy()
-    display["band"] = [band_text(band, side) for band, side in zip(frame["band"], frame["side"])]
-    display["side"] = frame["side"].map(SIDES)
-    display["alert"] = frame["alert"].map(lambda flag: T["alert"] if flag else "")
-    return display.rename(columns=COLUMNS)
+def counts(frame):
+    return [int((frame["side"] == "CEIL").sum()), int((frame["side"] == "FLOOR").sum()),
+            int((frame["band"] == "MONG").sum()), int(frame["alert"].fillna(0).astype(bool).sum())]
 
 
-def state_runs(frame):
-    start, previous = None, None
-    for _, row in frame.iterrows():
-        state = row["state"] if not row["gap"] else "NONE"
-        if state != previous:
-            if previous in ("CEIL", "FLOOR"):
-                yield start, row["slot"], previous
-            start, previous = row["slot"], state
-    if previous in ("CEIL", "FLOOR"):
-        yield start, frame.iloc[-1]["slot"], previous
+def render_quality(path, day, quality, cfg):
+    st.subheader(T["quality"], help=T["quality_help"])
+    if quality.empty:
+        st.info(T["empty"])
+        return
+    values = dict(zip(quality["metric"], quality["value"]))
+    rejected = quality[quality["metric"].str.startswith("rejected:")]["value"].dropna()
+    rows = [(T["raw_received"], values.get("raw_total")), (T["raw_accepted"], values.get("accepted")),
+            (T["raw_rejected"], rejected.sum() if not rejected.empty else None),
+            (T["raw_skipped"], values.get("skipped:other_channel"))]
+    for label, value in rows:
+        shown = f"{int(value):,}" if value is not None and pd.notna(value) else "—"
+        left, right = st.columns([3, 1])
+        left.write(label)
+        right.markdown(f"**{shown}**")
+    with st.expander(T["not_scored"] + " · " + T["quality"]):
+        st.dataframe(quality_frame(quality), hide_index=True, width="stretch")
+    stamp = latest_event(path, day)
+    if stamp:
+        st.caption(T["latest"].format(stamp=stamp))
+        now = now_vietnam()
+        if now.date().isoformat() == day and any(start <= now.strftime("%H:%M") <= end for start, end in cfg["grid"]["sessions"]) and (now - parse_ts(stamp)).total_seconds() > 300:
+            st.warning(T["stale"])
 
 
-def chart_series(frame, low=None, high=None):
-    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=.08,
-                        subplot_titles=(T["queue"], T["score"]))
-    x = [f"{row.trading_date} {row.slot}" for row in frame.itertuples()]
-    for side, color in (("CEIL", "#7352ba"), ("FLOOR", "#bc6435")):
-        mask = (frame["state"] == side) & (frame["gap"] == 0)
-        fig.add_trace(go.Scatter(x=x, y=frame["q"].where(mask), name=SIDES[side], mode="lines", connectgaps=False, line={"color": color}), row=1, col=1)
-    fig.add_trace(go.Scatter(x=x, y=frame["s"].where(frame["gap"] == 0), name="S", connectgaps=False,
-                             line={"color": "#365f8d"}), row=2, col=1)
-    for value in (low, high):
-        if value is not None:
-            fig.add_hline(y=value, line_dash="dot", line_color="#8b99a4", row=2, col=1)
-    alerts = frame["alert"].fillna(0).astype(bool)
-    fig.add_trace(go.Scatter(x=[v for v, a in zip(x, alerts) if a], y=frame.loc[alerts, "s"],
-                             mode="markers", marker={"symbol": "triangle-down", "color": "#b24039", "size": 9}, name=T["alert"]), row=2, col=1)
-    gaps = frame["gap"].astype(bool)
-    fig.add_trace(go.Scatter(x=[v for v, gap in zip(x, gaps) if gap], y=[0] * int(gaps.sum()), mode="markers",
-                             marker={"symbol": "x", "color": "#c47d20", "size": 9}, name=T["gap"]), row=2, col=1)
-    day = frame.iloc[0]["trading_date"]
-    for start, end, side in state_runs(frame):
-        fig.add_vrect(x0=f"{day} {start}", x1=f"{day} {end}", fillcolor="#7352ba" if side == "CEIL" else "#bc6435",
-                      opacity=.05, line_width=0, row="all", col=1)
-    fig.update_layout(height=520, margin={"l": 30, "r": 20, "t": 40, "b": 20}, legend={"orientation": "h"},
-                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-    fig.update_yaxes(range=[0, 100], row=2, col=1)
-    fig.update_xaxes(title_text=T["time_axis"], row=2, col=1)
-    return fig
+def render_experiment(frame):
+    with st.expander(T["experiment"]):
+        st.warning(T["experiment_notice"])
+        st.caption(T["experiment_help"])
+        columns = st.columns(3)
+        weights = [column.slider(T[key], 0.0, 1.0, 1/3, .01, key=key)
+                   for column, key in zip(columns, ("weight_r", "weight_t", "weight_d"))]
+        if sum(weights) == 0:
+            st.info(T["zero_weights"])
+            return
+        preview = preview_weights(frame, weights)
+        if preview.empty:
+            st.info(T["experiment_empty"])
+            return
+        st.caption(T["normalised_weights"])
+        st.dataframe(preview.rename(columns={"symbol":T["symbol"], "s":T["official_s"], "s_preview":T["preview_s"]}),
+                     hide_index=True, width="stretch",
+                     column_config={T["official_s"]:st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f",color="#a586c7"),
+                                    T["preview_s"]:st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f",color="#e4a361")})
 
 
-def metric_table(methods):
-    rows = []
-    for method in methods:
-        note = method["note"]
-        small = note == "chua_ket_luan"
-        a = method["auc"]
-        rows.append({T["method"]: method["name"], T["auc"]: T["small"] if small else f"{a:.4f}" if a is not None else T["one_class"],
-                     T["brier"]: T["small"] if small else f"{method['brier']:.4f}" if method["brier"] is not None else "—",
-                     T["ci"]: f"[{method['ci_low']:.2f}; {method['ci_high']:.2f}]" if method["ci_low"] is not None else "—",
-                     T["events"]: method["n_events"], T["clusters"]: method["n_clusters"],
-                     T["note"]: T["weak_ci"] if note == "khoang_tin_cay_thieu_tin_cay" else ""})
-    return pd.DataFrame(rows)
+def market(path, day, daily, quality, models_empty, params, cfg, dates):
+    if st.session_state.get("pending_chapter"):
+        st.rerun()
+    if bool(st.session_state.get("playing")) != st.session_state.get("timer_active", False):
+        st.rerun()
+    slots = list(cfg["model"]["observation_slots"])
+    if st.session_state.get("moment") not in slots:
+        st.session_state["moment"] = slots[-1]
+    stopped = playback_step(slots)
+    if stopped:
+        st.rerun()
+    heading(1, T["chapter_1"])
+    control, play, stop = st.columns([8, 1, 1])
+    control.select_slider(T["time"], options=slots, key="moment", help=T["play_help"])
+    play.button(T["play"], key="play", on_click=playback_start, args=(slots,), disabled=st.session_state.get("playing",False))
+    stop.button(T["stop"], key="stop", on_click=playback_stop, disabled=not st.session_state.get("playing",False))
+    current = daily[daily["slot"] == st.session_state["moment"]]
+    a, b, c, d = st.columns([1.2,1.6,1.5,2])
+    side = a.selectbox(T["side"], ["all","CEIL","FLOOR"], format_func=lambda v:T["all"] if v=="all" else SIDES[v], key="side_filter")
+    bands = FLOOR_BANDS if side=="FLOOR" else BANDS
+    band = b.selectbox(T["band"], ["all","MONG","TRUNG_BINH","MANH"], format_func=lambda v:T["all"] if v=="all" else bands[v], key="band_filter")
+    only_alerts = c.checkbox(T["only_alerts"], key="alerts_filter")
+    search = d.text_input(T["search"], key="symbol_search", placeholder=T["search_placeholder"])
+    eligible = current[current["status"]=="OK"] if not models_empty else current[current["side"].isin(["CEIL","FLOOR"])]
+    filtered = filter_scores(eligible, side, band, only_alerts, search)
+    values = counts(filtered)
+    if models_empty:
+        values[2:] = [None, None]
+    st.caption(T["intro_1"].format(slot=st.session_state["moment"],ceil=values[0],floor=values[1]))
+    previous = None
+    if not models_empty and day in dates and dates.index(day)>0:
+        old = table(path,"scores",where="trading_date=? AND slot=?",params=(dates[dates.index(day)-1], st.session_state["moment"]))
+        if not old.empty:
+            previous = counts(filter_scores(old[old["status"]=="OK"],side,band,only_alerts,search))
+    metrics = st.columns(4)
+    for index,(column,label,value) in enumerate(zip(metrics,("ceil_count","floor_count","thin_count","alert_count"),values)):
+        delta = f"{value-previous[index]:+d} {T['previous']}" if previous is not None else None
+        column.metric(T[label],value if value is not None else "—",delta=delta,delta_color="off")
+    display_terms()
+    left, right = st.columns([2.15,1],gap="large")
+    with left:
+        with st.container(border=True,key="market_card"):
+            st.subheader(T["list"])
+            st.caption(T["selection_hint"])
+            display = present_scores(filtered)
+            if display.empty:
+                st.info(T["filter_empty"])
+            selector = "|".join([day,st.session_state["moment"],side,band,str(only_alerts),search])
+            table_key = "market_table_" + selector
+            st.dataframe(display,hide_index=True,width="stretch",key=table_key,selection_mode="single-row",
+                         on_select=lambda key=table_key,names=filtered["symbol"].tolist():select_row(key,names),row_height=38,
+                         column_config={"S":st.column_config.ProgressColumn("S",min_value=0,max_value=100,format="%.1f",color="#9d65d9",help=HELP["s"]),
+                                        "Q":st.column_config.NumberColumn(format="%d",help=HELP["q"]),
+                                        "R":st.column_config.NumberColumn(format="%.3f",help=HELP["r"]),
+                                        "T":st.column_config.NumberColumn(format="%.3f",help=HELP["t"]),
+                                        "D (phút)":st.column_config.NumberColumn(format="%d",help=HELP["d"]),
+                                        "ΔS":st.column_config.NumberColumn(format="%+.2f",help=HELP["delta_s"])})
+            download(display,T["list"],"current")
+        with st.expander(T["not_scored"]):
+            rejected=current[current["status"]!="OK"][["symbol","status"]].copy()
+            rejected["status"]=rejected["status"].map(STATUS).fillna(T["no_limit"])
+            st.dataframe(rejected.rename(columns=COLUMNS),hide_index=True,width="stretch")
+        render_experiment(filtered)
+    with right:
+        with st.container(border=True,key="distribution_card"):
+            st.subheader(T["distribution"],help=HELP["s"])
+            if filtered["s"].notna().any():
+                st.plotly_chart(distribution(filtered,params),width="stretch",key="score_distribution")
+            else:
+                st.info(T["distribution_empty"])
+        with st.container(border=True,key="quality_card"):
+            render_quality(path,day,quality,cfg)
+    with st.expander(T["guide"]):
+        st.write(T["guide_body"])
 
 
-def fallback_scores(grid, window):
-    records = []
-    for _, group in grid.groupby(["trading_date", "symbol"], sort=True):
-        sequence = group.sort_values("slot").to_dict("records")
-        for index, slot in enumerate(sequence):
-            values = features(sequence, index, window)
-            records.append({**slot, "side": slot["state"], "d": values.get("d"), "r": None, "t": None,
-                            "s": None, "band": None, "delta_s": None, "alert": 0, "status": values["status"]})
-    return pd.DataFrame(records)
+def merged_detail(grid, scores):
+    return grid.merge(scores[["symbol","slot","r","t","d","s","band","delta_s","alert"]],
+                      on=["symbol","slot"],how="left")
 
 
-def render(path, cfg):
-    st.title(T["title"])
-    st.caption(T["subtitle"])
-    st.warning(T["source"])
-    st.caption(T["disclaimer"])
+def detail(daily, grid, params, model_cfg, cfg):
+    heading(2,T["chapter_2"],T["intro_2"])
+    symbols=sorted(grid["symbol"].unique())
+    if not symbols:
+        st.info(T["empty"])
+        return
+    ranked=daily.dropna(subset=["s"]).sort_values("s",ascending=False)
+    default=ranked.iloc[0]["symbol"] if not ranked.empty else symbols[0]
+    if st.session_state.get("detail_symbol") not in symbols:
+        st.session_state["detail_symbol"]=default
+    symbol=st.selectbox(T["symbol"],symbols,key="detail_symbol")
+    selected_grid=grid[grid["symbol"]==symbol].sort_values("slot")
+    selected=daily[daily["symbol"]==symbol]
+    if not selected_grid["state"].isin(["CEIL","FLOOR"]).any():
+        st.info(T["no_limit"])
+    merged=merged_detail(selected_grid,selected)
+    with st.container(border=True,key="story_card"):
+        st.plotly_chart(chart_series(merged,params.get("q33"),params.get("q67")),width="stretch",key="symbol_story")
+        st.caption(T["gap"])
+        scored=selected.dropna(subset=["s"])
+        if not scored.empty:
+            row=scored.sort_values("slot").iloc[-1]
+            st.write(T["explain"].format(symbol=symbol,side=SIDES[row["side"]],d=row["d"],r=row["r"],
+                                        trend=T["growing"] if row["t"]>=0 else T["shrinking"],
+                                        change=abs(math.expm1(row["t"]))*100,
+                                        window=model_cfg.get("features",cfg["features"])["w_minutes"],
+                                        s=row["s"],band=band_text(row["band"],row["side"])))
+        else:
+            st.info(T["no_score_detail"])
+    with st.container(border=True,key="comparison_card"):
+        st.subheader(T["comparison_title"])
+        if "compare_symbols" not in st.session_state:
+            st.session_state["compare_symbols"]=[symbol]
+        st.session_state["compare_symbols"]=[s for s in st.session_state["compare_symbols"] if s in symbols][:3]
+        compare=st.multiselect(T["compare"],symbols,key="compare_symbols",max_selections=3,help=T["compare_help"])
+        if compare:
+            compare_grid=grid[grid["symbol"].isin(compare)].sort_values(["symbol","slot"])
+            compare_scores=daily[daily["symbol"].isin(compare)]
+            st.plotly_chart(comparison_chart(merged_detail(compare_grid,compare_scores),compare),width="stretch",key="symbol_comparison")
+    frame=merged[["slot","q","r","t","d","s","delta_s","gap"]].rename(columns=COLUMNS)
+    st.dataframe(frame,hide_index=True,width="stretch")
+    download(frame,T["chapter_2"],"detail")
+    display_terms()
+
+
+def validation(path, params, cfg):
+    heading(3,T["chapter_3"],T["intro_3"])
+    evaluation=params.get("evaluation")
+    if not evaluation:
+        st.info(T["no_evaluate"])
+    else:
+        st.info(evaluation["conclusion"])
+        scopes=["all"]+[scope for scope in evaluation["groups"] if scope!="all"]
+        def scope_label(value):
+            return {"all":T["scope_all"],"CEIL":T["scope_ceil"],"FLOOR":T["scope_floor"]}.get(value,value)
+        scope=st.selectbox(T["select_scope"],scopes,format_func=scope_label,key="validation_scope")
+        methods=evaluation["groups"][scope]
+        with st.container(border=True,key="validation_card"):
+            st.subheader(T["metrics"])
+            comparison=metric_table(methods)
+            st.dataframe(comparison,hide_index=True,width="stretch")
+            download(comparison,T["metrics"],"comparison")
+            if all(row["n_events"]<cfg["validation"]["min_events_per_group"] for row in methods):
+                st.info(T["small"])
+            else:
+                st.plotly_chart(auc_chart(methods),width="stretch",key="group_auc")
+            st.caption(T["missing_ci"])
+        with st.expander(T["by_scope"]):
+            grouped=[]
+            for name,group in evaluation["groups"].items():
+                if name=="all":
+                    continue
+                row=next(row for row in group if row["name"]=="S")
+                grouped.append({T["scope"]:scope_label(name),T["auc"]:row["auc"],T["events"]:row["n_events"],
+                                T["note"]:T["small"] if row["note"]=="chua_ket_luan" else T["one_class"] if row["auc"] is None else ""})
+            groups=pd.DataFrame(grouped)
+            st.dataframe(groups,hide_index=True,width="stretch")
+            download(groups,T["by_scope"],"groups")
+        alerts=evaluation["alert"]
+        with st.container(border=True,key="alert_card"):
+            st.subheader(T["alerts"])
+            if alerts["note"]:
+                st.info(T["small"])
+            alert_frame=pd.DataFrame([{label:alerts[key] for key,label in ALERT_COLUMNS.items()}])
+            st.dataframe(alert_frame,hide_index=True,width="stretch")
+            download(alert_frame,T["alerts"],"alerts")
+        with st.expander(T["sensitivity"],expanded=True):
+            variants=pd.DataFrame(evaluation["sensitivity"]).rename(columns=COLUMNS)
+            st.dataframe(variants,hide_index=True,width="stretch")
+            download(variants,T["sensitivity"],"sensitivity")
+            if evaluation["sensitivity_range"]:
+                lo,hi=evaluation["sensitivity_range"]
+                st.write(T["sensitivity_range"].format(low=lo,high=hi))
+            st.caption(T["stable"] if evaluation["sensitivity_order_stable"] else T["unstable"])
+        with st.expander(T["quality"]):
+            quality=table(path,"data_quality")
+            if not quality.empty:
+                shown=quality_frame(quality)
+                st.dataframe(shown,hide_index=True,width="stretch")
+                download(shown,T["quality"],"quality")
+            st.caption(T["rest_unavailable"])
+    st.subheader(T["limits"])
+    st.write(T["limits_body"].format(n_test_days=len(params.get("test_days",[])) or cfg["validation"]["n_test_days"]))
+
+
+def render(path,cfg):
+    apply_theme()
+    apply_pending()
+    st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS</div><h1>' +
+                html.escape(T["title"]) + '</h1><p>' + html.escape(T["hero"]) + '</p></div>',unsafe_allow_html=True)
     if not path.exists():
         st.info(T["missing"])
+        footer()
         return
-    models = table(path, "models")
-    scores = table(path, "scores")
-    grid = table(path, "grid_states")
-    if st.button(T["refresh"]):
+    models=table(path,"models")
+    params,model_cfg={},{}
+    if not models.empty:
+        params=json.loads(models.iloc[0]["params_json"])
+        model_cfg=json.loads(models.iloc[0]["config_json"])
+    source=model_cfg.get("source")
+    quality_all=table(path,"data_quality")
+    mock=source=="mock" or (source is None and not quality_all.empty and
+                           bool((quality_all.loc[quality_all["metric"]=="source_mock","value"]==1).any()))
+    st.session_state["mock_source"]=mock
+    if mock:
+        st.warning(T["source"])
+    elif source in ("real","ssi","ssi_v3"):
+        st.info(T["source_real"])
+    else:
+        st.warning(T["unknown_source"])
+    dates=session_dates(path)
+    if not dates:
+        st.info(T["empty"])
+        footer()
+        return
+    date_column,refresh_column=st.columns([7,1])
+    day=date_column.selectbox(T["date"],dates,index=len(dates)-1,key="session_day")
+    if refresh_column.button(T["refresh"],key="refresh"):
         st.cache_data.clear()
         st.rerun()
-    params, model_cfg = {}, {}
-    if not models.empty:
-        params = json.loads(models.iloc[0]["params_json"])
-        model_cfg = json.loads(models.iloc[0]["config_json"])
-    if model_cfg and model_cfg.get("source") != "mock":
-        st.error(T["unknown_source"])
-        return
+    if st.session_state.get("playback_day")!=day:
+        st.session_state["playing"]=False
+        st.session_state["playback_day"]=day
+    with st.sidebar:
+        st.markdown('<div class="hct-brand">▥ HCT<br><small>ANALYTICS</small></div>',unsafe_allow_html=True)
+        st.caption(T["navigation"])
+        for index,label in enumerate(TABS):
+            st.button(label,key=f"nav_{index}",on_click=jump,args=(label,),width="stretch")
+        st.divider()
+        st.caption(T["source"] if mock else T["source_real"] if source in ("real","ssi","ssi_v3") else T["unknown_source"])
+        st.caption(T["source_note"])
+        display_terms()
+    daily=table(path,"scores",where="trading_date=?",params=(day,))
+    grid=table(path,"grid_states",where="trading_date=?",params=(day,))
     if models.empty:
         st.info(T["no_model"])
         if not grid.empty:
-            scores = fallback_scores(grid, cfg["features"]["w_minutes"])
-    if scores.empty:
+            daily=fallback_scores(grid,cfg["features"]["w_minutes"])
+    if daily.empty or grid.empty:
         st.info(T["empty"])
+        footer()
         return
-    dates = sorted(scores["trading_date"].unique())
-    day = st.selectbox(T["date"], dates, index=len(dates)-1)
-    daily = scores[scores["trading_date"] == day]
-    daily_grid = grid[grid["trading_date"] == day]
-    quality = table(path, "data_quality", where="trading_date=?", params=(day,))
-    tabs = st.tabs(TABS)
+    quality=quality_all[quality_all["trading_date"]==day]
+    st.session_state["timer_active"]=bool(st.session_state.get("playing"))
+    tabs=st.tabs(TABS,key="chapter",on_change="rerun")
     with tabs[0]:
-        slots = sorted(daily["slot"].unique())
-        slot = st.select_slider(T["time"], options=slots, value=slots[-1])
-        current = daily[daily["slot"] == slot]
-        metrics = st.columns(4)
-        for column, label, value in zip(metrics, ("ceil_count", "floor_count", "thin_count", "alert_count"),
-                                        ((current["side"] == "CEIL").sum(), (current["side"] == "FLOOR").sum(),
-                                         (current["band"] == "MONG").sum(), current["alert"].fillna(0).sum())):
-            column.metric(T[label], int(value))
-        left, right = st.columns(2)
-        side_filter = left.selectbox(T["side"], [T["all"], SIDES["CEIL"], SIDES["FLOOR"]])
-        filter_bands = FLOOR_BANDS if side_filter == SIDES["FLOOR"] else BANDS
-        band_filter = right.selectbox(T["band"], [T["all"], *filter_bands.values()])
-        eligible = current[current["status"] == "OK"] if not models.empty else current[current["side"].isin(["CEIL", "FLOOR"])]
-        if side_filter != T["all"]:
-            eligible = eligible[eligible["side"] == next(k for k, v in SIDES.items() if v == side_filter)]
-        if band_filter != T["all"]:
-            eligible = eligible[eligible["band"] == next(k for k, v in filter_bands.items() if v == band_filter)]
-        display = present_scores(eligible.sort_values("s", ascending=False))
-        st.dataframe(display, hide_index=True, use_container_width=True)
-        download(display, TABS[0], "current")
-        with st.expander(T["not_scored"]):
-            rejected = current[current["status"] != "OK"][["symbol", "status"]].copy()
-            rejected["status"] = rejected["status"].map(STATUS).fillna(T["no_limit"])
-            st.dataframe(rejected.rename(columns=COLUMNS), hide_index=True, use_container_width=True)
-        with st.expander(T["quality"]):
-            if not quality.empty:
-                st.dataframe(quality_frame(quality), hide_index=True, use_container_width=True)
-            latest = table(path, "book_events", where="trading_date=?", params=(day,))
-            if not latest.empty:
-                stamp = latest["event_ts"].max()
-                st.caption(T["latest"].format(stamp=stamp))
-                now = now_vietnam()
-                if now.date().isoformat() == day and any(start <= now.strftime("%H:%M") <= end for start, end in cfg["grid"]["sessions"]) and (now - parse_ts(stamp)).total_seconds() > 300:
-                    st.warning(T["stale"])
-        with st.expander(T["guide"]):
-            st.write(T["guide_body"])
+        @st.fragment(run_every=1.8 if st.session_state.get("playing") else None,key="market_playback")
+        def live_market():
+            try:
+                market(path,day,daily,quality,models.empty,params,cfg,dates)
+            except Exception:
+                logging.getLogger(__name__).exception("Market view failure")
+                st.error(T["error"])
+        live_market()
+        footer()
     with tabs[1]:
-        symbols = sorted(daily_grid["symbol"].unique())
-        ranked = daily.dropna(subset=["s"]).sort_values("s", ascending=False)
-        default = ranked.iloc[0]["symbol"] if not ranked.empty else symbols[0]
-        symbol = st.selectbox(T["symbol"], symbols, index=symbols.index(default))
-        sequence = daily_grid[daily_grid["symbol"] == symbol].sort_values("slot")
-        detail = daily[daily["symbol"] == symbol]
-        if not sequence["state"].isin(["CEIL", "FLOOR"]).any():
-            st.info(T["no_limit"])
-        merged = sequence.merge(detail[["slot", "r", "t", "d", "s", "band", "delta_s", "alert"]], on="slot", how="left")
-        st.plotly_chart(chart_series(merged, params.get("q33"), params.get("q67")), use_container_width=True)
-        st.caption(T["gap"])
-        st.dataframe(merged[["slot", "q", "r", "t", "d", "s", "gap"]].rename(columns=COLUMNS), hide_index=True, use_container_width=True)
-        scored = detail.dropna(subset=["s"])
-        if not scored.empty:
-            row = scored.sort_values("slot").iloc[-1]
-            st.write(T["explain"].format(symbol=symbol, side=SIDES[row["side"]], d=row["d"], r=row["r"],
-                                        trend=T["growing"] if row["t"] >= 0 else T["shrinking"], change=abs(math.expm1(row["t"])) * 100,
-                                        window=model_cfg.get("features", cfg["features"])["w_minutes"], s=row["s"], band=band_text(row["band"], row["side"])))
-        else:
-            st.info(T["no_score_detail"])
+        detail(daily,grid,params,model_cfg,cfg)
+        footer()
     with tabs[2]:
-        evaluation = params.get("evaluation") if not models.empty else None
-        if not evaluation:
-            st.info(T["no_evaluate"])
-        else:
-            st.info(evaluation["conclusion"])
-            st.subheader(T["metrics"])
-            comparison = metric_table(evaluation["groups"]["all"])
-            st.dataframe(comparison, hide_index=True, use_container_width=True)
-            download(comparison, T["metrics"], "comparison")
-            st.subheader(T["by_scope"])
-            grouped = []
-            for scope, methods in evaluation["groups"].items():
-                if scope != "all":
-                    row = next(row for row in methods if row["name"] == "S")
-                    grouped.append({T["scope"]: SIDES.get(scope, scope), T["auc"]: row["auc"], T["events"]: row["n_events"],
-                                    T["note"]: T["small"] if row["note"] == "chua_ket_luan" else T["one_class"] if row["auc"] is None else ""})
-            groups = pd.DataFrame(grouped)
-            st.dataframe(groups, hide_index=True, use_container_width=True)
-            st.bar_chart(groups.dropna(subset=[T["auc"]]).set_index(T["scope"])[T["auc"]])
-            download(groups, T["by_scope"], "groups")
-            st.subheader(T["alerts"])
-            alerts = evaluation["alert"]
-            if alerts["note"]:
-                st.info(T["small"])
-            alert_frame = pd.DataFrame([{label: alerts[key] for key, label in ALERT_COLUMNS.items()}])
-            st.dataframe(alert_frame, hide_index=True, use_container_width=True)
-            download(alert_frame, T["alerts"], "alerts")
-            st.subheader(T["sensitivity"])
-            variants = pd.DataFrame(evaluation["sensitivity"]).rename(columns=COLUMNS)
-            st.dataframe(variants, hide_index=True, use_container_width=True)
-            download(variants, T["sensitivity"], "sensitivity")
-            if evaluation["sensitivity_range"]:
-                low, high = evaluation["sensitivity_range"]
-                st.write(T["sensitivity_range"].format(low=low, high=high))
-            st.caption(T["stable"] if evaluation["sensitivity_order_stable"] else T["unstable"])
-            st.subheader(T["quality"])
-            all_quality = table(path, "data_quality")
-            if not all_quality.empty:
-                display_quality = quality_frame(all_quality)
-                st.dataframe(display_quality, hide_index=True, use_container_width=True)
-                download(display_quality, T["quality"], "quality")
-            st.caption(T["rest_unavailable"])
-        st.subheader(T["limits"])
-        st.write(T["limits_body"].format(n_test_days=len(params.get("test_days", [])) or cfg["validation"]["n_test_days"]))
+        validation(path,params if not models.empty else {},cfg)
+        footer()
 
 
 def main():
-    st.set_page_config(page_title=T["title"], page_icon="◈", layout="wide")
+    st.set_page_config(page_title=T["title"],page_icon="◈",layout="wide",initial_sidebar_state="expanded")
     try:
-        cfg = load_config()
-        path = Path(os.environ.get("HCT_DB", ROOT / cfg["paths"]["hct_db"]))
-        render(path, cfg)
+        cfg=load_config()
+        render(Path(os.environ.get("HCT_DB",ROOT/cfg["paths"]["hct_db"])),cfg)
     except Exception:
         logging.getLogger(__name__).exception("Dashboard query/render failure")
         st.error(T["error"])
+        footer()
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()
