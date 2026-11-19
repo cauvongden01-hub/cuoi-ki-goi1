@@ -246,3 +246,21 @@ def test_footer_neutral_labels_and_cache_on_filter(demo_run,monkeypatch):
     monkeypatch.setattr(sqlite3,"connect",forbidden)
     app.text_input(key="symbol_search").set_value("Z").run()
     assert not app.exception and not app.error
+
+
+def test_journey_navigation_preserves_filters_and_official_data(demo_run, monkeypatch):
+    import pandas as pd
+    app = run_app(demo_run["db"], monkeypatch)
+    app.selectbox(key="side_filter").select("CEIL").run()
+    official = app.tabs[0].dataframe[0].value.copy()
+    moment = app.select_slider(key="moment").value
+    app.button(key="continue_1").click().run()
+    assert app.session_state["chapter"] == TABS[1]
+    app.button(key="continue_2").click().run()
+    assert app.session_state["chapter"] == TABS[2]
+    app.button(key="nav_0").click().run()
+    assert app.session_state["chapter"] == TABS[0]
+    assert app.selectbox(key="side_filter").value == "CEIL"
+    assert app.select_slider(key="moment").value == moment
+    pd.testing.assert_frame_equal(app.tabs[0].dataframe[0].value, official)
+    assert not app.exception and not app.error

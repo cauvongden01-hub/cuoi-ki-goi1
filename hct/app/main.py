@@ -33,6 +33,39 @@ def heading(number, title, subtitle=""):
                 f'<h2>{html.escape(title)}</h2><p>{html.escape(subtitle)}</p></div>', unsafe_allow_html=True)
 
 
+def hero(dates=None, mock=False, source=None):
+    with st.container(key="hero_shell"):
+        title, controls = st.columns([1.6, 1.4], gap="large", vertical_alignment="center")
+        with title:
+            st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE</div><h1>' +
+                        html.escape(T["title"]) + '</h1><p>' + html.escape(T["hero"]) + '</p></div>', unsafe_allow_html=True)
+        with controls:
+            if dates is None:
+                return None
+            with st.container(key="hero_controls"):
+                badge, date_column, refresh_column = st.columns([1.45, 1.2, 1], vertical_alignment="center")
+                with badge:
+                    if mock:
+                        st.warning(T["source"], icon="🧪")
+                    elif source in ("real", "ssi", "ssi_v3"):
+                        st.info(T["source_real"])
+                    else:
+                        st.warning(T["unknown_source"])
+                day = date_column.selectbox(T["date"], dates, index=len(dates)-1, key="session_day") if dates else None
+                if refresh_column.button(T["refresh"], key="refresh", width="stretch", icon="🔄"):
+                    st.cache_data.clear()
+                    st.rerun()
+                return day
+
+
+def journey(next_chapter):
+    with st.container(key=f"journey_{next_chapter}"):
+        copy, action = st.columns([2, 1], vertical_alignment="center")
+        copy.markdown(f'**{T["journey"]}**  \n{TABS[next_chapter]}')
+        action.button(T["journey"] + " →", key=f"continue_{next_chapter}",
+                      on_click=jump, args=(TABS[next_chapter],), width="stretch", type="primary")
+
+
 def download(frame, name, key):
     labelled = frame.copy()
     labelled.insert(0, "nguon", T["source"] if st.session_state.get("mock_source", True) else T["source_real"])
@@ -64,7 +97,8 @@ def render_quality(path, day, quality, cfg):
     for label, value in rows:
         shown = f"{int(value):,}" if value is not None and pd.notna(value) else "—"
         left, right = st.columns([3, 1])
-        left.write(label)
+        tone = "rejected" if label == T["raw_rejected"] else "neutral" if label == T["raw_skipped"] or value is None else "accepted"
+        left.markdown(f'<span class="hct-quality-row"><span class="hct-dot {tone}"></span>{html.escape(label)}</span>', unsafe_allow_html=True)
         right.markdown(f"**{shown}**")
     with st.expander(T["not_scored"] + " · " + T["quality"]):
         st.dataframe(quality_frame(quality), hide_index=True, width="stretch")
@@ -134,7 +168,10 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates):
     metrics = st.columns(4)
     for index,(column,label,value) in enumerate(zip(metrics,("ceil_count","floor_count","thin_count","alert_count"),values)):
         delta = f"{value-previous[index]:+d} {T['previous']}" if previous is not None else None
-        column.metric(T[label],value if value is not None else "—",delta=delta,delta_color="off")
+        with column:
+            with st.container(key=f"metric_{index}"):
+                st.metric(T[label],value if value is not None else "—",delta=delta,delta_color="off")
+                st.caption(T["metric_note"])
     display_terms()
     left, right = st.columns([2.15,1],gap="large")
     with left:
@@ -146,8 +183,19 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates):
                 st.info(T["filter_empty"])
             selector = "|".join([day,st.session_state["moment"],side,band,str(only_alerts),search])
             table_key = "market_table_" + selector
-            st.dataframe(display,hide_index=True,width="stretch",key=table_key,selection_mode="single-row",
-                         on_select=lambda key=table_key,names=filtered["symbol"].tolist():select_row(key,names),row_height=38,
+            def cell_style(value):
+                if value == SIDES["CEIL"]:
+                    return "background-color:#EBDDFA;color:#6336AA;font-weight:650;"
+                if value == SIDES["FLOOR"]:
+                    return "background-color:#FFE6D4;color:#954C25;font-weight:650;"
+                if value in (BANDS["MANH"], FLOOR_BANDS["MANH"]):
+                    return "background-color:#E2EFE5;color:#315E41;font-weight:650;"
+                if value == BANDS["TRUNG_BINH"]:
+                    return "background-color:#EDE7F7;color:#625079;"
+                return "background-color:#FFF1D9;color:#806126;"
+            styled = display.style.map(cell_style, subset=["Phía", "Mức"])
+            st.dataframe(styled,hide_index=True,width="stretch",key=table_key,selection_mode="single-row",
+                         on_select=lambda key=table_key,names=filtered["symbol"].tolist():select_row(key,names),row_height=46,
                          column_config={"S":st.column_config.ProgressColumn("S",min_value=0,max_value=100,format="%.1f",color="#9d65d9",help=HELP["s"]),
                                         "Q":st.column_config.NumberColumn(format="%d",help=HELP["q"]),
                                         "R":st.column_config.NumberColumn(format="%.3f",help=HELP["r"]),
@@ -284,11 +332,10 @@ def validation(path, params, cfg):
 
 
 def render(path,cfg):
-    apply_theme()
     apply_pending()
-    st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS</div><h1>' +
-                html.escape(T["title"]) + '</h1><p>' + html.escape(T["hero"]) + '</p></div>',unsafe_allow_html=True)
+    apply_theme()
     if not path.exists():
+        hero()
         st.info(T["missing"])
         footer()
         return
@@ -302,22 +349,12 @@ def render(path,cfg):
     mock=source=="mock" or (source is None and not quality_all.empty and
                            bool((quality_all.loc[quality_all["metric"]=="source_mock","value"]==1).any()))
     st.session_state["mock_source"]=mock
-    if mock:
-        st.warning(T["source"])
-    elif source in ("real","ssi","ssi_v3"):
-        st.info(T["source_real"])
-    else:
-        st.warning(T["unknown_source"])
     dates=session_dates(path)
+    day=hero(dates,mock,source)
     if not dates:
         st.info(T["empty"])
         footer()
         return
-    date_column,refresh_column=st.columns([7,1])
-    day=date_column.selectbox(T["date"],dates,index=len(dates)-1,key="session_day")
-    if refresh_column.button(T["refresh"],key="refresh"):
-        st.cache_data.clear()
-        st.rerun()
     if st.session_state.get("playback_day")!=day:
         st.session_state["playing"]=False
         st.session_state["playback_day"]=day
@@ -352,9 +389,11 @@ def render(path,cfg):
                 logging.getLogger(__name__).exception("Market view failure")
                 st.error(T["error"])
         live_market()
+        journey(1)
         footer()
     with tabs[1]:
         detail(daily,grid,params,model_cfg,cfg)
+        journey(2)
         footer()
     with tabs[2]:
         validation(path,params if not models.empty else {},cfg)

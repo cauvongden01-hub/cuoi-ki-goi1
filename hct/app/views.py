@@ -64,19 +64,20 @@ def chart_series(frame, low=None, high=None):
 
 def distribution(frame, params):
     fig = go.Figure()
+    labels = ["<40", "40–50", "50–60", "60–70", "70–80", "≥80"]
     for side, color in (("CEIL", "#a56bea"), ("FLOOR", "#f4b16d")):
         values = frame.loc[frame["side"] == side, "s"].dropna()
-        fig.add_trace(go.Histogram(x=values.tolist(), name=SIDES[side] + f" (n={len(values)})",
-                                  xbins={"start": 0, "end": 100, "size": 10}, marker_color=color,
+        ranges = pd.cut(values, [-float("inf"),40,50,60,70,80,float("inf")], labels=labels, right=False)
+        fig.add_trace(go.Histogram(x=ranges.astype(str).tolist(), name=SIDES[side] + f" (n={len(values)})",
+                                  marker_color=color,
                                   hovertemplate=T["hover_distribution"]))
-    for key in ("q33", "q67"):
-        if params.get(key) is not None:
-            fig.add_vline(x=params[key], line_dash="dot", line_color="#9d82af")
-    fig.update_layout(barmode="stack", height=300, bargap=.16,
+    fig.update_layout(barmode="stack", height=350, bargap=.22,
                       xaxis_title=T["score_axis"], yaxis_title=T["count_axis"],
-                      margin={"l": 12, "r": 12, "t": 10, "b": 25}, legend={"orientation": "h"},
+                      margin={"l": 12, "r": 12, "t": 75, "b": 35},
+                      legend={"orientation":"h", "x":1, "xanchor":"right", "y":1.26, "yanchor":"bottom", "font":{"size":12}},
+                      font={"family":"Segoe UI, Arial, sans-serif", "color":"#49365F", "size":13},
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-    fig.update_xaxes(range=[0, 100], gridcolor="#ecdef5")
+    fig.update_xaxes(type="category",categoryorder="array",categoryarray=labels,gridcolor="#ecdef5",tickfont={"size":12})
     fig.update_yaxes(dtick=1, gridcolor="#ecdef5")
     return fig
 

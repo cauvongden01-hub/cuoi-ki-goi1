@@ -1,5 +1,7 @@
 """Vietnamese dashboard copy, labels and formatting templates."""
 TEXT = {
+    "journey": "Tiếp tục hành trình",
+    "metric_note": "Theo bộ lọc · tại mốc đang chọn",
     "title": "Sức mạnh hàng chờ trần/sàn", "subtitle": "HOSE · Quan sát hàng chờ theo phút",
     "source": "DỮ LIỆU MÔ PHỎNG", "unknown_source": "Chưa xác định nguồn dữ liệu — chỉ hỗ trợ mô phỏng",
     "disclaimer": "Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.",
