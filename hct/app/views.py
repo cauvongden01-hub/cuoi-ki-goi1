@@ -71,10 +71,10 @@ def distribution(frame, params):
         fig.add_trace(go.Histogram(x=ranges.astype(str).tolist(), name=SIDES[side] + f" (n={len(values)})",
                                   marker_color=color,
                                   hovertemplate=T["hover_distribution"]))
-    fig.update_layout(barmode="stack", height=350, bargap=.22,
+    fig.update_layout(barmode="stack", height=320, bargap=.22,
                       xaxis_title=T["score_axis"], yaxis_title=T["count_axis"],
-                      margin={"l": 12, "r": 12, "t": 75, "b": 35},
-                      legend={"orientation":"h", "x":1, "xanchor":"right", "y":1.26, "yanchor":"bottom", "font":{"size":12}},
+                      margin={"l": 12, "r": 12, "t": 55, "b": 35},
+                      legend={"orientation":"h", "x":1, "xanchor":"right", "y":1.15, "yanchor":"bottom", "font":{"size":12}},
                       font={"family":"Segoe UI, Arial, sans-serif", "color":"#49365F", "size":13},
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     fig.update_xaxes(type="category",categoryorder="array",categoryarray=labels,gridcolor="#ecdef5",tickfont={"size":12})

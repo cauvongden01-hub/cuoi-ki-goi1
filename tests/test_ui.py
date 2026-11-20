@@ -30,6 +30,13 @@ def test_three_tabs_and_simulation_data(demo_run, monkeypatch):
     assert any(TEXT["source"] == warning.value for warning in app.warning)
     assert len(app.tabs[0].dataframe[0].value) >= 1
     assert len(app.tabs[2].dataframe[0].value) == 4
+    layout = next(element for element in app.get("flex_container") if element.proto.id.endswith("market_layout"))
+    left, right = layout.children[0].children.values()
+    assert len(left.metric) == 4 and not right.metric
+    assert len(left.select_slider) == 1 and len(left.dataframe) >= 1
+    assert any(element.proto.id.endswith("score_distribution") for element in right.get("plotly_chart"))
+    assert any(button.key == "continue_1" for button in right.button)
+    assert not app.tabs[0].get("image")  # Artwork belongs to the compact app header.
     assert hashlib.sha256(demo_run["db"].read_bytes()).digest() == before
     app.selectbox[0].select("2026-11-03").run()
     assert not app.exception and not app.error
@@ -276,7 +283,7 @@ def test_local_artwork_is_decorative_and_missing_images_leave_no_banner(tmp_path
         png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFooAAAAASUVORK5CYII=")
         for name in artwork.ARTWORK.values():
             (tmp_path / (name + ".png")).write_bytes(png)
-    app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading\napply_theme()\nheading(1, "Bức tranh thị trường")').run()
+    app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading, hero\napply_theme()\nhero()\nheading(1, "Bức tranh thị trường")').run()
     assert not app.exception and not app.error
     header = next(text.value for text in app.markdown if '<div class="hct-chapter' in text.value)
     images = app.get("image")

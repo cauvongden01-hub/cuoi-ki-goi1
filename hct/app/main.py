@@ -30,20 +30,18 @@ def footer():
 
 
 def heading(number, title, subtitle=""):
-    artwork = artwork_path("chapter_1") if number == 1 else None
     markup = ('<div class="hct-chapter"><div class="hct-chapter-copy">'
               f'<div class="hct-kicker">CHƯƠNG {number:02d}</div>'
               f'<h2>{html.escape(title)}</h2><p>{html.escape(subtitle)}</p></div></div>')
-    if artwork:
-        with st.container(key="chapter_1_artwork"):
-            st.image(str(artwork), width="stretch")
-            st.markdown(markup, unsafe_allow_html=True)
-    else:
-        st.markdown(markup, unsafe_allow_html=True)
+    st.markdown(markup, unsafe_allow_html=True)
 
 
 def hero(dates=None, mock=False, source=None):
     with st.container(key="hero_shell"):
+        artwork = artwork_path("chapter_1")
+        if artwork:
+            with st.container(key="hero_artwork"):
+                st.image(str(artwork), width="stretch")
         title, controls = st.columns([1.6, 1.4], gap="large", vertical_alignment="center")
         with title:
             st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE</div><h1>' +
@@ -151,38 +149,48 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates):
     stopped = playback_step(slots)
     if stopped:
         st.rerun()
-    heading(1, T["chapter_1"])
-    control, play, stop = st.columns([8, 1, 1])
-    control.select_slider(T["time"], options=slots, key="moment", help=T["play_help"])
-    play.button(T["play"], key="play", on_click=playback_start, args=(slots,), disabled=st.session_state.get("playing",False))
-    stop.button(T["stop"], key="stop", on_click=playback_stop, disabled=not st.session_state.get("playing",False))
+    with st.container(key="market_layout"):
+        left, right = st.columns([1.95,1],gap="medium")
+    with left:
+        heading(1, T["chapter_1"])
+        introduction = st.empty()
+        metric_area = st.container(key="market_metrics")
+        control_area = st.container(key="market_controls")
+    with control_area:
+        timeline, filters = st.columns([1.45,1],gap="medium")
+        with timeline:
+            control, play, stop = st.columns([6, 1, 1])
+            control.select_slider(T["time"], options=slots, key="moment", help=T["play_help"])
+            play.button(T["play"], key="play", on_click=playback_start, args=(slots,), disabled=st.session_state.get("playing",False))
+            stop.button(T["stop"], key="stop", on_click=playback_stop, disabled=not st.session_state.get("playing",False))
+        with filters:
+            a, b = st.columns(2)
+            side = a.selectbox(T["side"], ["all","CEIL","FLOOR"], format_func=lambda v:T["all"] if v=="all" else SIDES[v], key="side_filter")
+            bands = FLOOR_BANDS if side=="FLOOR" else BANDS
+            band = b.selectbox(T["band"], ["all","MONG","TRUNG_BINH","MANH"], format_func=lambda v:T["all"] if v=="all" else bands[v], key="band_filter")
+        c, d = st.columns([1,1.4],vertical_alignment="center")
+        only_alerts = c.checkbox(T["only_alerts"], key="alerts_filter")
+        search = d.text_input(T["search"], key="symbol_search", placeholder=T["search_placeholder"],label_visibility="collapsed")
     current = daily[daily["slot"] == st.session_state["moment"]]
-    a, b, c, d = st.columns([1.2,1.6,1.5,2])
-    side = a.selectbox(T["side"], ["all","CEIL","FLOOR"], format_func=lambda v:T["all"] if v=="all" else SIDES[v], key="side_filter")
-    bands = FLOOR_BANDS if side=="FLOOR" else BANDS
-    band = b.selectbox(T["band"], ["all","MONG","TRUNG_BINH","MANH"], format_func=lambda v:T["all"] if v=="all" else bands[v], key="band_filter")
-    only_alerts = c.checkbox(T["only_alerts"], key="alerts_filter")
-    search = d.text_input(T["search"], key="symbol_search", placeholder=T["search_placeholder"])
     eligible = current[current["status"]=="OK"] if not models_empty else current[current["side"].isin(["CEIL","FLOOR"])]
     filtered = filter_scores(eligible, side, band, only_alerts, search)
     values = counts(filtered)
     if models_empty:
         values[2:] = [None, None]
-    st.caption(T["intro_1"].format(slot=st.session_state["moment"],ceil=values[0],floor=values[1]))
+    introduction.caption(T["intro_1"].format(slot=st.session_state["moment"],ceil=values[0],floor=values[1]))
     previous = None
     if not models_empty and day in dates and dates.index(day)>0:
         old = table(path,"scores",where="trading_date=? AND slot=?",params=(dates[dates.index(day)-1], st.session_state["moment"]))
         if not old.empty:
             previous = counts(filter_scores(old[old["status"]=="OK"],side,band,only_alerts,search))
-    metrics = st.columns(4)
+    with metric_area:
+        metrics = st.columns(4,gap="small")
     for index,(column,label,value) in enumerate(zip(metrics,("ceil_count","floor_count","thin_count","alert_count"),values)):
         delta = f"{value-previous[index]:+d} {T['previous']}" if previous is not None else None
         with column:
             with st.container(key=f"metric_{index}"):
                 st.metric(T[label],value if value is not None else "—",delta=delta,delta_color="off")
                 st.caption(T["metric_note"])
-    display_terms()
-    left, right = st.columns([2.15,1],gap="large")
     with left:
         with st.container(border=True,key="market_card"):
             st.subheader(T["list"])
@@ -217,6 +225,9 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates):
             rejected["status"]=rejected["status"].map(STATUS).fillna(T["no_limit"])
             st.dataframe(rejected.rename(columns=COLUMNS),hide_index=True,width="stretch")
         render_experiment(filtered)
+        with st.expander(T["guide"]):
+            st.write(T["guide_body"])
+        display_terms()
     with right:
         with st.container(border=True,key="distribution_card"):
             st.subheader(T["distribution"],help=HELP["s"])
@@ -226,8 +237,7 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates):
                 st.info(T["distribution_empty"])
         with st.container(border=True,key="quality_card"):
             render_quality(path,day,quality,cfg)
-    with st.expander(T["guide"]):
-        st.write(T["guide_body"])
+        journey(1)
 
 
 def merged_detail(grid, scores):
@@ -398,7 +408,6 @@ def render(path,cfg):
                 logging.getLogger(__name__).exception("Market view failure")
                 st.error(T["error"])
         live_market()
-        journey(1)
         footer()
     with tabs[1]:
         detail(daily,grid,params,model_cfg,cfg)
