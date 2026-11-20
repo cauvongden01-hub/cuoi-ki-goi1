@@ -264,3 +264,21 @@ def test_journey_navigation_preserves_filters_and_official_data(demo_run, monkey
     assert app.select_slider(key="moment").value == moment
     pd.testing.assert_frame_equal(app.tabs[0].dataframe[0].value, official)
     assert not app.exception and not app.error
+
+
+@pytest.mark.parametrize("with_artwork", [False, True])
+def test_local_artwork_is_decorative_and_missing_images_leave_no_banner(tmp_path, monkeypatch, with_artwork):
+    import base64
+    from hct.app import artwork
+    monkeypatch.setattr(artwork, "ASSET_DIR", tmp_path)
+    if with_artwork:
+        # A real one-pixel PNG exercises embedding without copying market data.
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFooAAAAASUVORK5CYII=")
+        for name in artwork.ARTWORK.values():
+            (tmp_path / (name + ".png")).write_bytes(png)
+    app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading\napply_theme()\nheading(1, "Bức tranh thị trường")').run()
+    assert not app.exception and not app.error
+    header = next(text.value for text in app.markdown if '<div class="hct-chapter' in text.value)
+    assert ("hct-chapter-art" in header) == with_artwork
+    assert ("data:image/png;base64," in header) == with_artwork
+    assert any("opacity:.2;pointer-events:none" in text.value for text in app.markdown) == with_artwork
