@@ -18,12 +18,20 @@ def _encoded_image(path, modified, size):
     return f"data:{MIME_TYPES[image.suffix]};base64,{payload}"
 
 
-def artwork_uri(name):
-    """Missing artwork is optional: preserve the functional gradient layout."""
+def artwork_path(name):
+    """Resolve only the application's named local design assets."""
     stem = ARTWORK[name]
     for extension in MIME_TYPES:
         path = ASSET_DIR / (stem + extension)
         if path.is_file():
-            info = path.stat()
-            return _encoded_image(str(path), info.st_mtime_ns, info.st_size)
+            return path
     return None
+
+
+def artwork_uri(name):
+    """Missing artwork is optional: preserve the functional gradient layout."""
+    path = artwork_path(name)
+    if path is None:
+        return None
+    info = path.stat()
+    return _encoded_image(str(path), info.st_mtime_ns, info.st_size)

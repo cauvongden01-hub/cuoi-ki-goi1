@@ -279,6 +279,8 @@ def test_local_artwork_is_decorative_and_missing_images_leave_no_banner(tmp_path
     app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading\napply_theme()\nheading(1, "Bức tranh thị trường")').run()
     assert not app.exception and not app.error
     header = next(text.value for text in app.markdown if '<div class="hct-chapter' in text.value)
-    assert ("hct-chapter-art" in header) == with_artwork
-    assert ("data:image/png;base64," in header) == with_artwork
+    images = app.get("image")
+    assert bool(images) == with_artwork
+    if with_artwork:
+        assert images[0].proto.imgs[0].url.startswith("/mock/media/")
     assert any("opacity:.2;pointer-events:none" in text.value for text in app.markdown) == with_artwork

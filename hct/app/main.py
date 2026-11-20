@@ -16,7 +16,7 @@ import streamlit as st
 from hct.app.queries import table, session_dates, latest_event
 from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, ALERT_COLUMNS, HELP
 from hct.app.theme import apply_theme
-from hct.app.artwork import artwork_uri
+from hct.app.artwork import artwork_path
 from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
                                  playback_start, playback_stop, playback_step)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
@@ -30,11 +30,16 @@ def footer():
 
 
 def heading(number, title, subtitle=""):
-    artwork = artwork_uri("chapter_1") if number == 1 else None
-    decoration = f'class="hct-chapter hct-chapter-art" style="--hct-chapter-art:url({artwork})"' if artwork else 'class="hct-chapter"'
-    st.markdown(f'<div {decoration}><div class="hct-chapter-copy">'
-                f'<div class="hct-kicker">CHƯƠNG {number:02d}</div>'
-                f'<h2>{html.escape(title)}</h2><p>{html.escape(subtitle)}</p></div></div>', unsafe_allow_html=True)
+    artwork = artwork_path("chapter_1") if number == 1 else None
+    markup = ('<div class="hct-chapter"><div class="hct-chapter-copy">'
+              f'<div class="hct-kicker">CHƯƠNG {number:02d}</div>'
+              f'<h2>{html.escape(title)}</h2><p>{html.escape(subtitle)}</p></div></div>')
+    if artwork:
+        with st.container(key="chapter_1_artwork"):
+            st.image(str(artwork), width="stretch")
+            st.markdown(markup, unsafe_allow_html=True)
+    else:
+        st.markdown(markup, unsafe_allow_html=True)
 
 
 def hero(dates=None, mock=False, source=None):
