@@ -70,8 +70,10 @@ def journey(next_chapter):
         illustration = artwork_uri("illustrations")
         decoration = (f'<div class="hct-journey-art" aria-hidden="true"><img src="{illustration}" alt=""></div>'
                       if illustration else "")
+        ribbon = (f'<div class="hct-journey-ribbon" aria-hidden="true"><img src="{illustration}" alt=""></div>'
+                  if illustration else "")
         st.markdown('<div class="hct-journey-copy">' + decoration +
-                    f'<h3>{html.escape(T["journey"])}</h3><p>{html.escape(T[f"journey_body_{next_chapter}"])}</p></div>', unsafe_allow_html=True)
+                    f'<h3>{html.escape(T["journey"])}</h3><p>{html.escape(T[f"journey_body_{next_chapter}"])}</p></div>' + ribbon, unsafe_allow_html=True)
         st.button(TABS[next_chapter] + " →", key=f"continue_{next_chapter}",
                   on_click=jump, args=(TABS[next_chapter],), width="stretch", type="primary")
 

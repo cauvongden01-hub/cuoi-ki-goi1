@@ -283,11 +283,14 @@ def test_local_artwork_is_decorative_and_missing_images_leave_no_banner(tmp_path
         png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFooAAAAASUVORK5CYII=")
         for name in artwork.ARTWORK.values():
             (tmp_path / (name + ".png")).write_bytes(png)
-    app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading, hero\napply_theme()\nhero()\nheading(1, "Bức tranh thị trường")').run()
+    app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading, hero, journey\napply_theme()\nhero()\nheading(1, "Bức tranh thị trường")\njourney(1)').run()
     assert not app.exception and not app.error
     header = next(text.value for text in app.markdown if '<div class="hct-chapter' in text.value)
     images = app.get("image")
     assert bool(images) == with_artwork
     if with_artwork:
         assert images[0].proto.imgs[0].url.startswith("/mock/media/")
+    assert any('class="hct-journey-art"' in text.value for text in app.markdown) == with_artwork
+    assert any('class="hct-journey-ribbon"' in text.value for text in app.markdown) == with_artwork
+    assert app.button(key="continue_1") is not None
     assert any("opacity:.2;pointer-events:none" in text.value for text in app.markdown) == with_artwork

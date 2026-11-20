@@ -82,13 +82,17 @@ h3 {font-size:1.1rem!important;line-height:1.3!important;padding:0 0 .55rem!impo
 .hct-dot.rejected {background:#c55c65;box-shadow:0 0 0 3px #c55c6513;}
 .hct-dot.neutral {background:#a594b4;}
 .st-key-journey_1,.st-key-journey_2 {position:relative;overflow:hidden;border:1px solid var(--hct-gold)!important;border-radius:var(--hct-radius);padding:1rem!important;background:radial-gradient(ellipse at 5% 90%,#f3cfd8,transparent 58%),linear-gradient(110deg,#eee2fa,#fff2e1);box-shadow:var(--hct-shadow);gap:.6rem!important;}
-.hct-journey-copy {position:relative;min-height:80px;padding-left:75px;}
+.hct-journey-copy {position:relative;z-index:1;min-height:80px;padding-left:75px;}
 .hct-journey-copy:before {content:'🧭';position:absolute;left:0;top:8px;font-size:3.3rem;filter:drop-shadow(0 4px 5px #a68a7629);}
 .hct-journey-copy h3 {font-family:Georgia,serif;font-size:1.45rem!important;margin:0;padding:0 0 .35rem!important;}
 .hct-journey-copy p {font-size:.9rem;color:#6c5279;line-height:1.5;margin:0;}
-.hct-journey-art {position:absolute;inset:0 auto 0 -5px;width:75px;overflow:hidden;pointer-events:none;}
-.hct-journey-art img {position:absolute;width:490px!important;max-width:none!important;height:auto;left:-35px;top:-195px;}
+.hct-journey-art {position:absolute;inset:0 auto 0 0;width:120px;overflow:hidden;pointer-events:none;}
+.hct-journey-art img {position:absolute;width:435px!important;max-width:none!important;height:auto;left:-12px;top:-175px;}
+.hct-journey-copy:has(.hct-journey-art) {padding-left:130px;min-height:100px;}
 .hct-journey-copy:has(.hct-journey-art):before {display:none;}
+.hct-journey-ribbon {position:absolute;left:0;right:0;bottom:0;aspect-ratio:9/1;overflow:hidden;opacity:.3;pointer-events:none;}
+.hct-journey-ribbon img {display:block;width:100%;max-width:none;transform:translateY(-38.5%);}
+.st-key-journey_1 .stButton,.st-key-journey_2 .stButton {position:relative;z-index:1;}
 .st-key-journey_1 button,.st-key-journey_2 button {width:100%;min-height:42px;border-radius:28px!important;}
 .stButton button,.stDownloadButton button {border-radius:14px;border:1px solid #d5bbee;background:#fffaf8;color:#60328f;box-shadow:0 2px 8px #8252aa0b;}
 .stButton button:hover,.stDownloadButton button:hover {border-color:#b38bdb;background:#f1e3ff;}
