@@ -11,6 +11,7 @@ import numpy as np
 from datetime import datetime, timedelta
 from hct.timeutil import parse_ts
 from hct.data.events import read_event_times
+from hct.data.provenance import raw_source
 
 from hct.config import load_config
 from hct.finance.book import book_state
@@ -27,13 +28,15 @@ def read_inputs(db, raw):
         events = [dict(row) for row in conn.execute("SELECT * FROM book_events ORDER BY event_ts,raw_id")]
         history = [dict(row) for row in conn.execute("SELECT * FROM daily_volume ORDER BY trading_date,symbol")]
     if raw is not None:
+        provenance = raw_source(raw)
+        history = [{**row, "source": provenance} for row in history]
         with closing(sqlite3.connect(Path(raw).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
             conn.row_factory = sqlite3.Row
             if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='daily_ohlc'").fetchone():
                 # Derived history takes precedence; both files are supported.
                 combined = {(row["trading_date"].replace("/", "-"), row["symbol"]):
                             {"trading_date": row["trading_date"].replace("/", "-"), "symbol": row["symbol"],
-                             "volume": row["volume"], "close": row["close"], "source": "mock"}
+                             "volume": row["volume"], "close": row["close"], "source": provenance}
                             for row in conn.execute("SELECT * FROM daily_ohlc")}
                 combined.update({(row["trading_date"], row["symbol"]): row for row in history})
                 history = list(combined.values())
@@ -147,8 +150,8 @@ def make_observations(rows, events, sequences, slots, label=None, event_times=No
 
 def score_database(db, raw=None, config=None):
     cfg = deepcopy(load_config() if config is None else config)
-    cfg["source"] = "mock"
     raw = raw if raw is not None else cfg["paths"]["raw_db"]
+    cfg["source"] = raw_source(raw)
     grid, events, history = read_inputs(db, raw)
     rows, params, sequences, no_history = compute_scores(grid, history, cfg)
     event_times = read_event_times(raw)
@@ -156,9 +159,10 @@ def score_database(db, raw=None, config=None):
     training = [row for row in observations if row["trading_date"] in params["train_days"]]
     params["calibrators"] = {method: fit_calibrator(training, method) for method in METHODS}
     fingerprint = json.dumps({"config": cfg, "params": params}, sort_keys=True, ensure_ascii=False)
-    model_id = "mock-" + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:16]
+    model_id = cfg["source"] + "-" + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:16]
     columns = ("trading_date", "symbol", "slot", "side", "status", "q", "r", "t", "d", "f_r", "f_t", "f_d", "s", "band", "delta_s", "alert")
     with closing(sqlite3.connect(Path(db))) as conn, conn:
+        conn.execute("UPDATE daily_volume SET source=?", (cfg["source"],))
         for table in ("scores", "observations", "eval_results", "models"):
             conn.execute(f"DELETE FROM {table}")
         conn.executemany("INSERT INTO scores VALUES (" + ",".join(["?"] * 17) + ")",
@@ -176,7 +180,7 @@ def score_database(db, raw=None, config=None):
                 rest_state = "CEIL" if close == end["ceiling"] else "FLOOR" if close == end["floor"] else "NONE"
                 agreement[key[0]].append(event_state(end) == rest_state)
         for day in sorted({row["trading_date"] for row in grid}):
-            conn.executemany("INSERT INTO data_quality VALUES (?,?,?)", [(day, "symbols_no_history", len(no_history[day])), (day, "source_mock", 1),
+            conn.executemany("INSERT INTO data_quality VALUES (?,?,?)", [(day, "symbols_no_history", len(no_history[day])), (day, "source_mock", int(cfg["source"] == "mock")),
                              (day, "rest_close_agreement", sum(agreement[day])/len(agreement[day]) if agreement[day] else None)])
             if no_history[day]:
                 logging.getLogger(__name__).warning("%s: %d mã thiếu lịch sử khối lượng", day, len(no_history[day]))

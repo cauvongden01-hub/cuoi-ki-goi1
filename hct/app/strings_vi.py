@@ -5,7 +5,7 @@ TEXT = {
     "journey_body_2": "Đối chiếu kết quả ngoài mẫu, khoảng tin cậy và giới hạn của mô hình.",
     "metric_note": "Theo bộ lọc · tại mốc đang chọn",
     "title": "Sức mạnh hàng chờ trần/sàn", "subtitle": "HOSE · Quan sát hàng chờ theo phút",
-    "source": "DỮ LIỆU MÔ PHỎNG", "unknown_source": "Chưa xác định nguồn dữ liệu — chỉ hỗ trợ mô phỏng",
+    "source": "DỮ LIỆU MÔ PHỎNG", "unknown_source": "Chưa xác định nguồn dữ liệu",
     "disclaimer": "Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.",
     "missing": "Chưa có dữ liệu. Chạy `python -m hct demo` để tạo dữ liệu mô phỏng.",
     "empty": "Không có dữ liệu cho ngày này", "no_model": "Chưa có mô hình. Đang hiển thị Q và D; R/T/S để trống.",

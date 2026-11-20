@@ -189,5 +189,6 @@ def test_golden_mock_cleaning_counts(tmp_path):
     expected=json.loads((ROOT/"fixtures/golden_mock.json").read_text(encoding="utf-8"))["stats"]
     assert clean(raw,out)==expected
     with closing(sqlite3.connect(out)) as conn:
+        assert conn.execute("SELECT DISTINCT source FROM daily_volume").fetchall()==[("mock",)]
         assert conn.execute("SELECT COUNT(*) FROM book_events").fetchone()[0]==69932
         assert conn.execute("SELECT COUNT(*) FROM rejected_messages WHERE reason='not_in_scope'").fetchone()[0]==152

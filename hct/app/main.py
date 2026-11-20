@@ -80,7 +80,7 @@ def journey(next_chapter):
 
 def download(frame, name, key):
     labelled = frame.copy()
-    labelled.insert(0, "nguon", T["source"] if st.session_state.get("mock_source", True) else T["source_real"])
+    labelled.insert(0, "nguon", T["source"] if st.session_state.get("mock_source", False) else T["source_real"] if st.session_state.get("data_source") == "real" else T["unknown_source"])
     st.download_button(T["csv"].format(name=name), labelled.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f"{key}.csv", mime="text/csv", key=key)
 
@@ -369,10 +369,15 @@ def render(path,cfg):
         params=json.loads(models.iloc[0]["params_json"])
         model_cfg=json.loads(models.iloc[0]["config_json"])
     source=model_cfg.get("source")
+    if source in ("ssi", "ssi_v3"):
+        source="real"
     quality_all=table(path,"data_quality")
-    mock=source=="mock" or (source is None and not quality_all.empty and
-                           bool((quality_all.loc[quality_all["metric"]=="source_mock","value"]==1).any()))
+    if source is None and not quality_all.empty:
+        flags=set(quality_all.loc[quality_all["metric"]=="source_mock","value"].dropna())
+        source="mock" if flags=={1} else "real" if flags=={0} else None
+    mock=source=="mock"
     st.session_state["mock_source"]=mock
+    st.session_state["data_source"]=source
     dates=session_dates(path)
     day=hero(dates,mock,source)
     if not dates:

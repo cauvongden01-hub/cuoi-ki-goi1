@@ -12,6 +12,7 @@ from hct.sources.base import BookEvent, Context, RawMessage, Reject, Skip, Sourc
 from hct.timeutil import format_ts, parse_ts
 from .quality import CleaningQuality
 from .events import event_timestamp
+from .provenance import raw_source
 
 LOGGER = logging.getLogger(__name__)
 
@@ -126,6 +127,7 @@ def clean(raw, out, config=None, *, source: Source | None = None):
     if raw == out or (raw.exists() and out.exists() and raw.samefile(out)):
         raise ValueError("Tệp dữ liệu thô và dẫn xuất phải khác nhau")
     cfg = load_config() if config is None else config
+    provenance = raw_source(raw)
     with closing(sqlite3.connect(raw.as_uri() + "?mode=ro", uri=True)) as reader:
         reader.row_factory = sqlite3.Row
         reader.execute("PRAGMA query_only=ON")
@@ -143,7 +145,7 @@ def clean(raw, out, config=None, *, source: Source | None = None):
             daily = {}
             for item in reader.execute("SELECT * FROM daily_ohlc ORDER BY trading_date,symbol"):
                 day = normalize_day(item["trading_date"])
-                daily[(day, item["symbol"].upper())] = (day, item["symbol"].upper(), item["volume"], item["close"], cfg.get("source", "mock"))
+                daily[(day, item["symbol"].upper())] = (day, item["symbol"].upper(), item["volume"], item["close"], provenance)
             writer.executemany("INSERT INTO daily_volume VALUES (?,?,?,?,?)", daily.values())
             adapter = source if source is not None else MessageCleaner(
                 reject_out_of_order=cfg.get("cleaning", {}).get("reject_out_of_order", True))
@@ -167,6 +169,9 @@ def clean(raw, out, config=None, *, source: Source | None = None):
                     quality.record(day, "rejected:" + result.reason)
                     writer.execute("INSERT INTO rejected_messages VALUES (?,?,?)", (message.id, result.reason, result.detail))
             quality.write(writer)
+            writer.execute("DELETE FROM data_quality WHERE metric='source_mock'")
+            writer.executemany("INSERT INTO data_quality VALUES (?, 'source_mock', ?)",
+                               [(day, int(provenance == "mock")) for day in quality.days])
         for day, counts in quality.days.items():
             for metric in ("clock_skew", "band_unexpected"):
                 if counts[metric]:

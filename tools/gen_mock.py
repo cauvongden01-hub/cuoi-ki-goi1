@@ -51,6 +51,7 @@ def run(db, days, seed, faults=True):
     if os.path.exists(db):
         os.remove(db)
     con = sqlite3.connect(db)
+    con.execute("PRAGMA application_id=1212372045")  # Mock provenance; no generated rows change.
     con.execute("CREATE TABLE raw_messages(id INTEGER PRIMARY KEY AUTOINCREMENT, recv_ts TEXT NOT NULL, trading_day TEXT NOT NULL, channel TEXT, payload TEXT NOT NULL)")
     con.execute("CREATE TABLE collector_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, level TEXT, event TEXT, detail TEXT)")
     con.execute("CREATE TABLE master_snapshot(id INTEGER PRIMARY KEY AUTOINCREMENT, recv_ts TEXT NOT NULL, trading_day TEXT NOT NULL, symbol TEXT, payload TEXT NOT NULL)")

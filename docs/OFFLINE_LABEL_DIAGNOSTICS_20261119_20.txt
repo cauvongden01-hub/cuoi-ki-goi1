@@ -1,0 +1,147 @@
+CHẨN ĐOÁN NHÃN 19–20/11 VÀ AMY/BMJ 20/11/2026
+
+SỬA VÀ KIỂM CHỨNG METADATA NGUỒN
+Nguồn lấy từ PRAGMA application_id của đầu vào, không đoán từ tên tệp hay mã chứng khoán: 1212372045=mock (marker đã có trong MockSource), 0=DB collector v3 thực; ID khác bị từ chối. tools/gen_mock.py nay cũng ghi cùng marker, không đổi tin sinh ra.
+Mock cũ sinh bởi tools trước khi có marker cần sinh lại để có metadata nguồn; không suy đoán nguồn từ nội dung giả lập.
+clean/score truyền nguồn xuống daily_volume.source, models.config_json.source, tiền tố model_id và data_quality.source_mock. UI ưu tiên nguồn trong model, chỉ dùng cờ quality nhất quán khi thiếu nguồn model.
+Không sửa schema, tham số, công thức, mốc 14:45:30, ngưỡng hay golden. Không làm Giai đoạn 6.
+
+Kiểm chứng score-only trên bản sao mới data/audit_real_20261120_01/hct_source_fixed.db: 190,928 giây.
+- source=real, model_id=real-2aca729bf72e6ec8, daily_volume.source=real, source_mock=0 cả bốn ngày.
+- 4.605 dòng scores giống hệt audit trước đó, trừ model_id; toàn bộ params_json giống hệt, gồm ngưỡng/ECDF/calibrators đã tính.
+- Hash raw copy khớp audit ban đầu. Bản raw gốc và DB audit cũ giữ nguyên.
+- AppTest dữ liệu thật chạy không ngoại lệ, có DỮ LIỆU THẬT, không có DỮ LIỆU MÔ PHỎNG.
+- observations=0 và eval_results=0; không chạy evaluate/AUC.
+
+Pytest phạm vi không evaluate/AUC: 149 passed, 4 deselected. Gồm 7 test nguồn mới (4 trường hợp AppTest mock/thực, có/không có model), đối chiếu điểm/params mock và thực, raw không đổi.
+Kiểm tra lại test_golden_mock_cleaning_counts sau khi thêm marker cho tools/gen_mock.py: 1 passed, vẫn 69.932 tin chấp nhận; không tính AUC.
+Các nhóm demo/golden đánh giá, evaluate, reproducibility và test phụ thuộc demo_run không chạy trong lượt này vì tự gọi evaluate/AUC. Các test AUC thuần và clock_offset_does_not_change_scores_or_labels cũng bị loại khỏi phạm vi.
+Lệnh pytest: pytest -q tests/test_provenance.py tests/test_foundation.py tests/test_finance.py tests/test_timeutil.py tests/test_clean.py tests/test_grid.py tests/test_split.py tests/test_security.py tests/test_v3_migration.py tests/test_event_time.py tests/test_ui.py::test_missing_database tests/test_ui.py::test_empty_database tests/test_ui.py::test_query_failure_sanitized tests/test_ui.py::test_local_artwork_is_decorative_and_missing_images_leave_no_banner -k "not auc and not clock_offset_does_not_change_scores_or_labels" -p no:cacheprovider
+
+CHẨN ĐOÁN CHỈ ĐỌC
+Đầu vào: bản sao readonly và DB dẫn xuất của audit_real_20261120_01. Chỉ đọc; không chạy evaluate/AUC.
+Mốc giữ nguyên: 14:45:30; fallback_rest=false (DEC-1). Giá theo đồng, khối lượng theo cổ phiếu.
+REST close bằng giá biên chỉ dùng để đối chiếu; nhãn chính vẫn là trạng thái sổ lệnh stream.
+LOCF dùng BookEvent chấp nhận cuối cùng <= mốc nhãn; raw QuoteMessage cuối có thể muộn hơn do bị loại trùng.
+NULL trong sổ chuẩn là mức giá/khối lượng trống sau chuẩn hóa số 0. Không tự suy ra lý do huỷ/khớp lệnh.
+
+Số mã REST chạm biên: {'2026-11-19': 16, '2026-11-20': 16}
+Số bất đồng: {'2026-11-19': 10, '2026-11-20': 7}
+Chứng cứ stream còn sống trong 90 giây quanh mốc: {'2026-11-19': '2026-11-19 14:44:59', '2026-11-20': '2026-11-20 14:44:59'}
+
+2026-11-19 CCC | REST=CEIL close=5670 | trần=5670 sàn=4930 ref=5300 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:21:32 (raw_id=4199476)
+  Sổ chuẩn 3 mức: {'bid': [(4950, 1600), (4940, 800), (4930, 5800)], 'ask': [(5670, 300), (None, None), (None, None)]}
+  Quote thô cuối <= mốc: {'raw_id': 4297375, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(4950, 1600), (4940, 800), (4930, 5800)], 'ask': [(5670, 300), (0, 0), (0, 0)]}}
+  Vì sao: Giá bid1=4950 không bằng giá biên 5670; còn lệnh đối ứng ask1=(5670, 300). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 DXV | REST=FLOOR close=2620 | trần=3000 sàn=2620 ref=2810 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:10:05 (raw_id=4118050)
+  Sổ chuẩn 3 mức: {'bid': [(2620, 900), (None, None), (None, None)], 'ask': [(2810, 500), (None, None), (None, None)]}
+  Quote thô cuối <= mốc: {'raw_id': 4300549, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(2620, 900), (0, 0), (0, 0)], 'ask': [(2810, 500), (0, 0), (0, 0)]}}
+  Vì sao: Giá ask1=2810 không bằng giá biên 2620; còn lệnh đối ứng bid1=(2620, 900). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 HCD | REST=CEIL close=6040 | trần=6040 sàn=5260 ref=5650 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:08:33 (raw_id=4109625)
+  Sổ chuẩn 3 mức: {'bid': [(5770, 100), (5760, 2300), (5750, 1000)], 'ask': [(6040, 15400), (None, None), (None, None)]}
+  Quote thô cuối <= mốc: {'raw_id': 4301282, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(5770, 100), (5760, 2300), (5750, 1000)], 'ask': [(6040, 15400), (0, 0), (0, 0)]}}
+  Vì sao: Giá bid1=5770 không bằng giá biên 6040; còn lệnh đối ứng ask1=(6040, 15400). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 NVT | REST=FLOOR close=7160 | trần=8220 sàn=7160 ref=7690 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:29:01 (raw_id=4269690)
+  Sổ chuẩn 3 mức: {'bid': [(7160, 9500), (None, None), (None, None)], 'ask': [(7650, 100), (7660, 100), (7670, 900)]}
+  Quote thô cuối <= mốc: {'raw_id': 4303514, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(7160, 9500), (0, 0), (0, 0)], 'ask': [(7650, 100), (7660, 100), (7670, 900)]}}
+  Vì sao: Giá ask1=7650 không bằng giá biên 7160; còn lệnh đối ứng bid1=(7160, 9500). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 PTC | REST=FLOOR close=4790 | trần=5510 sàn=4790 ref=5150 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:27:26 (raw_id=4253239)
+  Sổ chuẩn 3 mức: {'bid': [(4800, 1800), (4790, 2100), (None, None)], 'ask': [(5150, 100), (5160, 4000), (5180, 5000)]}
+  Quote thô cuối <= mốc: {'raw_id': 4304764, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(4800, 1800), (4790, 2100), (0, 0)], 'ask': [(5150, 100), (5160, 4000), (5180, 5000)]}}
+  Vì sao: Giá ask1=5150 không bằng giá biên 4790; còn lệnh đối ứng bid1=(4800, 1800). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 SPM | REST=FLOOR close=7670 | trần=8810 sàn=7670 ref=8240 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:29:37 (raw_id=4275778)
+  Sổ chuẩn 3 mức: {'bid': [(7680, 100), (7670, 400), (None, None)], 'ask': [(8780, 100), (8790, 100), (8800, 100)]}
+  Quote thô cuối <= mốc: {'raw_id': 4305288, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(7680, 100), (7670, 400), (0, 0)], 'ask': [(8780, 100), (8790, 100), (8800, 100)]}}
+  Vì sao: Giá ask1=8780 không bằng giá biên 7670; còn lệnh đối ứng bid1=(7680, 100). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 SVD | REST=FLOOR close=4240 | trần=4860 sàn=4240 ref=4550 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 13:49:21 (raw_id=4002590)
+  Sổ chuẩn 3 mức: {'bid': [(4240, 100), (None, None), (None, None)], 'ask': [(4300, 300), (4550, 800), (4700, 300)]}
+  Quote thô cuối <= mốc: {'raw_id': 4305835, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(4240, 100), (0, 0), (0, 0)], 'ask': [(4300, 300), (4550, 800), (4700, 300)]}}
+  Vì sao: Giá ask1=4300 không bằng giá biên 4240; còn lệnh đối ứng bid1=(4240, 100). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 TCR | REST=FLOOR close=1730 | trần=1970 sàn=1730 ref=1850 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:44:32 (raw_id=4295239)
+  Sổ chuẩn 3 mức: {'bid': [(1730, 100), (None, None), (None, None)], 'ask': [(1830, 200), (1840, 200), (1850, 400)]}
+  Quote thô cuối <= mốc: {'raw_id': 4306179, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(1730, 100), (0, 0), (0, 0)], 'ask': [(1830, 200), (1840, 200), (1850, 400)]}}
+  Vì sao: Giá ask1=1830 không bằng giá biên 1730; còn lệnh đối ứng bid1=(1730, 100). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 TTF | REST=FLOOR close=1170 | trần=1330 sàn=1170 ref=1250 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:44:17 (raw_id=4294615)
+  Sổ chuẩn 3 mức: {'bid': [(1170, 52500), (None, None), (None, None)], 'ask': [(1180, 81800), (1190, 56400), (1200, 29500)]}
+  Quote thô cuối <= mốc: {'raw_id': 4306635, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(1170, 52500), (0, 0), (0, 0)], 'ask': [(1180, 81800), (1190, 56400), (1200, 29500)]}}
+  Vì sao: Giá ask1=1180 không bằng giá biên 1170; còn lệnh đối ứng bid1=(1170, 52500). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-19 VPG | REST=FLOOR close=940 | trần=1080 sàn=940 ref=1010 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-19 14:44:57 (raw_id=4296387)
+  Sổ chuẩn 3 mức: {'bid': [(940, 29700), (None, None), (None, None)], 'ask': [(950, 10000), (960, 4000), (970, 100)]}
+  Quote thô cuối <= mốc: {'raw_id': 4309009, 'event_ts': '2026-11-19 14:45:00', 'book': {'bid': [(940, 29700), (0, 0), (0, 0)], 'ask': [(950, 10000), (960, 4000), (970, 100)]}}
+  Vì sao: Giá ask1=950 không bằng giá biên 940; còn lệnh đối ứng bid1=(940, 29700). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 COM | REST=CEIL close=30000 | trần=30000 sàn=26100 ref=28050 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:38:25 (raw_id=5889616)
+  Sổ chuẩn 3 mức: {'bid': [(27250, 1000), (27200, 100), (27150, 200)], 'ask': [(30000, 200), (None, None), (None, None)]}
+  Quote thô cuối <= mốc: {'raw_id': 5902785, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(27250, 1000), (27200, 100), (27150, 200)], 'ask': [(30000, 200), (0, 0), (0, 0)]}}
+  Vì sao: Giá bid1=27250 không bằng giá biên 30000; còn lệnh đối ứng ask1=(30000, 200). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 HIO | REST=FLOOR close=8370 | trần=9630 sàn=8370 ref=9000 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:44:46 (raw_id=5898779)
+  Sổ chuẩn 3 mức: {'bid': [(None, None), (None, None), (None, None)], 'ask': [(8400, 3800), (8410, 100), (8490, 300)]}
+  Quote thô cuối <= mốc: {'raw_id': 5906166, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(0, 0), (0, 0), (0, 0)], 'ask': [(8400, 3800), (8410, 100), (8490, 300)]}}
+  Vì sao: Giá ask1=8400 không bằng giá biên 8370. Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 HPX | REST=FLOOR close=3040 | trần=3480 sàn=3040 ref=3260 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:44:56 (raw_id=5899582)
+  Sổ chuẩn 3 mức: {'bid': [(3040, 185100), (None, None), (None, None)], 'ask': [(3190, 8200), (3200, 5700), (3240, 46200)]}
+  Quote thô cuối <= mốc: {'raw_id': 5905413, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(3040, 185100), (0, 0), (0, 0)], 'ask': [(3190, 8200), (3200, 5700), (3240, 46200)]}}
+  Vì sao: Giá ask1=3190 không bằng giá biên 3040; còn lệnh đối ứng bid1=(3040, 185100). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 NVT | REST=CEIL close=7660 | trần=7660 sàn=6660 ref=7160 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:21:55 (raw_id=5769673)
+  Sổ chuẩn 3 mức: {'bid': [(6660, 100), (None, None), (None, None)], 'ask': [(7570, 100), (7580, 100), (7600, 400)]}
+  Quote thô cuối <= mốc: {'raw_id': 5907992, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(6660, 100), (0, 0), (0, 0)], 'ask': [(7570, 100), (7580, 100), (7600, 400)]}}
+  Vì sao: Giá bid1=6660 không bằng giá biên 7660; còn lệnh đối ứng ask1=(7570, 100). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 SPM | REST=CEIL close=8200 | trần=8200 sàn=7140 ref=7670 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:44:47 (raw_id=5898901)
+  Sổ chuẩn 3 mức: {'bid': [(7690, 200), (7680, 100), (7670, 200)], 'ask': [(8200, 900), (None, None), (None, None)]}
+  Quote thô cuối <= mốc: {'raw_id': 5910014, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(7690, 200), (7680, 100), (7670, 200)], 'ask': [(8200, 900), (0, 0), (0, 0)]}}
+  Vì sao: Giá bid1=7690 không bằng giá biên 8200; còn lệnh đối ứng ask1=(8200, 900). Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 TMS | REST=FLOOR close=31000 | trần=35600 sàn=31000 ref=33300 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:44:57 (raw_id=5899686)
+  Sổ chuẩn 3 mức: {'bid': [(None, None), (None, None), (None, None)], 'ask': [(32950, 100), (33000, 2000), (33250, 400)]}
+  Quote thô cuối <= mốc: {'raw_id': 5912639, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(0, 0), (0, 0), (0, 0)], 'ask': [(32950, 100), (33000, 2000), (33250, 400)]}}
+  Vì sao: Giá ask1=32950 không bằng giá biên 31000. Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+2026-11-20 YBM | REST=FLOOR close=8780 | trần=10100 sàn=8780 ref=9440 | stream=NONE
+  Tin chấp nhận cuối: 2026-11-20 14:37:25 (raw_id=5888759)
+  Sổ chuẩn 3 mức: {'bid': [(None, None), (None, None), (None, None)], 'ask': [(9840, 1600), (9850, 100), (9890, 3700)]}
+  Quote thô cuối <= mốc: {'raw_id': 5916345, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(0, 0), (0, 0), (0, 0)], 'ask': [(9840, 1600), (9850, 100), (9890, 3700)]}}
+  Vì sao: Giá ask1=9840 không bằng giá biên 8780. Vì vậy book_state=NONE. Giá đóng cửa REST bằng biên không chứng minh còn lệnh chờ.
+
+AMY/BMJ: MASTER VÀ SỔ ĐẦU/CUỐI NGÀY
+
+2026-11-20 AMY | master_id=8440 | trần=58600 sàn=39150 ref=48900 | chấp nhận=299
+  Quote đầu ngày: {'raw_id': 4315105, 'event_ts': '2026-11-20 09:00:01', 'book': {'bid': [(48000, 300), (0, 0), (0, 0)], 'ask': [(0, 0), (0, 0), (0, 0)]}}
+  Quote cuối ngày: {'raw_id': 5900118, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(49100, 1700), (48900, 600), (48600, 2000)], 'ask': [(49600, 5000), (50100, 100), (50500, 400)]}}
+  ceiling/ref=1.198364008 (trần +19.836401%; sàn -19.938650%).
+  Cảnh báo vì ceiling/ref nằm ngoài [1.05;1.09]. Đây là WARN, không loại tin. Chưa xác minh nguyên nhân biên đặc biệt; không đổi ngưỡng hay loại mã.
+
+2026-11-20 BMJ | master_id=6714 | trần=14250 sàn=9520 ref=11900 | chấp nhận=151
+  Quote đầu ngày: {'raw_id': 4321775, 'event_ts': '2026-11-20 09:00:01', 'book': {'bid': [(0, 0), (0, 0), (0, 0)], 'ask': [(12000, 5200), (0, 0), (0, 0)]}}
+  Quote cuối ngày: {'raw_id': 5900352, 'event_ts': '2026-11-20 14:45:00', 'book': {'bid': [(12100, 500), (12050, 200), (12000, 100)], 'ask': [(13850, 5000), (13900, 6400), (14250, 4500)]}}
+  ceiling/ref=1.197478992 (trần +19.747899%; sàn -20.000000%).
+  Cảnh báo vì ceiling/ref nằm ngoài [1.05;1.09]. Đây là WARN, không loại tin. Chưa xác minh nguyên nhân biên đặc biệt; không đổi ngưỡng hay loại mã.
+
