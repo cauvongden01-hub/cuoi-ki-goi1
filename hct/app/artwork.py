@@ -6,7 +6,7 @@ import streamlit as st
 
 
 ASSET_DIR = Path(__file__).resolve().parent / "assets"
-ARTWORK = {"background": "market-background", "chapter_1": "bull-bear-header"}
+ARTWORK = {"background": "market-background", "chapter_1": "bull-bear-header", "illustrations": "illustration-sheet"}
 MIME_TYPES = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 

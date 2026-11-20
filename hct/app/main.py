@@ -16,7 +16,7 @@ import streamlit as st
 from hct.app.queries import table, session_dates, latest_event
 from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, ALERT_COLUMNS, HELP
 from hct.app.theme import apply_theme
-from hct.app.artwork import artwork_path
+from hct.app.artwork import artwork_path, artwork_uri
 from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
                                  playback_start, playback_stop, playback_step)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
@@ -67,10 +67,13 @@ def hero(dates=None, mock=False, source=None):
 
 def journey(next_chapter):
     with st.container(key=f"journey_{next_chapter}"):
-        copy, action = st.columns([2, 1], vertical_alignment="center")
-        copy.markdown(f'**{T["journey"]}**  \n{TABS[next_chapter]}')
-        action.button(T["journey"] + " →", key=f"continue_{next_chapter}",
-                      on_click=jump, args=(TABS[next_chapter],), width="stretch", type="primary")
+        illustration = artwork_uri("illustrations")
+        decoration = (f'<div class="hct-journey-art" aria-hidden="true"><img src="{illustration}" alt=""></div>'
+                      if illustration else "")
+        st.markdown('<div class="hct-journey-copy">' + decoration +
+                    f'<h3>{html.escape(T["journey"])}</h3><p>{html.escape(T[f"journey_body_{next_chapter}"])}</p></div>', unsafe_allow_html=True)
+        st.button(TABS[next_chapter] + " →", key=f"continue_{next_chapter}",
+                  on_click=jump, args=(TABS[next_chapter],), width="stretch", type="primary")
 
 
 def download(frame, name, key):
@@ -101,12 +104,12 @@ def render_quality(path, day, quality, cfg):
     rows = [(T["raw_received"], values.get("raw_total")), (T["raw_accepted"], values.get("accepted")),
             (T["raw_rejected"], rejected.sum() if not rejected.empty else None),
             (T["raw_skipped"], values.get("skipped:other_channel"))]
+    rendered_rows = []
     for label, value in rows:
         shown = f"{int(value):,}" if value is not None and pd.notna(value) else "—"
-        left, right = st.columns([3, 1])
         tone = "rejected" if label == T["raw_rejected"] else "neutral" if label == T["raw_skipped"] or value is None else "accepted"
-        left.markdown(f'<span class="hct-quality-row"><span class="hct-dot {tone}"></span>{html.escape(label)}</span>', unsafe_allow_html=True)
-        right.markdown(f"**{shown}**")
+        rendered_rows.append(f'<div class="hct-quality-row"><span class="hct-quality-label"><span class="hct-dot {tone}"></span>{html.escape(label)}</span><strong>{shown}</strong></div>')
+    st.markdown('<div class="hct-quality-rows">' + ''.join(rendered_rows) + '</div>', unsafe_allow_html=True)
     with st.expander(T["not_scored"] + " · " + T["quality"]):
         st.dataframe(quality_frame(quality), hide_index=True, width="stretch")
     stamp = latest_event(path, day)

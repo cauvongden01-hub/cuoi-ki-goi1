@@ -1,6 +1,8 @@
 """Vietnamese dashboard copy, labels and formatting templates."""
 TEXT = {
     "journey": "Tiếp tục hành trình",
+    "journey_body_1": "Đi sâu vào một mã để theo dõi hàng chờ và các mốc cảnh báo.",
+    "journey_body_2": "Đối chiếu kết quả ngoài mẫu, khoảng tin cậy và giới hạn của mô hình.",
     "metric_note": "Theo bộ lọc · tại mốc đang chọn",
     "title": "Sức mạnh hàng chờ trần/sàn", "subtitle": "HOSE · Quan sát hàng chờ theo phút",
     "source": "DỮ LIỆU MÔ PHỎNG", "unknown_source": "Chưa xác định nguồn dữ liệu — chỉ hỗ trợ mô phỏng",
