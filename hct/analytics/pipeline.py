@@ -43,7 +43,7 @@ def read_inputs(db, raw):
     return grid, events, history
 
 
-def compute_scores(grid, history, cfg):
+def compute_scores(grid, history, cfg, *, frozen=None):
     sequences, by_symbol = defaultdict(list), defaultdict(list)
     for row in grid:
         sequences[(row["trading_date"], row["symbol"])].append(row)
@@ -51,7 +51,8 @@ def compute_scores(grid, history, cfg):
         by_symbol[row["symbol"]].append(row)
     days = sorted({day for day, _ in sequences})
     validation = cfg["validation"]
-    train, test = split_days(days, validation["n_train_days"], validation["n_test_days"])
+    train, test = (split_days(days, validation["n_train_days"], validation["n_test_days"])
+                   if frozen is None else (frozen["train_days"], frozen["test_days"]))
     options = cfg["features"]
     window = options["w_minutes"]
     rows, no_history = [], defaultdict(set)
@@ -70,7 +71,7 @@ def compute_scores(grid, history, cfg):
             if row["status"] == "NOT_SCORED_NO_HISTORY":
                 no_history[day].add(symbol)
             rows.append(row)
-    ecdfs = fit_ecdfs(rows, train)
+    ecdfs = fit_ecdfs(rows, train) if frozen is None else frozen["ecdfs"]
     for row in rows:
         if row["status"] == "OK":
             if row["side"] not in ecdfs:
@@ -87,8 +88,11 @@ def compute_scores(grid, history, cfg):
             row["delta_s"] = row["s"] - previous["s"]
     train_scores = [r["s"] for r in rows if r["trading_date"] in train and r["s"] is not None]
     deltas = [r["delta_s"] for r in rows if r["trading_date"] in train and r["delta_s"] is not None]
-    low, high = (map(float, np.percentile(train_scores, cfg["model"]["band_percentiles"])) if train_scores else (None, None))
-    threshold = float(np.percentile(deltas, cfg["model"]["alert_percentile"])) if deltas else None
+    if frozen is None:
+        low, high = (map(float, np.percentile(train_scores, cfg["model"]["band_percentiles"])) if train_scores else (None, None))
+        threshold = float(np.percentile(deltas, cfg["model"]["alert_percentile"])) if deltas else None
+    else:
+        low, high, threshold = frozen["q33"], frozen["q67"], frozen["dS_p10"]
     for row in rows:
         if row["s"] is not None:
             row["band"] = band_of(row["s"], low, high)

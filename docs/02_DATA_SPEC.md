@@ -120,6 +120,12 @@ CREATE TABLE data_quality(trading_date TEXT, metric TEXT, value REAL, PRIMARY KE
 ```
 `data_quality.metric` tối thiểu: `raw_total, accepted, rejected:<lý do>, skipped:other_channel, clock_skew, gap_slots, symbols_seen, symbols_no_history, rest_close_agreement` (tỷ lệ mã có nhãn streaming = `close` REST), `clock_offset_median`.
 
+### Bảng điều khiển live trong DB dẫn xuất (FR-60)
+
+Chỉ `hct live` tạo thêm `live_checkpoint` và `live_event_times`; không đổi raw schema hoặc các bảng tài chính hiện có. `live_checkpoint` lưu một watermark raw ID, đường dẫn/định danh raw, ngày đang xử lý, snapshot model đã chốt, hash ngữ cảnh và giờ cập nhật/tin sàn mới nhất. `live_event_times` lưu `(raw_id, trading_date, event_ts, offset_seconds)` cho mọi raw có thời gian hợp lệ đã tiêu thụ; `trading_date` là ngày của dòng raw, dùng tính trung vị clock offset. Khi tính gap của ngày, chỉ lấy event_ts thuộc đúng ngày đó. Tin trùng/bị loại/kênh khác vẫn là chứng cứ luồng sống như batch.
+
+Hai bảng này và cập nhật book/lưới/điểm/chất lượng nằm trong cùng transaction; rollback không tiến watermark. Model trong `models` và dữ liệu các phiên trước không bị live sửa. Khi đọc raw, chỉ truy vấn payload có `id > last_id`, còn `MAX(id)` và metadata dùng để chốt snapshot. Raw không bị ghi, không được checkpoint WAL hoặc thay journal mode bởi live.
+
 ## 5. Trục thời gian, lưới và mất dữ liệu
 
 - **Trục thời gian = `event_ts` (= `trading_time` của tin, giờ sàn)**, không phải `recv_ts` (đồng hồ máy thu đã lệch ~571 s). Múi giờ `Asia/Ho_Chi_Minh`; thiếu tzdata thì dùng UTC+7 cố định; không để `ZoneInfoNotFoundError` làm dừng chương trình.

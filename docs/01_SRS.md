@@ -40,6 +40,18 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | FR-40 | Giao diện 3 tab theo `04_UI_SPEC.md`, hiển thị đủ trạng thái lỗi/trống | `app` | T-UI |
 | FR-50 | CLI `python -m hct <lệnh>` (xem `AGENTS.md` mục 4) chạy được hoàn toàn bằng mock | `cli` | T-E2E |
 | FR-51 | Xuất bảng/hình cho báo cáo ra `out/` (CSV + PNG) | `analytics` | T-E2E |
+| FR-60 | Thời gian thực: đuôi SQLite chỉ đọc, checkpoint tăng dần, mô hình từ ngày trước cố định, UI Trực tiếp/Phát lại | `live`, `cli`, `app` | T-LIVE, T-UI |
+
+### FR-60 — Thời gian thực (bổ sung 23/11/2026)
+
+- Lệnh: `python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30`. Đây là bộ xử lý dữ liệu đã được bộ thu ghi vào SQLite; không gọi API, không đọc khóa, không sửa `collect_v3.py`, chưa làm Giai đoạn 6.
+- Raw mở `mode=ro`, `query_only=ON`; mỗi snapshot chỉ đọc payload có `id` lớn hơn watermark đã commit, theo thứ tự nhận, của ngày hôm nay theo UTC+7. Master/universe/lịch sử được đọc làm ngữ cảnh; không dùng `recv_ts` làm trục tính toán. SQLite locked/busy được thử lại có chờ; lỗi khác không bị nuốt.
+- DB dẫn xuất lưu checkpoint, các thời điểm raw hợp lệ (kể cả tin trùng/kênh khác) và trạng thái cần để khôi phục bộ làm sạch. BookEvent, lý do loại, chỉ số chất lượng, lưới, điểm và checkpoint được commit nguyên tử. Khởi động lại không đếm hoặc chèn trùng. Một bộ live phục vụ một raw/DB; raw bị cắt ngắn/thay thế hoặc master/universe/lịch sử trước phiên đổi sẽ báo lỗi, không âm thầm bỏ tin.
+- Cần sẵn model cùng nguồn với mọi ngày train **trước hôm nay**. Chốt snapshot model cho cả phiên: ECDF, trọng số, q33/q67, p10 và cấu hình đặc trưng giữ nguyên; không fit ECDF/phân vị/calibrator trong ngày. Không có model hợp lệ thì báo lỗi, không tự huấn luyện. Không chạy evaluate/AUC và không tạo nhãn cuối phiên trong live.
+- Điểm và lưới hôm nay được cập nhật lại từ các sự kiện đã chấp nhận khi có dữ liệu đến muộn hoặc khi đồng hồ tiến; không tạo mốc tương lai. Các ngày trước và model đã lưu giữ nguyên. Dừng từ 15:00 Việt Nam, kể cả khi không có tin mới. Metadata giá/universe cần có trước khi tiêu thụ tin; DB bắt đầu từ các phiên trước, không trộn sẵn dữ liệu hôm nay chưa có checkpoint.
+- UI có chế độ **Trực tiếp** tự đọc lại DB mỗi 30 giây, chỉ xem hôm nay và phút lưới gần nhất; dòng `● Trực tiếp, cập nhật lúc HH:MM:SS`. Không có dữ liệu thì báo trống; `event_ts` mới nhất cũ hơn 180 giây thì cảnh báo. Trạng thái cập nhật lấy từ checkpoint và cả raw trùng, không coi một sổ lệnh không đổi là mất kết nối.
+- **Phát lại** chọn phiên đã lưu và tốc độ `1x`, `10x`, `60x`. Tốc độ tính theo phút giao dịch: giữa hai mốc quan sát cách 15 phút là 900/90/15 giây thực, bỏ thời gian nghỉ trưa; có Phát/Dừng. 12 mốc quan sát khoa học vẫn nguyên; hiển thị phút gần nhất trong live không thêm mốc kiểm chứng. Cả hai chế độ giữ nhãn nguồn và câu miễn trừ, chỉ đọc DB trên UI.
+- T-LIVE đưa mock vào từng lát, có duplicate/out-of-order/kênh khác/gap, khởi động lại và khóa DB. Cuối phiên đối chiếu các trường tài chính của `book_events`, `grid_states`, `scores` và chất lượng với xử lý batch, bằng so sánh chính xác không dung sai. Batch và live dùng cùng ECDF/ngưỡng huấn luyện quá khứ; `model_id` live phải giữ nguyên ID model đã chốt (không thay bằng ID lần fit batch mới). Không thay công thức, lịch, ngưỡng hoặc golden để làm khớp.
 
 ## 4. Yêu cầu phi chức năng
 - **NFR-SEC:** không có khóa trong mã/log/tệp được commit; không có lời gọi tới bất kỳ endpoint đặt lệnh nào (`ssi_sdk.Trading`, `trading_ws`, `place_*`, `subscribe_orders`, `subscribe_positions`, `private_key`, `newOrder`, `cancelOrder`); `.env`, `data/`, `*.db` bị `.gitignore`. Kiểm tự động T-SEC.
@@ -60,5 +72,6 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | AC-7 | Chạy lại `demo` hai lần cho `hct.db` có cùng nội dung bảng `scores`, `observations`, `eval_results` | `pytest tests/test_repro.py` |
 | AC-8 | Quét bảo mật qua | `pytest tests/test_security.py` |
 | AC-9 | Chạy được trên Windows không có tzdata (mô phỏng bằng cách vô hiệu `zoneinfo`) | `pytest tests/test_timeutil.py` |
+| AC-10 | FR-60: incremental/restart/locked, không fit trong ngày, live–batch khớp từng chữ số; AppTest trực tiếp trống/cũ/bình thường, tốc độ phát lại | `pytest tests/test_live.py tests/test_ui_live.py` |
 
-Điều kiện "xong" cả dự án (phần mock): AC-1…AC-9 xanh; `README` của Codex ghi lệnh chạy; danh sách [U] còn mở ghi trong `docs/VERIFICATION_LOG.md`. Điều kiện "xong" phần thật (cần khóa): thu ≥ 5 phiên thật, `VERIFICATION_LOG.md` điền xong, chạy `evaluate` trên dữ liệu thật, giao diện đọc `hct.db` thật.
+Điều kiện "xong" cả dự án (phần mock): AC-1…AC-10 xanh; `README` của Codex ghi lệnh chạy; danh sách [U] còn mở ghi trong `docs/VERIFICATION_LOG.md`. Điều kiện "xong" phần thật (cần khóa): thu ≥ 5 phiên thật, `VERIFICATION_LOG.md` điền xong, chạy `evaluate` trên dữ liệu thật, giao diện đọc `hct.db` thật.

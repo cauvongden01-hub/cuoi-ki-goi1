@@ -1,0 +1,62 @@
+"""Read-only live health and refresh scheduling."""
+from pathlib import Path
+import time
+import streamlit as st
+from hct.timeutil import now_vietnam, parse_ts
+from .queries import read, version
+from .strings_vi import TEXT as T
+
+
+def live_state(path):
+    if not Path(path).exists():
+        return None
+    stamp=version(path)
+    exists=read(str(path),"SELECT name FROM sqlite_master WHERE type='table' AND name='live_checkpoint'",stamp=stamp)
+    if exists.empty:
+        return None
+    frame=read(str(path),'SELECT * FROM live_checkpoint WHERE id=1',stamp=stamp)
+    return frame.iloc[0].to_dict() if not frame.empty else None
+
+
+def health(path, now=None):
+    now=now or now_vietnam()
+    day=now.date().isoformat()
+    state=live_state(path)
+    stamp=state['latest_event_ts'] if state and state['trading_date']==day else None
+    updated=state['updated_at'] if state and state['trading_date']==day else None
+    if stamp and parse_ts(stamp)>now:
+        stamp=None
+    if updated and parse_ts(updated)>now:
+        updated=None
+    if stamp is None and Path(path).exists():
+        names=read(str(path),"SELECT name FROM sqlite_master WHERE type='table' AND name='book_events'",stamp=version(path))
+        if not names.empty:
+            frame=read(str(path),'SELECT MAX(event_ts) AS event_ts FROM book_events WHERE trading_date=? AND event_ts<=?',
+                       (day,now.strftime('%Y-%m-%d %H:%M:%S')),version(path))
+            stamp=frame.iloc[0]['event_ts'] if not frame.empty else None
+        updated=updated or stamp
+    return {'stamp':stamp, 'updated':parse_ts(updated).strftime('%H:%M:%S') if updated else '—',
+            'stale':stamp is not None and (now-parse_ts(stamp)).total_seconds()>180}
+
+
+def mode_controls(path):
+    mode=st.radio(T['view_mode'],[T['replay_mode'],T['live_mode']],horizontal=True,key='view_mode')
+    active=mode==T['live_mode']
+    @st.fragment(run_every=30 if active else None,key='live_health')
+    def heartbeat():
+        if not active:
+            st.session_state.pop('live_refresh_at',None)
+            return
+        state=health(path)
+        st.caption(T['live_status'].format(stamp=state['updated']))
+        if state['stamp'] is None:
+            st.info(T['live_empty'])
+        elif state['stale']:
+            st.warning(T['live_stale'])
+        now=time.monotonic()
+        previous=st.session_state.setdefault('live_refresh_at',now)
+        if now-previous>=30:
+            st.session_state['live_refresh_at']=now
+            st.rerun()
+    heartbeat()
+    return active

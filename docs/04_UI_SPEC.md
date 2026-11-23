@@ -2,6 +2,14 @@
 
 Một ứng dụng, điểm vào `hct/app/main.py`, 3 tab. Giao diện **chỉ đọc** `data/hct.db` (mở `mode=ro`) và `config.yaml`; không gọi API, không ghi gì. Mọi chuỗi chữ nằm trong `hct/app/strings_vi.py` (khóa → câu tiếng Việt) để dễ sửa. Dùng `st.cache_data(ttl=10)` cho truy vấn; nút "Làm mới" xóa cache.
 
+## Chế độ Trực tiếp / Phát lại (FR-60)
+
+- Chọn **Trực tiếp**: fragment kiểm tra trạng thái và yêu cầu đọc lại toàn trang mỗi 30 giây. Chọn ngày khóa vào hôm nay (UTC+7); bảng dùng phút gần nhất đã được live ghi, không lấy mốc tương lai. Hiển thị `● Trực tiếp, cập nhật lúc HH:MM:SS`; trống thì dùng dấu `—` và thông báo chưa có dữ liệu.
+- Cảnh báo khi giờ sàn mới nhất cũ hơn 3 phút, kể cả ngoài khoảng giao dịch. Nếu có checkpoint live, giờ sàn lấy từ mọi raw có `trading_time` hợp lệ, gồm tin trùng/kênh khác; không dựa vào giờ của BookEvent cuối để suy ra mất kết nối. Không có checkpoint thì dùng BookEvent của hôm nay làm phương án hiển thị trạng thái.
+- Chọn **Phát lại**: chọn các phiên đã lưu và tốc độ trong sidebar `1x`, `10x`, `60x`; nút Phát/Dừng giữ nguyên. Một bước 15 phút giao dịch chạy trong 900/90/15 giây thực; bỏ nghỉ trưa. Chế độ này vẫn dùng đúng 12 mốc quan sát, không thay dữ liệu hoặc kết quả kiểm chứng.
+- Backend chạy riêng: `python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30`. Cần có model cùng nguồn được huấn luyện trước hôm nay, và master/universe/lịch sử của đầu vào. Không dùng DB đã có dữ liệu hôm nay nhưng chưa có checkpoint; không chạy clean/batch cùng lúc vào DB đang được live quản lý. UI không khởi chạy bộ thu hay tiến trình này.
+- Nhãn mô phỏng/thật lấy từ model/cờ nguồn đã lưu; cả hai chế độ giữ câu miễn trừ ở cả ba chương. Không có model thì backend không tự fit trong phiên. Giai đoạn 6 vẫn ngoài phạm vi.
+
 **Thanh đầu trang (mọi tab):** tên sản phẩm; chọn ngày (`SELECT DISTINCT trading_date FROM scores`, mặc định ngày mới nhất); nhãn nguồn: `DỮ LIỆU THẬT` hoặc `DỮ LIỆU MÔ PHỎNG` (đọc từ `models.config_json.source` hoặc `data_quality`; **bắt buộc** hiển thị nổi bật màu cảnh báo khi là mô phỏng); câu miễn trừ cố định (`03` mục 6.4).
 
 ## Tab 1 — "Đang kẹt trần/sàn"

@@ -36,11 +36,15 @@ def playback_start(slots):
     if st.session_state.get("moment") == slots[-1]:
         st.session_state["moment"] = slots[0]
     st.session_state["playing"] = True
-    st.session_state["next_tick"] = time.monotonic() + 1.8
+    st.session_state["next_tick"] = time.monotonic() + replay_interval()
 
 
 def playback_stop():
     st.session_state["playing"] = False
+
+
+def replay_interval():
+    return 15 * 60 / st.session_state.get('replay_speed',60)
 
 
 def playback_step(slots, now=None):
@@ -51,7 +55,7 @@ def playback_step(slots, now=None):
     current = st.session_state.get("moment", slots[0])
     index = slots.index(current) if current in slots else 0
     st.session_state["moment"] = slots[min(index + 1, len(slots) - 1)]
-    st.session_state["next_tick"] = now + 1.8
+    st.session_state["next_tick"] = now + replay_interval()
     if index + 1 >= len(slots) - 1:
         st.session_state["playing"] = False
         return True

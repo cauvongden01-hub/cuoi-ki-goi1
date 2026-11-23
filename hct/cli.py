@@ -1,4 +1,4 @@
-"""Offline mock-only command line. No API connection commands."""
+"""Offline and read-only SQLite tailing commands. No API connections."""
 import argparse
 from copy import deepcopy
 import json
@@ -29,16 +29,18 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Sức mạnh hàng chờ — chỉ dữ liệu mô phỏng")
+    parser = argparse.ArgumentParser(description="Sức mạnh hàng chờ — xử lý SQLite ngoại tuyến/trực tiếp")
     parser.add_argument("--config", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo"):
+    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo", "live"):
         sub = commands.add_parser(name)
         sub.add_argument("--db", type=Path)
         if name != "mock":
             sub.add_argument("--raw", type=Path)
         if name in ("clean", "export", "demo"):
             sub.add_argument("--out", type=Path)
+        if name == "live":
+            sub.add_argument("--every", type=float, default=30)
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     raw = getattr(args, "raw", None) or Path(cfg["paths"]["raw_db"])
@@ -57,6 +59,9 @@ def main(argv=None):
             from hct.analytics.pipeline import score_database
             cfg["paths"]["raw_db"] = str(raw.resolve())
             score_database(db, raw, cfg)
+        elif args.command == "live":
+            from hct.live import run_live
+            run_live(raw, db, args.every, cfg)
         elif args.command == "evaluate":
             from hct.analytics.evaluate import evaluate_database
             result = evaluate_database(db, raw)
@@ -68,6 +73,8 @@ def main(argv=None):
             result = demo(raw, db, args.out or Path("out"), cfg)
             print(result["source"])
             print(result["conclusion"])
+        return 0
+    except KeyboardInterrupt:
         return 0
     except (ValueError, OSError) as error:
         parser.exit(1, f"Không hoàn thành: {error}\n")

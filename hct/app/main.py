@@ -17,8 +17,9 @@ from hct.app.queries import table, session_dates, latest_event
 from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, ALERT_COLUMNS, HELP
 from hct.app.theme import apply_theme
 from hct.app.artwork import artwork_path, artwork_uri
+from hct.app.modes import mode_controls, live_state
 from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
-                                 playback_start, playback_stop, playback_step)
+                                 playback_start, playback_stop, playback_step, replay_interval)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
                            fallback_scores, distribution, comparison_chart, auc_chart)
 from hct.config import load_config
@@ -58,7 +59,7 @@ def hero(dates=None, mock=False, source=None):
                         st.info(T["source_real"])
                     else:
                         st.warning(T["unknown_source"])
-                day = date_column.selectbox(T["date"], dates, index=len(dates)-1, key="session_day") if dates else None
+                day = date_column.selectbox(T["date"], dates, index=len(dates)-1, key="session_day", disabled=st.session_state.get('view_mode')==T['live_mode']) if dates else None
                 if refresh_column.button(T["refresh"], key="refresh", width="stretch", icon="🔄"):
                     st.cache_data.clear()
                     st.rerun()
@@ -118,7 +119,7 @@ def render_quality(path, day, quality, cfg):
     if stamp:
         st.caption(T["latest"].format(stamp=stamp))
         now = now_vietnam()
-        if now.date().isoformat() == day and any(start <= now.strftime("%H:%M") <= end for start, end in cfg["grid"]["sessions"]) and (now - parse_ts(stamp)).total_seconds() > 300:
+        if st.session_state.get('view_mode')!=T['live_mode'] and now.date().isoformat() == day and any(start <= now.strftime("%H:%M") <= end for start, end in cfg["grid"]["sessions"]) and (now - parse_ts(stamp)).total_seconds() > 300:
             st.warning(T["stale"])
 
 
@@ -143,12 +144,16 @@ def render_experiment(frame):
                                     T["preview_s"]:st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f",color="#e4a361")})
 
 
-def market(path, day, daily, quality, models_empty, params, cfg, dates):
+def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slots=None):
     if st.session_state.get("pending_chapter"):
         st.rerun()
     if bool(st.session_state.get("playing")) != st.session_state.get("timer_active", False):
         st.rerun()
-    slots = list(cfg["model"]["observation_slots"])
+    direct=st.session_state.get('view_mode')==T['live_mode']
+    slots = live_slots if direct and live_slots else list(cfg["model"]["observation_slots"])
+    if direct:
+        st.session_state['playing']=False
+        st.session_state['moment']=slots[-1]
     if st.session_state.get("moment") not in slots:
         st.session_state["moment"] = slots[-1]
     stopped = playback_step(slots)
@@ -165,9 +170,9 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates):
         timeline, filters = st.columns([1.45,1],gap="medium")
         with timeline:
             control, play, stop = st.columns([6, 1, 1])
-            control.select_slider(T["time"], options=slots, key="moment", help=T["play_help"])
-            play.button(T["play"], key="play", on_click=playback_start, args=(slots,), disabled=st.session_state.get("playing",False))
-            stop.button(T["stop"], key="stop", on_click=playback_stop, disabled=not st.session_state.get("playing",False))
+            control.select_slider(T["time"], options=slots, key="moment", help=T["play_help"],disabled=direct)
+            play.button(T["play"], key="play", on_click=playback_start, args=(slots,), disabled=direct or st.session_state.get("playing",False))
+            stop.button(T["stop"], key="stop", on_click=playback_stop, disabled=direct or not st.session_state.get("playing",False))
         with filters:
             a, b = st.columns(2)
             side = a.selectbox(T["side"], ["all","CEIL","FLOOR"], format_func=lambda v:T["all"] if v=="all" else SIDES[v], key="side_filter")
@@ -358,12 +363,19 @@ def validation(path, params, cfg):
 def render(path,cfg):
     apply_pending()
     apply_theme()
+    direct=mode_controls(path)
+    if direct:
+        st.session_state['playing']=False
     if not path.exists():
         hero()
         st.info(T["missing"])
         footer()
         return
     models=table(path,"models")
+    state=live_state(path) if direct else None
+    if state and state['trading_date']==now_vietnam().date().isoformat():
+        snapshot=json.loads(state['model_json'])
+        models=pd.DataFrame([{'config_json':json.dumps(snapshot['config']), 'params_json':json.dumps(snapshot['params'])}])
     params,model_cfg={},{}
     if not models.empty:
         params=json.loads(models.iloc[0]["params_json"])
@@ -379,6 +391,11 @@ def render(path,cfg):
     st.session_state["mock_source"]=mock
     st.session_state["data_source"]=source
     dates=session_dates(path)
+    if direct:
+        dates=[now_vietnam().date().isoformat()]
+        st.session_state['session_day']=dates[0]
+    elif dates and st.session_state.get('session_day') not in dates:
+        st.session_state['session_day']=dates[-1]
     day=hero(dates,mock,source)
     if not dates:
         st.info(T["empty"])
@@ -395,9 +412,18 @@ def render(path,cfg):
         st.divider()
         st.caption(T["source"] if mock else T["source_real"] if source in ("real","ssi","ssi_v3") else T["unknown_source"])
         st.caption(T["source_note"])
+        if not direct:
+            with st.container(key='replay_transport'):
+                st.selectbox(T['replay_speed'],[1,10,60],index=2,format_func=lambda value:f'{value}x',key='replay_speed')
         display_terms()
     daily=table(path,"scores",where="trading_date=?",params=(day,))
     grid=table(path,"grid_states",where="trading_date=?",params=(day,))
+    if direct:
+        minute=now_vietnam().strftime('%H:%M')
+        if not daily.empty:
+            daily=daily[daily['slot']<=minute]
+        if not grid.empty:
+            grid=grid[grid['slot']<=minute]
     if models.empty:
         st.info(T["no_model"])
         if not grid.empty:
@@ -410,10 +436,10 @@ def render(path,cfg):
     st.session_state["timer_active"]=bool(st.session_state.get("playing"))
     tabs=st.tabs(TABS,key="chapter",on_change="rerun")
     with tabs[0]:
-        @st.fragment(run_every=1.8 if st.session_state.get("playing") else None,key="market_playback")
+        @st.fragment(run_every=replay_interval() if st.session_state.get("playing") and not direct else None,key="market_playback")
         def live_market():
             try:
-                market(path,day,daily,quality,models.empty,params,cfg,dates)
+                market(path,day,daily,quality,models.empty,params,cfg,dates,sorted(grid['slot'].unique()) if direct else None)
             except Exception:
                 logging.getLogger(__name__).exception("Market view failure")
                 st.error(T["error"])

@@ -1,5 +1,14 @@
 # Nhật ký xác minh dữ liệu thật
 
+## FR-60 — kiểm chứng live bằng mock, 23/11/2026
+
+- Đã bổ sung SRS FR-60/AC-10, lệnh `hct live` và UI Trực tiếp/Phát lại. Live là bộ xử lý SQLite, không phải bộ thu/API; không sửa `collect_v3.py`, không đọc khóa, chưa làm Giai đoạn 6. Lần này không chạy live hay evaluate trên dữ liệu thật.
+- Test chia mock thành nhiều lát có khoảng mất tin, tin trùng và tin lệch thứ tự; khởi động lại bằng kết nối mới, có cả chu kỳ không có tin mới. BookEvent/lưới/các trường tài chính scores và chất lượng cuối phiên khớp batch bằng `==`, không dùng dung sai. ID model live giữ nguyên model từ các ngày trước; model trong DB không bị sửa và các hàm fit bị chặn trong test live.
+- Đã kiểm khóa raw SQLite thật và retry `mode=ro`; hash raw không đổi bởi consumer. Lỗi giữa chu kỳ rollback cả kết quả/checkpoint. Cũng kiểm model train cùng ngày bị từ chối, snapshot chốt không đổi khi có model mới, cấu hình/metadata đổi hoặc raw có ngày tương lai không tiến checkpoint, tự dừng 15:00 và CLI truyền đúng `--every 30`.
+- AppTest kiểm trực tiếp trống/cũ/bình thường, tuổi dữ liệu theo raw-liveness checkpoint dù sổ lệnh không đổi, đúng nhãn nguồn, nhịp làm mới 30 giây, không xem phút tương lai, đổi về phiên phát lại đã lưu và tốc độ 1x/10x/60x.
+- Toàn bộ `pytest -q -p no:cacheprovider`: **195 passed in 428.43s**, gồm golden/evaluate/repro trên mock. Công thức, cấu hình tài chính, 12 mốc, ngưỡng và `fixtures/golden_mock.json` giữ nguyên.
+- Điều kiện vận hành: model đúng nguồn có ngày train trước hôm nay; metadata cần có và ổn định trước tiêu thụ. Live không tự huấn luyện, không ghép DB đã có dữ liệu hôm nay mà thiếu checkpoint, không cập nhật nhãn/evaluate trong phiên. Chưa đo tải/độ trễ trên luồng thật; không suy ra xác minh SSI v3 từ test mock.
+
 ## Cập nhật 23/11/2026 — mock và đối chiếu chỉ đọc
 
 Phạm vi: sinh mock mới bằng `tools/gen_mock.py`, seed `20261116`, có marker nguồn `application_id=1212372045`; kiểm tra toàn bộ pytest trên fixture/dữ liệu mô phỏng. Evaluate/AUC chỉ chạy trên mock. Không chạy pipeline/evaluate trên dữ liệu thật, không đọc khóa hoặc gọi API; chưa làm Giai đoạn 6.

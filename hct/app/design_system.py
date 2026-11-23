@@ -19,6 +19,7 @@ h3 {font-size:1.1rem!important;line-height:1.3!important;padding:0 0 .55rem!impo
 [data-testid="stSidebar"] .stButton button {text-align:left;justify-content:flex-start;white-space:normal;min-height:64px;padding:.8rem 1rem;border:1px solid #a987c744;background:#ffffff08;border-radius:17px;}
 [data-testid="stSidebar"] .stButton button:hover {background:#9165bd3d;border-color:#d7baff;}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {color:#d1badf;}
+.st-key-replay_transport [data-baseweb="select"]>div {background:#403050!important;color:#fff!important;}
 .hct-brand {font-size:1.65rem;font-weight:750;line-height:1.15;padding:.2rem 0 1.5rem;}
 .hct-brand small {font-size:.8rem;letter-spacing:.17em;color:#d7c2e8;}
 .hct-kicker {font-size:.74rem;letter-spacing:.1em;font-weight:750;color:#8962a5;margin:0 0 .4rem;}

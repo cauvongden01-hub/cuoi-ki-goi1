@@ -1,5 +1,9 @@
 """Vietnamese dashboard copy, labels and formatting templates."""
 TEXT = {
+    "view_mode": "Chế độ xem", "live_mode": "Trực tiếp", "replay_mode": "Phát lại",
+    "replay_speed": "Tốc độ phát lại", "live_empty": "Chưa có dữ liệu trực tiếp cho hôm nay.",
+    "live_status": "● Trực tiếp, cập nhật lúc {stamp}",
+    "live_stale": "Dữ liệu trực tiếp đã cũ hơn 3 phút.",
     "journey": "Tiếp tục hành trình",
     "journey_body_1": "Đi sâu vào một mã để theo dõi hàng chờ và các mốc cảnh báo.",
     "journey_body_2": "Đối chiếu kết quả ngoài mẫu, khoảng tin cậy và giới hạn của mô hình.",
