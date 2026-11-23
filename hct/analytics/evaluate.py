@@ -12,6 +12,7 @@ from .models import METHODS, probabilities
 from .pipeline import compute_scores, make_observations, read_inputs
 from .sensitivity import sensitivity
 from hct.data.events import read_event_times
+from hct.data.provenance import raw_source, source_label
 
 LIMITATION = "Chỉ 2 phiên kiểm tra; các mã cùng phiên chịu tác động chung của thị trường, khoảng tin cậy vẫn có thể quá hẹp. Quan hệ thống kê, không phải nhân quả."
 DISCLAIMER = "Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh."
@@ -65,6 +66,9 @@ def evaluate_database(db, raw=None, *, include_sensitivity=True):
     model_id, cfg_json, params_json = stored
     cfg, params = json.loads(cfg_json), json.loads(params_json)
     raw = raw if raw is not None else cfg["paths"]["raw_db"]
+    label = source_label(cfg.get('source'))
+    if raw_source(raw)!=cfg['source']:
+        raise ValueError('Nguồn raw khác model; hãy chạy lại score đúng nguồn trước evaluate')
     grid, events, history = read_inputs(db, raw)
     rows, recomputed, sequences, _ = compute_scores(grid, history, cfg)
     event_times = read_event_times(raw)
@@ -83,11 +87,12 @@ def evaluate_database(db, raw=None, *, include_sensitivity=True):
     all_methods = {row["name"]: row for row in metrics["all"]}
     s_auc = all_methods["S"]["auc"]
     worse = [name for name in ("raw_Q", "imbalance3") if s_auc is not None and all_methods[name]["auc"] is not None and s_auc <= all_methods[name]["auc"]]
-    conclusion = ("S chưa tốt hơn " + ", ".join(worse) + " trên dữ liệu mô phỏng. Khoảng tin cậy rộng; chưa kết luận."
-                  if worse else "Dữ liệu mô phỏng; chưa đủ căn cứ kết luận S tốt hơn các phương án so sánh.")
+    description = 'dữ liệu mô phỏng' if cfg['source']=='mock' else 'dữ liệu thật'
+    conclusion = ("S chưa tốt hơn " + ", ".join(worse) + " trên " + description + ". Khoảng tin cậy rộng; chưa kết luận."
+                  if worse else description.capitalize() + "; chưa đủ căn cứ kết luận S tốt hơn các phương án so sánh.")
     valid_variants = [row for row in variants if row["auc"] is not None]
     differences = [r["auc"] - r["raw_Q_auc"] for r in valid_variants if r["raw_Q_auc"] is not None]
-    summary = {"source": "DỮ LIỆU MÔ PHỎNG", "model_id": model_id, "train_days": params["train_days"], "test_days": params["test_days"],
+    summary = {"source": label, "model_id": model_id, "train_days": params["train_days"], "test_days": params["test_days"],
                "q33": params["q33"], "q67": params["q67"], "dS_p10": params["dS_p10"],
                "n_train_obs": len(train), "n_test_obs": len(test), "n_test_pos": sum(r["y"] for r in test),
                "models": all_methods, "groups": metrics, "alert": alerts, "sensitivity": variants,

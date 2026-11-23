@@ -1,5 +1,22 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Kiểm chứng chính thức 17–23/11/2026 — chốt trước khi chạy
+
+- Người dùng yêu cầu train 17/18/19 và test 20/23 với đúng cấu hình hiện tại. Chỉ đọc `data/raw_v3.db`; tạo snapshot riêng gồm đúng 5 ngày và lịch sử OHLC đến 23/11. Không ghi đè DB live, không đọc khóa/gọi API, chưa làm Giai đoạn 6.
+- Lỗi phát hiện bằng đọc code trước khi xem kết quả chính thức: `evaluate` và `export` còn gắn cứng nhãn/conclusion/CSV/PNG là mô phỏng. Sửa tối thiểu sang nguồn đã lưu trong model và từ chối nguồn raw/model không khớp. Không đổi phép tính AUC/Brier, bootstrap, công thức, split, mốc, ngưỡng, trọng số hoặc golden. Khi số liệu thiếu, biểu đồ không vẽ một cột 0 như thể đã đo được.
+- Các bảng bổ sung chỉ xuất lại metric đã tính (theo nhóm, số quan sát, cảnh báo, độ nhạy). CI bootstrap giữ đúng đặc tả: AUC(S), cụm ngày × mã, B/seed/CI/min_clusters từ cấu hình; không bổ sung một cách ước lượng mới sau khi xem số liệu.
+- Manifest lưu config/hash mã nguồn, snapshot, phiên, thời gian các bước và mọi lỗi/lần chạy. Nếu có lỗi thuật toán thực sự thì ghi rõ và chạy lại toàn bộ từ nhập, không lấy lần có số đẹp. Độ nhạy chỉ gồm các biến thể có sẵn trong cấu hình, không dùng để thay mô hình chính.
+
+### Kết quả lần chính thức 01
+
+- Hoàn thành duy nhất một lần đầy đủ nhập → clean → grid → score → evaluate → export tại `out/official_real_20261117_23_01/`. Không lỗi runtime, không chạy lại/chọn kết quả. Tổng 1.903,970 giây (~31 phút 44 giây): nhập 126,698; clean 936,059; grid 248,852; score 255,510; evaluate 322,214; export 1,973. Hash snapshot trước/sau khớp; config và mã nguồn giữ nguyên suốt lần chạy. Các sửa metadata/xuất báo cáo ở trên được làm trước khi thấy kết quả chính thức.
+- 7.329.978 tin: chấp nhận 2.517.642; trùng 931.677; ngoài phạm vi 2.224.771; bỏ qua kênh khác 1.655.888. Cảnh báo lệch đồng hồ 17–18/11 và band_unexpected 20/11 được giữ nguyên; trục thời gian vẫn là event_ts. OHLC REST mới nhất trong snapshot là 20/11, chưa có OHLC 23/11; không gọi API bổ sung và không dùng REST thay nhãn stream (DEC-1).
+- Train 150 quan sát, test 160 (115 dương): ngày 17 trần/sàn 15/5; 18: 13/17; 19: 6/94; 20: 3/80; 23: 0/77. Test chỉ có 18 cụm ngày × mã (trần 1, sàn 17); các nhóm theo mốc đều 12–15 quan sát, ghi **chưa kết luận**; phía trần 3 quan sát cũng chưa kết luận.
+- AUC / Brier: S 0,929661836 / 0,106416687; raw_Q 0,904637681 / 0,118377985; imbalance3 0,876908213 / 0,159103279; logit_RTD 0,929082126 / 0,105582599. Bootstrap AUC(S) 95% [0,860810291; 0,981267984], B=1000, seed=42; dưới 20 cụm nên thiếu tin cậy. S cao hơn AUC các baseline trên mẫu này nhưng **không thắng logit_RTD về Brier**, chưa đủ căn cứ kết luận vượt trội.
+- ΔS: ngưỡng p10 train -16,569200780; 150 cảnh báo đủ cửa sổ, tỷ lệ đứt hàng chờ trong 15 phút 14%, nền không cảnh báo 6,4271%, thời gian dẫn trung bình 9,8095 phút trong các cảnh báo có đứt chuỗi. Các cảnh báo/phút có thể trùng mã và chồng cửa sổ; đây không phải 150 sự kiện độc lập.
+- Độ nhạy định trước: AUC S từ 0,882705314 đến 0,951304348. Có bộ trọng số S kém raw_Q; thứ hạng không ổn định. w=3/5/10 cho N=163/160/153, AUC S=0,927549523/0,929661836/0,930641593; số quan sát khác nhau do điều kiện cửa sổ, không coi là cùng mẫu cố định. Không thay cấu hình chính.
+- Xuất 9 CSV, 5 PNG, summary/manifest và REPORT UTF-8. Báo cáo tổng hợp được lưu tại `docs/OFFICIAL_REAL_20261117_23.txt`; dữ liệu dòng/DB ở data/out không commit. Toàn bộ pytest: **200 passed in 482.89s**, gồm golden/repro/evaluate mock và AppTest. Không thêm TODO(decision), không giải quyết thêm mục [U], chưa làm Giai đoạn 6.
+
 ## FR-60 — kiểm chứng live bằng mock, 23/11/2026
 
 - Đã bổ sung SRS FR-60/AC-10, lệnh `hct live` và UI Trực tiếp/Phát lại. Live là bộ xử lý SQLite, không phải bộ thu/API; không sửa `collect_v3.py`, không đọc khóa, chưa làm Giai đoạn 6. Lần này không chạy live hay evaluate trên dữ liệu thật.
