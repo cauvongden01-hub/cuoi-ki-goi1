@@ -1,5 +1,26 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Phân tích bổ sung — bootstrap ghép cặp hiệu AUC
+
+**bổ sung, thêm sau khi đã thấy kết quả**. Phân tích này được yêu cầu sau lần kiểm chứng chính thức; không thay kết quả chính và không dùng để chọn tham số.
+
+- Chỉ đọc `data/official_real_20261117_23_01/hct_official.db` bằng `mode=ro`, `query_only=ON`. Dùng 160 quan sát kiểm tra ngày 20/23 và model `real-199ec9ba543fc411` đã huấn luyện trên 17/18/19. S lấy từ observations; baseline suy luận bằng calibrator đã lưu, không fit lại. Kiểm tra AUC tái hiện khớp chính xác AUC chính trước khi xuất CSV. Không đọc raw/API/khóa, không sửa model, DB hay kết quả chính.
+- Lấy mẫu có hoàn lại 18 cụm `(ngày, mã)`, mỗi lần lấy 18 cụm và giữ đủ mọi quan sát trong từng cụm, kể cả cụm được chọn lặp. Dùng **cùng một bộ chỉ số** cho S và cả ba baseline trong mỗi lần lấy mẫu. B=1000, seed=42; CI percentile [2,5%; 97,5%] của `AUC(S) − AUC(baseline)`. Mẫu một lớp có AUC không xác định sẽ bỏ, không lấy bù; thực tế cả 1000 lần đều hợp lệ. Không hiệu chỉnh đa so sánh; CI là từng cặp riêng lẻ.
+
+| Baseline | Hiệu AUC | CI 95% ghép cặp |
+|---|---:|---|
+| raw_Q | 0,025024155 | [-0,049838178; 0,160675450] |
+| imbalance3 | 0,052753623 | [-0,040137226; 0,194828325] |
+| logit_RTD | 0,000579710 | [-0,029127456; 0,038098061] |
+
+Cả ba khoảng đều chứa 0: **chưa kết luận S tốt hơn baseline**. Chỉ 18 cụm (<20), hai phiên kiểm tra và tác động chung giữa mã cùng phiên khiến CI thiếu tin cậy; đây là kết quả bổ sung, không phải xác nhận ưu thế.
+
+- CSV UTF-8: `out/official_real_20261117_23_01/supplement_paired_auc.csv`, mỗi dòng có nhãn bổ sung, model, nguồn, split, B/seed, số mẫu hợp lệ/không xác định, N và số cụm.
+- Tái tạo: `python -m hct.analytics.supplement --db data/official_real_20261117_23_01/hct_official.db --out out/official_real_20261117_23_01/supplement_paired_auc.csv`.
+- Lần thực thi đầu tính và ghi CSV thành công nhưng console Windows cp1252 không in được tiếng Việt. Chỉ sửa console UTF-8 rồi tái tạo cùng phép tính/cùng seed; kết quả không đổi, không huấn luyện hay chạy lại pipeline chính.
+- Test mới đối chiếu với định nghĩa AUC theo từng cặp (có điểm hòa), cụm kích thước khác nhau/cùng mã khác ngày, CI=0 khi dự đoán giống nhau, mẫu một lớp không lấy bù, tính tái lập và độ dài đầu vào. Chưa làm Giai đoạn 6; không có TODO(decision) hoặc mục [U] mới.
+- Toàn bộ `python -m pytest -q`: **203 passed in 423.56s**, gồm golden/repro/evaluate trên mock và AppTest. Kết quả evaluation chính trong DB bằng đúng JSON đã xuất trước đó; cấu hình, công thức, golden và báo cáo chính thức không đổi.
+
 ## Kiểm chứng chính thức 17–23/11/2026 — chốt trước khi chạy
 
 - Người dùng yêu cầu train 17/18/19 và test 20/23 với đúng cấu hình hiện tại. Chỉ đọc `data/raw_v3.db`; tạo snapshot riêng gồm đúng 5 ngày và lịch sử OHLC đến 23/11. Không ghi đè DB live, không đọc khóa/gọi API, chưa làm Giai đoạn 6.
