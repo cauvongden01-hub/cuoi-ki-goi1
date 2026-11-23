@@ -1,5 +1,47 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Cập nhật 23/11/2026 — mock và đối chiếu chỉ đọc
+
+Phạm vi: sinh mock mới bằng `tools/gen_mock.py`, seed `20261116`, có marker nguồn `application_id=1212372045`; kiểm tra toàn bộ pytest trên fixture/dữ liệu mô phỏng. Evaluate/AUC chỉ chạy trên mock. Không chạy pipeline/evaluate trên dữ liệu thật, không đọc khóa hoặc gọi API; chưa làm Giai đoạn 6.
+
+Mock mới nằm riêng tại `data/mock_validation_20261123_01/`: đã chạy clean → grid → score → evaluate, nguồn được xác nhận là `mock` trước khi evaluate. Khớp `fixtures/golden_mock.json`:
+
+| Kết quả mock | Giá trị |
+|---|---:|
+| Tin chấp nhận | 69.932 |
+| Quan sát train | 420 |
+| Quan sát test | 231 |
+| Nhãn dương test | 169 |
+| AUC S | 0,7720939110517274 (làm tròn 0,7721) |
+
+Không sửa fixture/golden, tham số, công thức, mốc hoặc ngưỡng để đạt các kết quả này.
+
+Toàn bộ `pytest -q -p no:cacheprovider`: **180 passed in 307.65s**, không lọc hoặc loại test. Đã chạy cả evaluate/AUC/golden/reproducibility và AppTest trên fixture/mock. Các trường hợp test mang metadata `real` vẫn dùng dữ liệu tổng hợp trong thư mục tạm; không evaluate dữ liệu thật. Mock mới có kết quả riêng tại `data/mock_validation_20261123_01/summary.json`; DB và dữ liệu sinh thử không commit.
+
+### AMY/BMJ: kiểm tra lịch sử, chưa kết luận nguyên nhân biên giá
+
+Chỉ truy vấn `daily_ohlc` bằng `mode=ro` và `PRAGMA query_only=ON` trên bản sao cố định `data/audit_real_20261120_01/raw_17_20_readonly.db`. Điều kiện: mã AMY/BMJ và ngày chuẩn hóa **trước** `2026-11-20`; không sửa dữ liệu thật hoặc bản sao.
+
+| Mã | Số dòng trước 20/11 | Ngày sớm nhất | Ngày muộn nhất trước 20/11 |
+|---|---:|---|---|
+| AMY | 0 | Không có trong bản sao | Không có trong bản sao |
+| BMJ | 7 | 2026-10-27 | 2026-11-05 |
+
+Cả hai có dòng ngày 20/11 trong bản sao. Master ngày 20/11: AMY trần/sàn/tham chiếu `58600/39150/48900`; BMJ `14250/9520/11900`. Biên tương ứng gần ±20%, nên `ceiling/ref` nằm ngoài dải cảnh báo hiện hành `[1.05, 1.09]` (AMY 299 tin, BMJ 151 tin chấp nhận có cảnh báo). Không đổi ngưỡng, không loại mã.
+
+**Giả thuyết — CHƯA KẾT LUẬN:** “mã mới niêm yết 20/11, biên ±20%”. Không có dòng AMY trước 20/11 trong bản sao không chứng minh ngày niêm yết; có thể lịch sử thu thập chưa đủ. BMJ đã có 7 dòng lịch sử trước đó nên cũng không thể kết luận là mã hoàn toàn mới từ dữ liệu này. Cần đối chiếu thông báo niêm yết/chuyển sàn hoặc ngày giao dịch đầu tiên từ nguồn chính thức; lần này không tra cứu thêm và không dùng giả thuyết để thay tham số/quy tắc.
+
+### Nhãn chính và đối chiếu REST — DEC-1 giữ nguyên
+
+Giá đóng cửa REST bằng giá biên không chứng minh còn hàng chờ; nhãn chính là trạng thái sổ lệnh stream lúc 14:45:30 (DEC-1 = tắt fallback REST).
+
+| Ngày | Mã có REST close bằng trần/sàn master | Trong đó stream không còn hàng chờ (`NONE`) tại 14:45:30 |
+|---|---:|---:|
+| 2026-11-19 | 16 | 10 |
+| 2026-11-20 | 16 | 7 |
+
+Số liệu lấy từ báo cáo offline đã có, không chạy lại evaluate/AUC trên dữ liệu thật. Sổ 3 mức, thời điểm quote thô cuối, BookEvent chấp nhận cuối và lý do từng mã nằm trong [báo cáo chẩn đoán nhãn](OFFLINE_LABEL_DIAGNOSTICS_20261119_20.txt). LOCF, kiểm tra luồng sống và quy tắc loại trùng giữ nguyên; không thay nhãn stream bằng giá đóng cửa REST.
+
 ## Cập nhật event_ts — 18/11/2026
 
 Theo đặc tả mới do người dùng cung cấp, U1/U2/U11/U12 đã có quan sát thật; lần làm việc này chỉ kiểm bằng mô phỏng, không chạy lại bằng khóa thật.
