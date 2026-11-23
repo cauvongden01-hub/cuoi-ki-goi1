@@ -237,7 +237,32 @@ def test_cli_live_arguments_without_connecting(monkeypatch,tmp_path):
     import hct.live as live
     calls=[]
     monkeypatch.setattr(live,'run_live',lambda *args:calls.append(args))
+    monkeypatch.setattr(live,'enable_console_logging',lambda:None)
     raw,db=tmp_path/'raw.db',tmp_path/'derived.db'
     assert main(['live','--raw',str(raw),'--db',str(db),'--every','30'])==0
     assert calls[0][:3]==(raw,db,30)
     assert not raw.exists() and not db.exists()
+
+
+def test_live_cli_console_shows_progress_and_stop(tmp_path):
+    import subprocess
+    import sys
+    code = '''
+from datetime import timedelta
+from hct.cli import main
+from hct.timeutil import parse_ts
+import hct.live as live
+clock=[parse_ts('2026-11-06 14:59:50')]
+runner=live.run_live
+def sleep(seconds):
+    clock[0]+=timedelta(seconds=seconds)
+def fake_cycle(*args,**kwargs):
+    return dict(updated_at='2026-11-06 14:59:50',new_messages=4,n_scores=2,last_id=4,latest_event_ts='2026-11-06 14:59:49')
+live.cycle=fake_cycle
+live.run_live=lambda raw,db,every,cfg:runner(raw,db,every,cfg,clock=lambda:clock[0],sleep=sleep)
+raise SystemExit(main(['live','--raw','unopened-raw.db','--db','unopened-derived.db','--every','30']))
+'''
+    process=subprocess.run([sys.executable,'-X','utf8','-c',code],cwd=Path(__file__).resolve().parents[1],capture_output=True,encoding='utf-8',check=True)
+    assert 'Mở Streamlit ở terminal khác' in process.stdout
+    for text in ('Bắt đầu chu kỳ','tin mới=4','ID=4','Chờ','Đã đến 15:00'):
+        assert text in process.stderr

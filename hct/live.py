@@ -33,6 +33,18 @@ SCORE_COLUMNS = ("trading_date", "symbol", "slot", "side", "status", "q", "r", "
                  "f_r", "f_t", "f_d", "s", "band", "delta_s", "alert")
 
 
+def enable_console_logging():
+    """Only this worker's safe counters, independent of the root logger level."""
+    logger=logging.getLogger(__name__)
+    if not any(getattr(handler,'hct_live_console',False) for handler in logger.handlers):
+        handler=logging.StreamHandler()
+        handler.hct_live_console=True
+        handler.setFormatter(logging.Formatter('%(message)s'))
+        logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate=False
+
+
 def _event(row):
     return BookEvent(row['raw_id'], row['symbol'], row['trading_date'], row['event_ts'], row['recv_ts'],
                      row['ceiling'], row['floor'], row['ref'],
@@ -100,6 +112,8 @@ def _cycle(raw, db, cfg, now):
                 if normalize_day(row['trading_day'])!=day:
                     continue
                 count += 1
+                if count % 10000 == 0:
+                    logging.getLogger(__name__).info('  Đã đọc %s tin mới của %s...',count,day)
                 message = RawMessage(**dict(row))
                 stamp = event_timestamp(message.payload)
                 offset = None
@@ -131,6 +145,7 @@ def _cycle(raw, db, cfg, now):
                     writer.execute('INSERT OR REPLACE INTO daily_volume VALUES (?,?,?,?,?)',
                                    (date,row['symbol'].upper(),row['volume'],row['close'],source))
             existing = dict(writer.execute('SELECT metric,value FROM data_quality WHERE trading_date=?',(day,)).fetchall())
+            logging.getLogger(__name__).info('  Làm sạch xong %s tin mới; cập nhật lưới/điểm với model đã chốt...',count)
             for metric in OWNED_METRICS:
                 if metric in ('clock_offset_median','symbols_seen'):
                     continue
@@ -184,6 +199,7 @@ def cycle(raw, db, config=None, *, now=None, attempts=5, sleep=time.sleep):
         except sqlite3.OperationalError as error:
             if not any(word in str(error).lower() for word in ('locked','busy')) or attempt+1==attempts:
                 raise
+            logging.getLogger(__name__).warning('  SQLite đang bận; thử lại lần %s/%s, checkpoint chưa đổi',attempt+2,attempts)
             sleep(min(.2*2**attempt,2))
 
 
@@ -194,16 +210,23 @@ def run_live(raw, db, every=30, config=None, *, clock=now_vietnam, sleep=time.sl
         now=clock()
         stop=now.replace(hour=15,minute=0,second=0,microsecond=0)
         if now>=stop:
+            logging.getLogger(__name__).info('Đã đến 15:00 giờ Việt Nam; dừng live.')
             return
         tick_started=time.monotonic()
         try:
-            logging.getLogger(__name__).info('Live: %s',cycle(raw,db,config,now=now,sleep=sleep))
+            logging.getLogger(__name__).info('[%s] Bắt đầu chu kỳ live; đọc ID mới từ SQLite chỉ đọc...',now.strftime('%H:%M:%S'))
+            result=cycle(raw,db,config,now=now,sleep=sleep)
+            if result is not None:
+                logging.getLogger(__name__).info('  Đã cập nhật %s | tin mới=%s | dòng điểm=%s | ID=%s | tin sàn=%s',
+                    result['updated_at'],result['new_messages'],result['n_scores'],result['last_id'],result['latest_event_ts'] or 'chưa có')
         except sqlite3.OperationalError as error:
             if not any(word in str(error).lower() for word in ('locked','busy')):
                 raise
             logging.getLogger(__name__).warning('DB đang bận; sẽ thử lại, checkpoint chưa đổi')
         remaining=(stop-clock()).total_seconds()
         if remaining<=0:
+            logging.getLogger(__name__).info('Đã đến 15:00 giờ Việt Nam; dừng live.')
             return
         delay=max(0,every-(time.monotonic()-tick_started))
+        logging.getLogger(__name__).info('  Chờ %.1f giây tới chu kỳ tiếp theo. Ctrl+C để dừng.',min(delay,remaining))
         sleep(min(delay,remaining))

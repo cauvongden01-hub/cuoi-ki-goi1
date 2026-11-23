@@ -60,7 +60,9 @@ def main(argv=None):
             cfg["paths"]["raw_db"] = str(raw.resolve())
             score_database(db, raw, cfg)
         elif args.command == "live":
-            from hct.live import run_live
+            from hct.live import run_live, enable_console_logging
+            enable_console_logging()
+            print('Live xử lý SQLite; tự dừng 15:00 giờ Việt Nam. Mở Streamlit ở terminal khác để xem giao diện.',flush=True)
             run_live(raw, db, args.every, cfg)
         elif args.command == "evaluate":
             from hct.analytics.evaluate import evaluate_database
