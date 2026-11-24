@@ -104,7 +104,7 @@ def capture(phase, url, out, chapters=(1,2,3)):
                             'chapter':chapter+1,'date':day,
                             'horizontal_overflow':page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),
                             'errors':page.locator('[data-testid="stException"]').all_text_contents(),
-                            'hero_controls':page.locator('.st-key-hero_controls [data-testid="stAlert"],.st-key-session_day .react-aria-ComboBox>[role="group"],.st-key-refresh button').evaluate_all('(els)=>els.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}))'),
+                            'hero_controls':page.locator('.hct-source-pill,.st-key-hero_controls [data-testid="stAlert"],.st-key-session_day .react-aria-ComboBox>[role="group"],.st-key-refresh button').evaluate_all('(els)=>els.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}))'),
                             'fonts':page.evaluate('Array.from(document.fonts).filter(f=>f.family.includes("Vietnam")).map(f=>({family:f.family,status:f.status}))')})
                 context.close()
         browser.close()

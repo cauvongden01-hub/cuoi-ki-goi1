@@ -22,7 +22,16 @@ def select_row(table_key, symbols):
 
 def jump(chapter):
     st.session_state["chapter"] = chapter
+    # A button inside market's fragment must also rerender the outer tabs.
+    st.session_state["pending_chapter"] = chapter
     st.session_state["playing"] = False
+
+
+def continue_to(chapter, table_key=None, symbols=()):
+    """Prefer the current native table selection over a later detail dropdown."""
+    jump(chapter)
+    if chapter==TABS[1] and table_key:
+        select_row(table_key,symbols)
 
 
 def apply_pending():

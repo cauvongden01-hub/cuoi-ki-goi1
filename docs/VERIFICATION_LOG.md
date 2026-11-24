@@ -1,5 +1,22 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Hero và nút hành trình — 25/11/2026
+
+- Sửa chuyển chương từ fragment bằng pending + chạy lại toàn app; giữ
+  `st.button` và mã/ngày. La bàn dùng nền/mask mềm, không còn cạnh cắt vuông;
+  mọi lớp trang trí `pointer-events:none`, nút tương tác thật ở trên.
+  Khi có lựa chọn native trong bảng, ưu tiên lựa chọn đó thay vì mã cuối
+  trong dropdown chi tiết; đã kiểm trường hợp đổi mã riêng rồi quay lại.
+- Hero ảnh cover/gradient với KPI lấy đúng số đếm đã dùng ở thị trường,
+  đồng bộ mốc/bộ lọc qua placeholder. Pill thật/mock một nền, chấm trạng thái,
+  cùng hàng/ngày/Làm mới 48 px, không còn nền alert lồng bên trong.
+- Đã mở 16 ảnh headless trước/sau ở 1440/1920 px; kiểm bấm thật các nút,
+  đổi mốc và giữ mã/ngày. Chi tiết: [UI_HERO_JOURNEY_QA.md](UI_HERO_JOURNEY_QA.md).
+  Ảnh: `out/ui_check/hero_journey/`. Không Computer Use, không sửa dữ liệu,
+  công thức, ngưỡng, golden hay kết quả kiểm chứng; không chạm mục [U]/TODO mới.
+- Kiểm thử cuối: **254 passed in 616.40s (10:16)**, gồm AppTest, golden và
+  reproducibility. Log UTF-8: `out/ui_check/pytest_hero_journey_release.txt`.
+
 ## Trình bày kiểm chứng Chương 3 — 25/11/2026
 
 - Bỏ cột Ghi chú lặp trong bảng AUC/Brier; thay bằng một cảnh báo vàng phía

@@ -27,7 +27,7 @@ def test_three_tabs_and_simulation_data(demo_run, monkeypatch):
     app = run_app(demo_run["db"], monkeypatch)
     assert not app.exception and not app.error
     assert [tab.label for tab in app.tabs] == list(TABS)
-    assert any(TEXT["source"] == warning.value for warning in app.warning)
+    assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)
     assert len(app.tabs[0].dataframe[0].value) >= 1
     assert len(app.tabs[2].dataframe[0].value) == 4
     layout = next(element for element in app.get("flex_container") if element.proto.id.endswith("market_layout"))
@@ -258,14 +258,22 @@ def test_footer_neutral_labels_and_cache_on_filter(demo_run,monkeypatch):
 
 def test_journey_navigation_preserves_filters_and_official_data(demo_run, monkeypatch):
     import pandas as pd
+    from hct.app.queries import session_dates
     app = run_app(demo_run["db"], monkeypatch)
+    day=session_dates(demo_run['db'])[0]
+    app.selectbox(key='session_day').select(day).run()
     app.selectbox(key="side_filter").select("CEIL").run()
     official = app.tabs[0].dataframe[0].value.copy()
     moment = app.select_slider(key="moment").value
+    symbol=app.selectbox(key='detail_symbol').value
     app.button(key="continue_1").click().run()
     assert app.session_state["chapter"] == TABS[1]
+    assert app.selectbox(key='session_day').value==day
+    assert app.selectbox(key='detail_symbol').value==symbol
     app.button(key="continue_2").click().run()
     assert app.session_state["chapter"] == TABS[2]
+    assert app.selectbox(key='session_day').value==day
+    assert app.selectbox(key='detail_symbol').value==symbol
     app.button(key="nav_0").click().run()
     assert app.session_state["chapter"] == TABS[0]
     assert app.selectbox(key="side_filter").value == "CEIL"
@@ -288,9 +296,8 @@ def test_local_artwork_is_decorative_and_missing_images_leave_no_banner(tmp_path
     assert not app.exception and not app.error
     header = next(text.value for text in app.markdown if '<div class="hct-chapter' in text.value)
     images = app.get("image")
-    assert bool(images) == with_artwork
-    if with_artwork:
-        assert images[0].proto.imgs[0].url.startswith("/mock/media/")
+    assert not images  # Decorative backgrounds cannot overlay native controls.
+    assert any('.st-key-hero_shell:before{background-image:url(data:image/png' in text.value for text in app.markdown)==with_artwork
     assert any('class="hct-journey-art"' in text.value for text in app.markdown) == with_artwork
     assert any('class="hct-journey-ribbon"' in text.value for text in app.markdown) == with_artwork
     assert app.button(key="continue_1") is not None

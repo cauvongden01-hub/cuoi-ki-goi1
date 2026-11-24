@@ -58,7 +58,7 @@ def test_direct_fresh_or_stale_raw_liveness_and_badge(scored_sources,tmp_path,mo
     assert any(item.value==TEXT['live_stale'] for item in app.warning)==old
     assert TEXT['live_empty'] not in [item.value for item in app.info]
     assert any(item.value=='● Trực tiếp, cập nhật lúc 14:59:00' for item in app.caption)
-    assert any(item.value==TEXT['source'] for item in app.warning)==(source=='mock')
+    assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)==(source=='mock')
     assert app.selectbox(key='session_day').disabled
     assert app.select_slider(key='moment').disabled
     assert app.button(key='play').disabled

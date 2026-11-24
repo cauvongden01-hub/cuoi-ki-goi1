@@ -26,6 +26,9 @@ def apply_theme():
                     if (path:=fonts/f'BeVietnamPro-{name}.ttf').is_file())
     if signature:
         st.markdown(local_fonts(signature),unsafe_allow_html=True)
+    header=artwork_uri('chapter_1')
+    if header:
+        st.markdown('<style>.st-key-hero_shell:before{background-image:url('+header+');}</style>',unsafe_allow_html=True)
     background = artwork_uri("background")
     if background:
         st.markdown('<style>[data-testid="stAppViewContainer"]{background:#fbf7fc;}'

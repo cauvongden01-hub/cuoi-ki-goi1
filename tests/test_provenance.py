@@ -86,6 +86,6 @@ def test_ui_badge_uses_actual_source(scored_sources,source,with_models,tmp_path,
     st.cache_data.clear()
     app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/'hct/app/main.py'),default_timeout=45).run()
     assert not app.exception and not app.error
-    assert any(warning.value==TEXT['source'] for warning in app.warning)==(source=='mock')
-    assert any(info.value==TEXT['source_real'] for info in app.info)==(source=='real')
+    assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)==(source=='mock')
+    assert any('class="hct-source-pill real"' in text.value and TEXT['source_real'] in text.value for text in app.markdown)==(source=='real')
     assert app.session_state['mock_source']==(source=='mock')

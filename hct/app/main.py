@@ -16,9 +16,9 @@ import streamlit as st
 from hct.app.queries import table, session_dates, latest_event, saved_paired
 from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, ALERT_COLUMNS, HELP
 from hct.app.theme import apply_theme
-from hct.app.artwork import artwork_path, artwork_uri
+from hct.app.artwork import artwork_uri
 from hct.app.modes import mode_controls, live_state
-from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
+from hct.app.interaction import (apply_pending, jump, continue_to, select_row, filter_scores, preview_weights,
                                  playback_start, playback_stop, playback_step, replay_interval)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
                            fallback_scores, distribution, comparison_chart, auc_chart, sensitivity_chart)
@@ -43,50 +43,53 @@ def heading(number, title, subtitle=""):
     st.markdown(markup, unsafe_allow_html=True)
 
 
+def hero_copy(values=None, slot=None):
+    """Only format counts already used by the market cards, never estimate them."""
+    values=values if values is not None else [None,None,None,None]
+    cards=''.join(f'<div class="hct-hero-stat"><span>{html.escape(T[label])}</span>'
+        f'<strong data-hero-count="{kind}">{"—" if value is None else value}</strong></div>'
+        for label,kind,value in zip(('ceil_count','floor_count','alert_count'),('ceil','floor','alerts'),
+                                   (values[0],values[1],values[3])))
+    return ('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE</div><h1>'+
+        html.escape(T['title'])+'</h1><p>'+html.escape(T['subtitle'])+'</p><div class="hct-hero-stats">'+cards+
+        '</div><small>'+('Tại '+html.escape(slot)+' · theo bộ lọc đang chọn' if slot else 'Chưa có mốc dữ liệu')+'</small></div>')
+
+
 def hero(dates=None, mock=False, source=None, splits=None):
     with st.container(key="hero_shell"):
-        artwork = artwork_path("chapter_1")
-        if artwork:
-            with st.container(key="hero_artwork"):
-                st.image(str(artwork), width="stretch")
-        title, controls = st.columns([1.2, 1.6], gap="large", vertical_alignment="center")
-        with title:
-            st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE</div><h1>' +
-                        html.escape(T["title"]) + '</h1><p>' + html.escape(T["hero"]) + '</p></div>', unsafe_allow_html=True)
-        with controls:
-            if dates is None:
-                return None
-            with st.container(key="hero_controls"):
-                badge, date_column, refresh_column = st.columns([1.15, 1.75, 1], vertical_alignment="center")
-                with badge:
-                    if mock:
-                        st.warning(T["source"], icon="🧪")
-                    elif source in ("real", "ssi", "ssi_v3"):
-                        st.info(T["source_real"])
-                    else:
-                        st.warning(T["unknown_source"])
-                splits=splits or {}
-                day = date_column.selectbox(T["date"], dates, index=None if 'session_day' in st.session_state else len(dates)-1, key="session_day",
-                    format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,
-                    label_visibility='collapsed',
-                    disabled=st.session_state.get('view_mode')==T['live_mode']) if dates else None
-                if refresh_column.button(T["refresh"], key="refresh", width="stretch", icon="🔄"):
-                    st.cache_data.clear()
-                    st.rerun()
-                return day
+        summary=st.empty()
+        summary.markdown(hero_copy(),unsafe_allow_html=True)
+        if dates is None:
+            return None,summary
+        with st.container(key="hero_controls"):
+            badge, date_column, refresh_column = st.columns([1.4, 1.9, 1], vertical_alignment="center")
+            with badge:
+                label=T['source'] if mock else T['source_real'] if source in ('real','ssi','ssi_v3') else T['unknown_source']
+                tone='mock' if mock else 'real' if source in ('real','ssi','ssi_v3') else 'unknown'
+                st.markdown(f'<div class="hct-source-pill {tone}" role="status" title="{html.escape(label,quote=True)}"><span aria-hidden="true" class="hct-source-dot"></span>'+
+                            '<span class="hct-source-label">'+html.escape(label)+'</span></div>',unsafe_allow_html=True)
+            splits=splits or {}
+            day = date_column.selectbox(T["date"], dates, index=None if 'session_day' in st.session_state else len(dates)-1, key="session_day",
+                format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,
+                label_visibility='collapsed',
+                disabled=st.session_state.get('view_mode')==T['live_mode']) if dates else None
+            if refresh_column.button(T["refresh"], key="refresh", width="stretch", icon="🔄"):
+                st.cache_data.clear()
+                st.rerun()
+            return day,summary
 
 
-def journey(next_chapter):
+def journey(next_chapter, table_key=None, symbols=()):
     with st.container(key=f"journey_{next_chapter}"):
         illustration = artwork_uri("illustrations")
-        decoration = (f'<div class="hct-journey-art" aria-hidden="true"><img src="{illustration}" alt=""></div>'
+        decoration = (f'<span class="hct-journey-art" aria-hidden="true" style="background-image:url({illustration})"></span>'
                       if illustration else "")
-        ribbon = (f'<div class="hct-journey-ribbon" aria-hidden="true"><img src="{illustration}" alt=""></div>'
+        ribbon = (f'<span class="hct-journey-ribbon" aria-hidden="true" style="background-image:url({illustration})"></span>'
                   if illustration else "")
         st.markdown('<div class="hct-journey-copy">' + decoration +
                     f'<h3>{html.escape(T["journey"])}</h3><p>{html.escape(T[f"journey_body_{next_chapter}"])}</p></div>' + ribbon, unsafe_allow_html=True)
         st.button(TABS[next_chapter] + " →", key=f"continue_{next_chapter}",
-                  on_click=jump, args=(TABS[next_chapter],), width="stretch", type="primary")
+                  on_click=continue_to, args=(TABS[next_chapter],table_key,symbols), width="stretch", type="primary")
 
 
 def download(frame, name, key):
@@ -153,7 +156,7 @@ def render_experiment(frame):
                                     T["preview_s"]:st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f",color="#e4a361")})
 
 
-def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slots=None):
+def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slots=None, hero_summary=None):
     if st.session_state.get("pending_chapter"):
         st.rerun()
     if bool(st.session_state.get("playing")) != st.session_state.get("timer_active", False):
@@ -196,6 +199,8 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slo
     values = counts(filtered)
     if models_empty:
         values[2:] = [None, None]
+    if hero_summary is not None:
+        hero_summary.markdown(hero_copy(values,st.session_state['moment']),unsafe_allow_html=True)
     introduction.caption(T["intro_1"].format(slot=st.session_state["moment"],ceil=values[0],floor=values[1]))
     previous = None
     if not models_empty and day in dates and dates.index(day)>0:
@@ -241,7 +246,7 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slo
                 st.info(T["distribution_empty"])
         with st.container(border=True,key="quality_card"):
             render_quality(path,day,quality,cfg)
-        journey(1)
+        journey(1,table_key,tuple(filtered['symbol']))
 
 
 def merged_detail(grid, scores):
@@ -414,7 +419,7 @@ def render(path,cfg):
         st.session_state['session_day']=dates[-1]
     split={date:kind for kind,key in (('train','train_days'),('test','test_days'))
            for date in (official_params or params).get(key,[])}
-    day=hero(dates,mock,source,split)
+    day,hero_summary=hero(dates,mock,source,split)
     if not dates:
         st.info(T["empty"])
         footer()
@@ -457,7 +462,7 @@ def render(path,cfg):
                 if empty:
                     st.info(T['empty'])
                 else:
-                    market(path,day,daily,quality,models.empty,params,cfg,dates,sorted(grid['slot'].unique()) if direct else None)
+                    market(path,day,daily,quality,models.empty,params,cfg,dates,sorted(grid['slot'].unique()) if direct else None,hero_summary=hero_summary)
             except Exception:
                 logging.getLogger(__name__).exception("Market view failure")
                 st.error(T["error"])
