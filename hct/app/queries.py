@@ -2,6 +2,7 @@
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+import json
 import pandas as pd
 import streamlit as st
 
@@ -46,3 +47,42 @@ def latest_event(path, day, cutoff=None):
                  'WHERE b.symbol=s.symbol AND b.trading_date=?'+bound+')) AS event_ts FROM securities s',
                  (day,cutoff) if cutoff else (day,), version(path))
     return frame.iloc[0]["event_ts"] if not frame.empty else None
+
+
+@st.cache_data(show_spinner=False)
+def read_paired_csv(path, stamp):
+    return pd.read_csv(path,encoding='utf-8-sig',float_precision='round_trip')
+
+
+def saved_paired(path, evaluation, *, root=None):
+    """Read an existing supplement, only when it matches this saved model/split.
+
+    No bootstrap, training or DB writes. Never substitute another run's results.
+    """
+    models=table(path,'models')
+    matching=[]
+    for model in models.to_dict('records'):
+        params=json.loads(model['params_json'])
+        if params.get('evaluation')==evaluation:
+            source=json.loads(model['config_json']).get('source')
+            matching.append((model['model_id'],source))
+    root=Path(root) if root is not None else Path(__file__).resolve().parents[2]/'out'
+    found=[]
+    for file in sorted(root.glob('official_real_*/supplement_paired_auc.csv')):
+        try:
+            frame=read_paired_csv(str(file),version(file))
+            rows=frame.to_dict('records')
+            if len(rows)!=3 or {r['baseline'] for r in rows}!={'raw_Q','imbalance3','logit_RTD'}:
+                continue
+            if not all((r['model_id'],r['source']) in matching
+                    and r['train_days']==';'.join(evaluation['train_days'])
+                    and r['test_days']==';'.join(evaluation['test_days'])
+                    and r['n_events']==evaluation['n_test_obs']
+                    and r['auc_s']==evaluation['models']['S']['auc']
+                    and r['auc_baseline']==evaluation['models'][r['baseline']]['auc'] for r in rows):
+                continue
+            found.append(rows)
+        except (OSError,ValueError,KeyError,pd.errors.ParserError):
+            continue
+    # Ambiguous saved supplements must not be silently selected by run/date.
+    return found[0] if found and all(rows==found[0] for rows in found) else []

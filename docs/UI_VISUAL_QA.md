@@ -1,5 +1,14 @@
 # Rà soát trình bày HCT Analytics — 25/11/2026
 
+Điều chỉnh tiếp theo cho bảng AUC/Brier: bỏ Ghi chú lặp, dùng một cảnh báo
+về số cụm, badge/tooltip trong bảng chính HTML, và giữ bảng native có sắp xếp
+trong mục mở rộng. Hiện kết luận và bảng paired bootstrap **đã lưu**, kiểm
+đúng nguồn/mô hình/split trước khi đọc; không tính lại. Ảnh kiểm tra riêng:
+`out/ui_check/validation_table_20261125.png`. Giới hạn canvas bên dưới vẫn
+áp dụng cho các bảng native khác, không áp dụng cho ô CI HTML này.
+Kiểm thử sau điều chỉnh: **248 passed in 617.69s (10:17)**; log UTF-8 ở
+`out/ui_check/pytest_validation_presentation.txt`.
+
 ## Phạm vi
 
 Chỉ sửa `hct/app/`, theme Streamlit, kiểm thử trình bày và công cụ chụp ảnh.

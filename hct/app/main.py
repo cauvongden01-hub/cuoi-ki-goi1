@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 
 import pandas as pd
 import streamlit as st
-from hct.app.queries import table, session_dates, latest_event
+from hct.app.queries import table, session_dates, latest_event, saved_paired
 from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATUS, COLUMNS, ALERT_COLUMNS, HELP
 from hct.app.theme import apply_theme
 from hct.app.artwork import artwork_path, artwork_uri
@@ -23,6 +23,7 @@ from hct.app.interaction import (apply_pending, jump, select_row, filter_scores,
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
                            fallback_scores, distribution, comparison_chart, auc_chart, sensitivity_chart)
 from hct.app.tables import render_table
+from hct.app.validation_view import cluster_warning, render_metrics, paired_frame, main_conclusion
 from hct.config import load_config
 from hct.timeutil import now_vietnam, parse_ts
 
@@ -302,7 +303,7 @@ def validation(path, params, cfg):
     else:
         st.caption(f"Kiểm chứng cố định {len(evaluation['train_days'])+len(evaluation['test_days'])} phiên; không thay đổi theo ngày đang xem. "
                    'Train: '+', '.join(evaluation['train_days'])+' · Test: '+', '.join(evaluation['test_days']))
-        st.info(evaluation["conclusion"])
+        paired=saved_paired(path,evaluation)
         scopes=["all"]+[scope for scope in evaluation["groups"] if scope!="all"]
         def scope_label(value):
             return {"all":T["scope_all"],"CEIL":T["scope_ceil"],"FLOOR":T["scope_floor"]}.get(value,value)
@@ -310,14 +311,25 @@ def validation(path, params, cfg):
         methods=evaluation["groups"][scope]
         with st.container(border=True,key="validation_card"):
             st.subheader(T["metrics"])
+            warning=cluster_warning(methods,cfg['validation']['bootstrap']['min_clusters'])
+            if warning:
+                st.warning(warning)
             comparison=metric_table(methods)
-            render_table(comparison,best=True)
+            render_metrics(comparison,methods,cfg['validation']['bootstrap']['min_clusters'])
+            st.markdown('### '+main_conclusion(evaluation,paired))
             download(pd.DataFrame(methods),T["metrics"],"comparison")
+            st.subheader('So sánh cặp · paired bootstrap')
+            st.caption('Bổ sung, thêm sau khi đã thấy kết quả · toàn bộ tập kiểm tra; không thay đổi theo nhóm đang chọn.')
+            st.caption('khoảng chứa 0 nghĩa là chưa phân biệt được')
+            if paired:
+                render_table(paired_frame(paired))
+            else:
+                st.info('Chưa có bảng so sánh cặp đã lưu khớp nguồn, mô hình và tập kiểm tra này.')
             if all(row["n_events"]<cfg["validation"]["min_events_per_group"] for row in methods):
                 st.info(T["small"])
             plot_chart(auc_chart(methods),width="stretch",key="group_auc")
             st.caption('AUC càng cao, Brier càng thấp càng tốt trên mẫu này. Thanh sai số chỉ vẽ khi CI đã được lưu; không ước lượng thêm CI.')
-            st.caption(T["missing_ci"])
+            st.caption('Chỉ tính khoảng tin cậy cho S; xem bảng so sánh cặp bên trên. Dấu — là chưa có CI, không phải bằng 0.')
         with st.expander(T["by_scope"]):
             grouped=[]
             for name,group in evaluation["groups"].items():

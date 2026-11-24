@@ -42,8 +42,7 @@ def metric_table(methods):
         rows.append({T["method"]: method["name"], T["auc"]: T["small"] if small else a if a is not None else T["one_class"],
                      T["brier"]: T["small"] if small else method['brier'] if method["brier"] is not None else "—",
                      T["ci"]: f"[{method['ci_low']:.3f} – {method['ci_high']:.3f}]".replace('.',',') if method["ci_low"] is not None else "—",
-                     T["events"]: method["n_events"], T["clusters"]: method["n_clusters"],
-                     T["note"]: T["weak_ci"] if note == "khoang_tin_cay_thieu_tin_cay" else ""})
+                     T["events"]: method["n_events"], T["clusters"]: method["n_clusters"]})
     return pd.DataFrame(rows)
 
 def fallback_scores(grid, window):

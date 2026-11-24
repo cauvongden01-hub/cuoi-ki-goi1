@@ -1,5 +1,27 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Trình bày kiểm chứng Chương 3 — 25/11/2026
+
+- Bỏ cột Ghi chú lặp trong bảng AUC/Brier; thay bằng một cảnh báo vàng phía
+  trên, lấy số cụm thực tế và ngưỡng `validation.bootstrap.min_clusters` hiện
+  có (18/20 ở tập kiểm tra chính). Không đổi ngưỡng, số liệu hoặc CI.
+- Bảng chính dùng HTML từ cùng Styler để có badge vàng “tham khảo” cạnh CI S
+  và tooltip thực trên dấu `—`. Bảng native vẫn có trong mục “Sắp xếp / xem
+  bảng tương tác”; CSV tiếp tục dùng dữ liệu đầy đủ, gồm metadata gốc.
+- Hiện kết luận chính dựa trên AUC/CI đã lưu và CI hiệu AUC chứa 0 của cả ba
+  baseline. Không áp câu AUC 0,93 lên mock hay bộ dữ liệu không khớp.
+- Đọc CSV paired bootstrap bổ sung đã có trong `out/official_real_*/`;
+  đối chiếu nguồn, model_id, train/test, N và AUC từng phương án với mô hình
+  của DB. CSV khác bộ hoặc mơ hồ bị bỏ qua; không chạy bootstrap/evaluate/fit.
+  Giữ nhãn “bổ sung, thêm sau khi đã thấy kết quả” và lời giải thích khoảng
+  chứa 0. Đường tham chiếu AUC=0,5 giữ nguyên trên biểu đồ.
+- Đã kiểm headless một badge và ba tooltip, ảnh
+  `out/ui_check/validation_table_20261125.png`. Không dùng Computer Use,
+  không đọc khóa, không sửa DB/golden/công thức. Không có TODO hoặc mục [U] mới.
+- `python -m pytest -q -p no:cacheprovider`: **248 passed in 617.69s (10:17)**,
+  gồm AppTest, golden và reproducibility. Log UTF-8:
+  `out/ui_check/pytest_validation_presentation.txt`.
+
 ## DB/giao diện thống nhất 5 phiên — 24/11/2026
 
 - Thay thiết kế hai bộ dữ liệu ở mục trước: bỏ hoàn toàn widget và module “Bộ dữ liệu”. Giao diện chỉ đọc một DB đã cấu hình (`data/hct.db` mặc định), một ô ngày có nhãn train/test, mặc định ngày cuối. Override archive `official_real_*/hct_official.db` từ hướng dẫn cũ được đưa về DB thống nhất. Phát lại và Trực tiếp dùng cùng DB; Trực tiếp chuyển sang hôm nay, không biến phiên lịch sử thành dữ liệu live khi hôm nay trống.
