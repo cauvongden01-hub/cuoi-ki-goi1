@@ -3,7 +3,7 @@ from pathlib import Path
 import time
 import streamlit as st
 from hct.timeutil import now_vietnam, parse_ts
-from .queries import read, version
+from .queries import read, version, latest_event
 from .strings_vi import TEXT as T
 
 
@@ -31,18 +31,14 @@ def health(path, now=None):
     if stamp is None and Path(path).exists():
         names=read(str(path),"SELECT name FROM sqlite_master WHERE type='table' AND name='book_events'",stamp=version(path))
         if not names.empty:
-            frame=read(str(path),'SELECT MAX(event_ts) AS event_ts FROM book_events WHERE trading_date=? AND event_ts<=?',
-                       (day,now.strftime('%Y-%m-%d %H:%M:%S')),version(path))
-            stamp=frame.iloc[0]['event_ts'] if not frame.empty else None
+            stamp=latest_event(path,day,now.strftime('%Y-%m-%d %H:%M:%S'))
         updated=updated or stamp
     return {'stamp':stamp, 'updated':parse_ts(updated).strftime('%H:%M:%S') if updated else '—',
             'stale':stamp is not None and (now-parse_ts(stamp)).total_seconds()>180}
 
 
-def mode_controls(path, *, archived=False):
-    choices=[T['replay_mode']] if archived else [T['replay_mode'],T['live_mode']]
-    if archived:
-        st.session_state['view_mode']=T['replay_mode']
+def mode_controls(path):
+    choices=[T['replay_mode'],T['live_mode']]
     mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode')
     active=mode==T['live_mode']
     @st.fragment(run_every=30 if active else None,key='live_health')

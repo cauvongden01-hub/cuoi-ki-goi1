@@ -152,26 +152,58 @@ def make_observations(rows, events, sequences, slots, label=None, event_times=No
     return observations
 
 
-def score_database(db, raw=None, config=None):
+def score_database(db, raw=None, config=None, *, frozen_model=None):
     cfg = deepcopy(load_config() if config is None else config)
     raw = raw if raw is not None else cfg["paths"]["raw_db"]
     cfg["source"] = raw_source(raw)
+    saved = None
+    saved_results = []
+    if frozen_model is not None:
+        with closing(sqlite3.connect(Path(frozen_model).resolve().as_uri()+'?mode=ro',uri=True)) as reference:
+            reference.row_factory=sqlite3.Row
+            saved=reference.execute('SELECT * FROM models ORDER BY model_id LIMIT 1').fetchone()
+            if saved is None:
+                raise ValueError('Thiếu mô hình đã fit')
+            original_cfg=json.loads(saved['config_json'])
+            frozen=json.loads(saved['params_json'])
+            if original_cfg.get('source')!=cfg['source'] or any(original_cfg[k]!=cfg[k] for k in ('grid','features','model','label','cleaning','validation')):
+                raise ValueError('Nguồn/cấu hình khác mô hình đã fit; không tự thay tham số')
+            expected=[dict(row) for row in reference.execute('SELECT * FROM observations ORDER BY trading_date,symbol,slot')]
+            saved_results=reference.execute('SELECT * FROM eval_results ORDER BY rowid').fetchall()
+            expected_scores=[tuple(row) for row in reference.execute('SELECT * FROM scores ORDER BY trading_date,symbol,slot')]
     grid, events, history = read_inputs(db, raw)
-    rows, params, sequences, no_history = compute_scores(grid, history, cfg)
+    rows, params, sequences, no_history = compute_scores(grid, history, cfg, frozen=frozen if saved is not None else None)
     event_times = read_event_times(raw)
     observations = make_observations(rows, events, sequences, cfg["model"]["observation_slots"], cfg.get("label"), event_times)
-    training = [row for row in observations if row["trading_date"] in params["train_days"]]
-    params["calibrators"] = {method: fit_calibrator(training, method) for method in METHODS}
-    fingerprint = json.dumps({"config": cfg, "params": params}, sort_keys=True, ensure_ascii=False)
-    model_id = cfg["source"] + "-" + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:16]
+    if saved is not None:
+        ordered=sorted(observations,key=lambda row:(row['trading_date'],row['symbol'],row['slot']))
+        if ordered!=expected:
+            raise ValueError('Quan sát khác kiểm chứng đã chốt; dừng, không thay kết quả chính')
+        params=frozen
+        model_id=saved['model_id']
+    else:
+        training = [row for row in observations if row["trading_date"] in params["train_days"]]
+        params["calibrators"] = {method: fit_calibrator(training, method) for method in METHODS}
+        fingerprint = json.dumps({"config": cfg, "params": params}, sort_keys=True, ensure_ascii=False)
+        model_id = cfg["source"] + "-" + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:16]
     columns = ("trading_date", "symbol", "slot", "side", "status", "q", "r", "t", "d", "f_r", "f_t", "f_d", "s", "band", "delta_s", "alert")
+    scored=[tuple(row[k] for k in columns)+(model_id,) for row in rows]
+    if saved is not None and sorted(scored,key=lambda row:row[:3])!=expected_scores:
+        raise ValueError('Điểm từng phút khác kiểm chứng đã chốt; dừng, không thay kết quả chính')
     with closing(sqlite3.connect(Path(db))) as conn, conn:
         conn.execute("UPDATE daily_volume SET source=?", (cfg["source"],))
         for table in ("scores", "observations", "eval_results", "models"):
             conn.execute(f"DELETE FROM {table}")
         conn.executemany("INSERT INTO scores VALUES (" + ",".join(["?"] * 17) + ")",
-                         [tuple(row[k] for k in columns) + (model_id,) for row in rows])
-        conn.execute("INSERT INTO models VALUES (?,?,?,?,?)", (model_id, max(e["event_ts"] for e in events),
+                         scored)
+        if saved is not None:
+            conn.execute('INSERT INTO models VALUES (?,?,?,?,?)',tuple(saved))
+            conn.executemany('INSERT INTO eval_results VALUES (?,?,?,?,?,?,?,?,?,?)',saved_results)
+            keys=('trading_date','symbol','slot','side','q','r','t','d','s','imb3','y','final_state','label_source')
+            conn.executemany('INSERT INTO observations VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                             [tuple(row[k] for k in keys) for row in observations])
+        else:
+            conn.execute("INSERT INTO models VALUES (?,?,?,?,?)", (model_id, max(e["event_ts"] for e in events),
                      json.dumps(cfg, ensure_ascii=False, sort_keys=True), json.dumps(params["train_days"]),
                      json.dumps(params, ensure_ascii=False, sort_keys=True)))
         conn.execute("DELETE FROM data_quality WHERE metric IN ('symbols_no_history','source_mock','rest_close_agreement')")

@@ -18,7 +18,6 @@ from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATU
 from hct.app.theme import apply_theme
 from hct.app.artwork import artwork_path, artwork_uri
 from hct.app.modes import mode_controls, live_state
-from hct.app.datasets import dataset_picker
 from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
                                  playback_start, playback_stop, playback_step, replay_interval)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
@@ -38,7 +37,7 @@ def heading(number, title, subtitle=""):
     st.markdown(markup, unsafe_allow_html=True)
 
 
-def hero(dates=None, mock=False, source=None):
+def hero(dates=None, mock=False, source=None, splits=None):
     with st.container(key="hero_shell"):
         artwork = artwork_path("chapter_1")
         if artwork:
@@ -60,7 +59,10 @@ def hero(dates=None, mock=False, source=None):
                         st.info(T["source_real"])
                     else:
                         st.warning(T["unknown_source"])
-                day = date_column.selectbox(T["date"], dates, index=len(dates)-1, key="session_day", disabled=st.session_state.get('view_mode')==T['live_mode']) if dates else None
+                splits=splits or {}
+                day = date_column.selectbox(T["date"], dates, index=None if 'session_day' in st.session_state else len(dates)-1, key="session_day",
+                    format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,
+                    disabled=st.session_state.get('view_mode')==T['live_mode']) if dates else None
                 if refresh_column.button(T["refresh"], key="refresh", width="stretch", icon="🔄"):
                     st.cache_data.clear()
                     st.rerun()
@@ -307,6 +309,8 @@ def validation(path, params, cfg):
     if not evaluation:
         st.info(T["no_evaluate"])
     else:
+        st.caption(f"Kiểm chứng cố định {len(evaluation['train_days'])+len(evaluation['test_days'])} phiên; không thay đổi theo ngày đang xem. "
+                   'Train: '+', '.join(evaluation['train_days'])+' · Test: '+', '.join(evaluation['test_days']))
         st.info(evaluation["conclusion"])
         scopes=["all"]+[scope for scope in evaluation["groups"] if scope!="all"]
         def scope_label(value):
@@ -361,10 +365,10 @@ def validation(path, params, cfg):
     st.write(T["limits_body"].format(n_test_days=len(params.get("test_days",[])) or cfg["validation"]["n_test_days"]))
 
 
-def render(path,cfg, *, archived=False):
+def render(path,cfg):
     apply_pending()
     apply_theme()
-    direct=mode_controls(path,archived=archived)
+    direct=mode_controls(path)
     if direct:
         st.session_state['playing']=False
     if not path.exists():
@@ -373,6 +377,12 @@ def render(path,cfg, *, archived=False):
         footer()
         return
     models=table(path,"models")
+    official_params={}
+    for record in models.to_dict('records'):
+        candidate=json.loads(record['params_json'])
+        if candidate.get('evaluation'):
+            official_params=candidate
+            break
     state=live_state(path) if direct else None
     if state and state['trading_date']==now_vietnam().date().isoformat():
         snapshot=json.loads(state['model_json'])
@@ -397,7 +407,9 @@ def render(path,cfg, *, archived=False):
         st.session_state['session_day']=dates[0]
     elif dates and st.session_state.get('session_day') not in dates:
         st.session_state['session_day']=dates[-1]
-    day=hero(dates,mock,source)
+    split={date:kind for kind,key in (('train','train_days'),('test','test_days'))
+           for date in (official_params or params).get(key,[])}
+    day=hero(dates,mock,source,split)
     if not dates:
         st.info(T["empty"])
         footer()
@@ -429,10 +441,7 @@ def render(path,cfg, *, archived=False):
         st.info(T["no_model"])
         if not grid.empty:
             daily=fallback_scores(grid,cfg["features"]["w_minutes"])
-    if daily.empty or grid.empty:
-        st.info(T["empty"])
-        footer()
-        return
+    empty=daily.empty or grid.empty
     quality=quality_all[quality_all["trading_date"]==day]
     st.session_state["timer_active"]=bool(st.session_state.get("playing"))
     tabs=st.tabs(TABS,key="chapter",on_change="rerun")
@@ -440,18 +449,24 @@ def render(path,cfg, *, archived=False):
         @st.fragment(run_every=replay_interval() if st.session_state.get("playing") and not direct else None,key="market_playback")
         def live_market():
             try:
-                market(path,day,daily,quality,models.empty,params,cfg,dates,sorted(grid['slot'].unique()) if direct else None)
+                if empty:
+                    st.info(T['empty'])
+                else:
+                    market(path,day,daily,quality,models.empty,params,cfg,dates,sorted(grid['slot'].unique()) if direct else None)
             except Exception:
                 logging.getLogger(__name__).exception("Market view failure")
                 st.error(T["error"])
         live_market()
         footer()
     with tabs[1]:
-        detail(daily,grid,params,model_cfg,cfg)
+        if empty:
+            st.info(T['empty'])
+        else:
+            detail(daily,grid,params,model_cfg,cfg)
         journey(2)
         footer()
     with tabs[2]:
-        validation(path,params if not models.empty else {},cfg)
+        validation(path,official_params or (params if not models.empty else {}),cfg)
         footer()
 
 
@@ -459,9 +474,12 @@ def main():
     st.set_page_config(page_title=T["title"],page_icon="◈",layout="wide",initial_sidebar_state="expanded")
     try:
         cfg=load_config()
-        current=Path(os.environ.get("HCT_DB",ROOT/cfg["paths"]["hct_db"]))
-        path,archived=dataset_picker(ROOT,current,explicit=bool(os.environ.get('HCT_DB')),live_path=ROOT/cfg['paths']['hct_db'])
-        render(path,cfg,archived=archived)
+        path=Path(os.environ.get("HCT_DB",ROOT/cfg["paths"]["hct_db"]))
+        # Retire the archive override suggested by the previous UI: the
+        # dashboard now uses the unified configured DB, not a second archive.
+        if path.name=='hct_official.db' and path.parent.name.startswith('official_real_'):
+            path=ROOT/cfg['paths']['hct_db']
+        render(path,cfg)
     except Exception:
         logging.getLogger(__name__).exception("Dashboard query/render failure")
         st.error(T["error"])

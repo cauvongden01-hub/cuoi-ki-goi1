@@ -38,6 +38,11 @@ def session_dates(path):
     return read(str(path), "SELECT DISTINCT trading_date FROM grid_states ORDER BY trading_date", stamp=stamp)["trading_date"].tolist()
 
 
-def latest_event(path, day):
-    frame = read(str(path), "SELECT MAX(event_ts) AS event_ts FROM book_events WHERE trading_date=?", (day,), version(path))
+def latest_event(path, day, cutoff=None):
+    # ix_be(symbol,trading_date,event_ts) supports one index seek per symbol.
+    # A day-only MAX otherwise scans millions of rows and blocks every chapter.
+    bound=' AND b.event_ts<=?' if cutoff else ''
+    frame = read(str(path), 'SELECT MAX((SELECT MAX(b.event_ts) FROM book_events b '
+                 'WHERE b.symbol=s.symbol AND b.trading_date=?'+bound+')) AS event_ts FROM securities s',
+                 (day,cutoff) if cutoff else (day,), version(path))
     return frame.iloc[0]["event_ts"] if not frame.empty else None

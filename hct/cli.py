@@ -32,7 +32,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Sức mạnh hàng chờ — xử lý SQLite ngoại tuyến/trực tiếp")
     parser.add_argument("--config", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo", "live", "collect"):
+    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo", "live", "collect", "batch"):
         sub = commands.add_parser(name)
         sub.add_argument("--db", type=Path)
         if name != "mock":
@@ -44,12 +44,17 @@ def main(argv=None):
         if name == "collect":
             sub.add_argument("--env-file", type=Path, default=Path('.env'))
             sub.add_argument("--ignore-hours", action="store_true", help="Watchdog ngoài giờ; vẫn dừng lúc 15:00")
+        if name == 'batch':
+            sub.add_argument('--frozen-model',type=Path,required=True)
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     raw = getattr(args, "raw", None) or Path(cfg["paths"]["raw_db"])
     db = args.db or Path(cfg["paths"]["hct_db"])
     try:
-        if args.command == "collect":
+        if args.command == 'batch':
+            from hct.batch import build_batch
+            print(json.dumps(build_batch(raw,db,args.frozen_model,cfg),ensure_ascii=False,indent=2))
+        elif args.command == "collect":
             from hct.collector import collect
             import logging
             logging.basicConfig(level=logging.INFO, format='%(message)s')
