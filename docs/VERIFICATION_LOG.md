@@ -170,3 +170,28 @@ Giai đoạn 2 chỉ kiểm bằng fixture và dữ liệu mô phỏng, chưa ki
 Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ngắt 10:20–10:23 ngày 2026-11-03; cờ `gap` dùng mọi tin raw, kể cả tin bị loại và kênh khác. Không dùng mức độ thưa của riêng một mã để suy ra mất dữ liệu. U2 vẫn theo giả định mock, không suy đoán hành vi thật lúc ATO/ATC.
 
 `TODO(decision)` của giai đoạn 3: câu “im lặng >90 giây” không trùng hoàn toàn với khoảng được định nghĩa cụ thể `(t−90s, t]`. Hiện theo khoảng này và công cụ tham chiếu: tin đúng tại `t−90s` không nằm trong cửa sổ. Đã có kiểm thử biên tại 90 giây và lệch 1 mili giây. `gap_slots` đếm mốc thiếu dữ liệu toàn thị trường một lần mỗi ngày, không nhân với số mã.
+## Rà soát giao diện toàn bộ — 25/11/2026
+
+- Chỉ thay trình bày Streamlit/theme, định dạng bảng và biểu đồ từ số đã lưu.
+  Đồng nhất banner 48 px, font Việt Be Vietnam Pro (Google Fonts + bản cục bộ
+  SIL OFL), thẻ/expander và lưới desktop. Sửa phần chất lượng bị cắt dòng cuối.
+- Dùng một hàm bảng chung cho cả ba chương: màu Phía/Mức/cảnh báo, dòng chọn,
+  dấu `—`, số làm tròn khi hiển thị, CSV giữ số đầy đủ. Giữ chọn dòng/sắp xếp,
+  thêm chọn ô mở đúng mã. Native canvas không có badge HTML/tooltip từng ô;
+  dùng ô nền màu và trợ giúp tiêu đề cột, không thêm component/thư viện app.
+- Biểu đồ thêm vùng q33/q67 đã lưu, hover từng mã, S/cảnh báo và Q/D chung thời
+  gian, AUC/Brier và độ nhạy. Sửa vị trí nhãn nhóm dưới 20 quan sát. Chỉ vẽ CI
+  đã tồn tại (AUC S); không tính thêm CI baseline/Brier hoặc chạy lại evaluate.
+- Python Playwright + Edge headless, không Computer Use: 24 ảnh trước và 24
+  ảnh sau cho ngày 17/23, ba chương, 1440/1920 px, 100%/67% (viewport/DPR tương
+  đương). Mở ảnh và chỉnh tiếp; ảnh ở `out/ui_check/`, hướng dẫn/giới hạn ở
+  [UI_VISUAL_QA.md](UI_VISUAL_QA.md).
+- Đối chiếu chỉ đọc DB: `models` (1), `scores` (6084), `observations` (310),
+  `eval_results` (131) khớp từng giá trị với DB kiểm chứng chính thức. Không
+  sửa raw, golden, schema, công thức, mốc hoặc ngưỡng; không đọc khóa/gọi API.
+- Kiểm tra headless đã mở đúng mã DCL, hiện hover Mã/S/Q, nhãn nhóm nhỏ và
+  tải đúng CSV đầy đủ số (AUC S khớp 0.9296618357487922).
+- Không có `TODO(decision)` mới; không chạm mục [U]; chưa làm Giai đoạn 7.
+- Kiểm thử cuối: `python -m pytest -q -p no:cacheprovider` — **244 passed in
+  645.65s (10:45)**, gồm AppTest/golden/reproducibility và SDK giả. Log ở
+  `out/ui_check/pytest_final.txt` (UTF-8).

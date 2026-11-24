@@ -1,12 +1,31 @@
 """Local CSS only: pastel chapters, readable cards and a dark sidebar."""
 import streamlit as st
+import base64
+from pathlib import Path
 from .artwork import artwork_uri
 
 from .design_system import CSS
 
 
+@st.cache_data(show_spinner=False)
+def local_fonts(signature):
+    rules=[]
+    for filename,weight,mtime,size in signature:
+        encoded=base64.b64encode(Path(filename).read_bytes()).decode('ascii')
+        rules.append("@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:"+str(weight)+
+                     ";font-display:swap;src:url(data:font/ttf;base64,"+encoded+") format('truetype');}")
+    return '<style>'+''.join(rules)+'</style>'
+
+
 def apply_theme():
+    st.markdown('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap">',unsafe_allow_html=True)
     st.markdown(CSS, unsafe_allow_html=True)
+    fonts=Path(__file__).parent/'assets/fonts'
+    signature=tuple((str(path),weight,path.stat().st_mtime_ns,path.stat().st_size)
+                    for name,weight in (('Regular',400),('SemiBold',600),('Bold',700))
+                    if (path:=fonts/f'BeVietnamPro-{name}.ttf').is_file())
+    if signature:
+        st.markdown(local_fonts(signature),unsafe_allow_html=True)
     background = artwork_uri("background")
     if background:
         st.markdown('<style>[data-testid="stAppViewContainer"]{background:#fbf7fc;}'

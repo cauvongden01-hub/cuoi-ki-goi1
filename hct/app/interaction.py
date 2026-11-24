@@ -13,7 +13,9 @@ def queue_symbol(symbol):
 
 def select_row(table_key, symbols):
     value = st.session_state.get(table_key, {})
-    rows = value.get("selection", {}).get("rows", [])
+    selection=value.get('selection',{})
+    cells=selection.get('cells',[])
+    rows = [cells[0][0]] if cells else selection.get('rows',[])
     if rows and 0 <= rows[0] < len(symbols):
         queue_symbol(symbols[rows[0]])
 

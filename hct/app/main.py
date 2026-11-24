@@ -21,13 +21,18 @@ from hct.app.modes import mode_controls, live_state
 from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
                                  playback_start, playback_stop, playback_step, replay_interval)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
-                           fallback_scores, distribution, comparison_chart, auc_chart)
+                           fallback_scores, distribution, comparison_chart, auc_chart, sensitivity_chart)
+from hct.app.tables import render_table
 from hct.config import load_config
 from hct.timeutil import now_vietnam, parse_ts
 
 
 def footer():
     st.markdown('<div class="hct-footer">' + html.escape(T["disclaimer"]) + '</div>', unsafe_allow_html=True)
+
+
+def plot_chart(fig, **kwargs):
+    return st.plotly_chart(fig,config={'displayModeBar':False,'scrollZoom':True,'displaylogo':False},**kwargs)
 
 
 def heading(number, title, subtitle=""):
@@ -43,7 +48,7 @@ def hero(dates=None, mock=False, source=None, splits=None):
         if artwork:
             with st.container(key="hero_artwork"):
                 st.image(str(artwork), width="stretch")
-        title, controls = st.columns([1.6, 1.4], gap="large", vertical_alignment="center")
+        title, controls = st.columns([1.2, 1.6], gap="large", vertical_alignment="center")
         with title:
             st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE</div><h1>' +
                         html.escape(T["title"]) + '</h1><p>' + html.escape(T["hero"]) + '</p></div>', unsafe_allow_html=True)
@@ -51,7 +56,7 @@ def hero(dates=None, mock=False, source=None, splits=None):
             if dates is None:
                 return None
             with st.container(key="hero_controls"):
-                badge, date_column, refresh_column = st.columns([1.45, 1.2, 1], vertical_alignment="center")
+                badge, date_column, refresh_column = st.columns([1.15, 1.75, 1], vertical_alignment="center")
                 with badge:
                     if mock:
                         st.warning(T["source"], icon="🧪")
@@ -62,6 +67,7 @@ def hero(dates=None, mock=False, source=None, splits=None):
                 splits=splits or {}
                 day = date_column.selectbox(T["date"], dates, index=None if 'session_day' in st.session_state else len(dates)-1, key="session_day",
                     format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,
+                    label_visibility='collapsed',
                     disabled=st.session_state.get('view_mode')==T['live_mode']) if dates else None
                 if refresh_column.button(T["refresh"], key="refresh", width="stretch", icon="🔄"):
                     st.cache_data.clear()
@@ -117,7 +123,7 @@ def render_quality(path, day, quality, cfg):
         rendered_rows.append(f'<div class="hct-quality-row"><span class="hct-quality-label"><span class="hct-dot {tone}"></span>{html.escape(label)}</span><strong>{shown}</strong></div>')
     st.markdown('<div class="hct-quality-rows">' + ''.join(rendered_rows) + '</div>', unsafe_allow_html=True)
     with st.expander(T["not_scored"] + " · " + T["quality"]):
-        st.dataframe(quality_frame(quality), hide_index=True, width="stretch")
+        render_table(quality_frame(quality))
     stamp = latest_event(path, day)
     if stamp:
         st.caption(T["latest"].format(stamp=stamp))
@@ -141,8 +147,7 @@ def render_experiment(frame):
             st.info(T["experiment_empty"])
             return
         st.caption(T["normalised_weights"])
-        st.dataframe(preview.rename(columns={"symbol":T["symbol"], "s":T["official_s"], "s_preview":T["preview_s"]}),
-                     hide_index=True, width="stretch",
+        render_table(preview.rename(columns={"symbol":T["symbol"], "s":T["official_s"], "s_preview":T["preview_s"]}),
                      column_config={T["official_s"]:st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f",color="#a586c7"),
                                     T["preview_s"]:st.column_config.ProgressColumn(min_value=0,max_value=100,format="%.1f",color="#e4a361")})
 
@@ -172,7 +177,7 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slo
     with control_area:
         timeline, filters = st.columns([1.45,1],gap="medium")
         with timeline:
-            control, play, stop = st.columns([6, 1, 1])
+            control, play, stop = st.columns([4.5, 1.6, 1.6],vertical_alignment='bottom')
             control.select_slider(T["time"], options=slots, key="moment", help=T["play_help"],disabled=direct)
             play.button(T["play"], key="play", on_click=playback_start, args=(slots,), disabled=direct or st.session_state.get("playing",False))
             stop.button(T["stop"], key="stop", on_click=playback_stop, disabled=direct or not st.session_state.get("playing",False))
@@ -213,30 +218,13 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slo
                 st.info(T["filter_empty"])
             selector = "|".join([day,st.session_state["moment"],side,band,str(only_alerts),search])
             table_key = "market_table_" + selector
-            def cell_style(value):
-                if value == SIDES["CEIL"]:
-                    return "background-color:#EBDDFA;color:#6336AA;font-weight:650;"
-                if value == SIDES["FLOOR"]:
-                    return "background-color:#FFE6D4;color:#954C25;font-weight:650;"
-                if value in (BANDS["MANH"], FLOOR_BANDS["MANH"]):
-                    return "background-color:#E2EFE5;color:#315E41;font-weight:650;"
-                if value == BANDS["TRUNG_BINH"]:
-                    return "background-color:#EDE7F7;color:#625079;"
-                return "background-color:#FFF1D9;color:#806126;"
-            styled = display.style.map(cell_style, subset=["Phía", "Mức"])
-            st.dataframe(styled,hide_index=True,width="stretch",key=table_key,selection_mode="single-row",
-                         on_select=lambda key=table_key,names=filtered["symbol"].tolist():select_row(key,names),row_height=46,
-                         column_config={"S":st.column_config.ProgressColumn("S",min_value=0,max_value=100,format="%.1f",color="#9d65d9",help=HELP["s"]),
-                                        "Q":st.column_config.NumberColumn(format="%d",help=HELP["q"]),
-                                        "R":st.column_config.NumberColumn(format="%.3f",help=HELP["r"]),
-                                        "T":st.column_config.NumberColumn(format="%.3f",help=HELP["t"]),
-                                        "D (phút)":st.column_config.NumberColumn(format="%d",help=HELP["d"]),
-                                        "ΔS":st.column_config.NumberColumn(format="%+.2f",help=HELP["delta_s"])})
+            render_table(display,key=table_key,low=params.get('q33'),high=params.get('q67'),selection_mode=['single-row','single-cell'],
+                         on_select=lambda key=table_key,names=filtered["symbol"].tolist():select_row(key,names))
             download(display,T["list"],"current")
         with st.expander(T["not_scored"]):
             rejected=current[current["status"]!="OK"][["symbol","status"]].copy()
             rejected["status"]=rejected["status"].map(STATUS).fillna(T["no_limit"])
-            st.dataframe(rejected.rename(columns=COLUMNS),hide_index=True,width="stretch")
+            render_table(rejected.rename(columns=COLUMNS))
         render_experiment(filtered)
         with st.expander(T["guide"]):
             st.write(T["guide_body"])
@@ -245,7 +233,9 @@ def market(path, day, daily, quality, models_empty, params, cfg, dates, live_slo
         with st.container(border=True,key="distribution_card"):
             st.subheader(T["distribution"],help=HELP["s"])
             if filtered["s"].notna().any():
-                st.plotly_chart(distribution(filtered,params),width="stretch",key="score_distribution")
+                selected=list(dict.fromkeys([st.session_state.get('detail_symbol','')]+st.session_state.get('compare_symbols',[])))
+                plot_chart(distribution(filtered,params,selected),width="stretch",key="score_distribution")
+                st.caption('Nền theo q33/q67 đã fit; cột là số mã, chấm bên dưới để xem mã, S và Q. Đường dọc đánh dấu mã đang chọn.')
             else:
                 st.info(T["distribution_empty"])
         with st.container(border=True,key="quality_card"):
@@ -275,7 +265,8 @@ def detail(daily, grid, params, model_cfg, cfg):
         st.info(T["no_limit"])
     merged=merged_detail(selected_grid,selected)
     with st.container(border=True,key="story_card"):
-        st.plotly_chart(chart_series(merged,params.get("q33"),params.get("q67")),width="stretch",key="symbol_story")
+        plot_chart(chart_series(merged,params.get("q33"),params.get("q67")),width="stretch",key="symbol_story")
+        st.caption('Rê cùng một mốc để đọc S, Q và D; nền phân mức theo q33/q67, tam giác đỏ là cảnh báo ΔS. Gap không được nối.')
         st.caption(T["gap"])
         scored=selected.dropna(subset=["s"])
         if not scored.empty:
@@ -296,9 +287,9 @@ def detail(daily, grid, params, model_cfg, cfg):
         if compare:
             compare_grid=grid[grid["symbol"].isin(compare)].sort_values(["symbol","slot"])
             compare_scores=daily[daily["symbol"].isin(compare)]
-            st.plotly_chart(comparison_chart(merged_detail(compare_grid,compare_scores),compare),width="stretch",key="symbol_comparison")
+            plot_chart(comparison_chart(merged_detail(compare_grid,compare_scores),compare),width="stretch",key="symbol_comparison")
     frame=merged[["slot","q","r","t","d","s","delta_s","gap"]].rename(columns=COLUMNS)
-    st.dataframe(frame,hide_index=True,width="stretch")
+    render_table(frame,low=params.get('q33'),high=params.get('q67'))
     download(frame,T["chapter_2"],"detail")
     display_terms()
 
@@ -320,12 +311,12 @@ def validation(path, params, cfg):
         with st.container(border=True,key="validation_card"):
             st.subheader(T["metrics"])
             comparison=metric_table(methods)
-            st.dataframe(comparison,hide_index=True,width="stretch")
-            download(comparison,T["metrics"],"comparison")
+            render_table(comparison,best=True)
+            download(pd.DataFrame(methods),T["metrics"],"comparison")
             if all(row["n_events"]<cfg["validation"]["min_events_per_group"] for row in methods):
                 st.info(T["small"])
-            else:
-                st.plotly_chart(auc_chart(methods),width="stretch",key="group_auc")
+            plot_chart(auc_chart(methods),width="stretch",key="group_auc")
+            st.caption('AUC càng cao, Brier càng thấp càng tốt trên mẫu này. Thanh sai số chỉ vẽ khi CI đã được lưu; không ước lượng thêm CI.')
             st.caption(T["missing_ci"])
         with st.expander(T["by_scope"]):
             grouped=[]
@@ -336,7 +327,7 @@ def validation(path, params, cfg):
                 grouped.append({T["scope"]:scope_label(name),T["auc"]:row["auc"],T["events"]:row["n_events"],
                                 T["note"]:T["small"] if row["note"]=="chua_ket_luan" else T["one_class"] if row["auc"] is None else ""})
             groups=pd.DataFrame(grouped)
-            st.dataframe(groups,hide_index=True,width="stretch")
+            render_table(groups)
             download(groups,T["by_scope"],"groups")
         alerts=evaluation["alert"]
         with st.container(border=True,key="alert_card"):
@@ -344,11 +335,13 @@ def validation(path, params, cfg):
             if alerts["note"]:
                 st.info(T["small"])
             alert_frame=pd.DataFrame([{label:alerts[key] for key,label in ALERT_COLUMNS.items()}])
-            st.dataframe(alert_frame,hide_index=True,width="stretch")
+            render_table(alert_frame)
             download(alert_frame,T["alerts"],"alerts")
         with st.expander(T["sensitivity"],expanded=True):
             variants=pd.DataFrame(evaluation["sensitivity"]).rename(columns=COLUMNS)
-            st.dataframe(variants,hide_index=True,width="stretch")
+            render_table(variants)
+            plot_chart(sensitivity_chart(evaluation['sensitivity']),width='stretch',key='sensitivity_chart')
+            st.caption('Mỗi điểm là một biến thể đã định trước; so S với raw_Q, không chọn lại trọng số từ kết quả này.')
             download(variants,T["sensitivity"],"sensitivity")
             if evaluation["sensitivity_range"]:
                 lo,hi=evaluation["sensitivity_range"]
@@ -358,7 +351,7 @@ def validation(path, params, cfg):
             quality=table(path,"data_quality")
             if not quality.empty:
                 shown=quality_frame(quality)
-                st.dataframe(shown,hide_index=True,width="stretch")
+                render_table(shown)
                 download(shown,T["quality"],"quality")
             st.caption(T["rest_unavailable"])
     st.subheader(T["limits"])

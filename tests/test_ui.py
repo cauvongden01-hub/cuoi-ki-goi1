@@ -149,7 +149,7 @@ def test_observation_moment_updates_real_table_cards_and_distribution(demo_run, 
     expected = [sum(row[1]=="CEIL" for row in rows),sum(row[1]=="FLOOR" for row in rows),sum(row[3]=="MONG" for row in rows),sum(row[4] for row in rows)]
     assert [int(metric.value) for metric in app.tabs[0].metric[:4]] == expected
     chart = next(p for p in app.get("plotly_chart") if p.proto.id.endswith("score_distribution"))
-    assert sum(len(trace["x"]) for trace in json.loads(chart.proto.spec)["data"]) == len(frame)
+    assert sum(len(trace["x"]) for trace in json.loads(chart.proto.spec)["data"] if trace['type']=='histogram') == len(frame)
 
 
 def test_filters_apply_together_and_empty_result(demo_run,monkeypatch):
@@ -167,11 +167,12 @@ def test_filters_apply_together_and_empty_result(demo_run,monkeypatch):
     assert not app.exception and not app.error
     assert app.tabs[0].dataframe[0].value["Mã"].tolist()==[symbol]
     app.text_input(key="symbol_search").set_value("NO-SUCH-SYMBOL").run()
-    assert app.tabs[0].dataframe[0].value.empty
+    assert not any(element.key and element.key.startswith('market_table_') for element in app.tabs[0].dataframe)
     assert TEXT["filter_empty"] in [i.value for i in app.info]
 
 
-def test_dataframe_row_selection_opens_exact_symbol(demo_run,monkeypatch):
+@pytest.mark.parametrize('selection_type',['row','cell'])
+def test_dataframe_row_selection_opens_exact_symbol(demo_run,monkeypatch,selection_type):
     app=run_app(demo_run["db"],monkeypatch)
     frame=app.tabs[0].dataframe[0]
     index=min(1,len(frame.value)-1)
@@ -182,7 +183,7 @@ def test_dataframe_row_selection_opens_exact_symbol(demo_run,monkeypatch):
     widget=next((w for w in states.widgets if w.id==frame.proto.id),None)
     if widget is None:
         widget=states.widgets.add(id=frame.proto.id)
-    widget.string_value=json.dumps({"selection":{"rows":[index],"columns":[],"cells":[]}})
+    widget.string_value=json.dumps({"selection":{"rows":[index] if selection_type=='row' else [],"columns":[],"cells":[[index,'Mã']] if selection_type=='cell' else []}})
     app._run(states)
     assert not app.exception and not app.error
     assert app.session_state["chapter"]==TABS[1]
