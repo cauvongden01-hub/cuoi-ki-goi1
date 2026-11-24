@@ -1,4 +1,4 @@
-"""Offline and read-only SQLite tailing commands. No API connections."""
+"""Offline analytics, SQLite live processing and explicit market collection."""
 import argparse
 from copy import deepcopy
 import json
@@ -32,7 +32,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Sức mạnh hàng chờ — xử lý SQLite ngoại tuyến/trực tiếp")
     parser.add_argument("--config", type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo", "live"):
+    for name in ("mock", "clean", "grid", "score", "evaluate", "export", "demo", "live", "collect"):
         sub = commands.add_parser(name)
         sub.add_argument("--db", type=Path)
         if name != "mock":
@@ -41,12 +41,20 @@ def main(argv=None):
             sub.add_argument("--out", type=Path)
         if name == "live":
             sub.add_argument("--every", type=float, default=30)
+        if name == "collect":
+            sub.add_argument("--env-file", type=Path, default=Path('.env'))
+            sub.add_argument("--ignore-hours", action="store_true", help="Watchdog ngoài giờ; vẫn dừng lúc 15:00")
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     raw = getattr(args, "raw", None) or Path(cfg["paths"]["raw_db"])
     db = args.db or Path(cfg["paths"]["hct_db"])
     try:
-        if args.command == "mock":
+        if args.command == "collect":
+            from hct.collector import collect
+            import logging
+            logging.basicConfig(level=logging.INFO, format='%(message)s')
+            collect(args.db or raw, cfg, env_path=args.env_file, ignore_hours=args.ignore_hours)
+        elif args.command == "mock":
             from hct.sources.mock import generate_mock
             generate_mock(args.db or raw)
         elif args.command == "clean":

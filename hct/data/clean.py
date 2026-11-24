@@ -132,6 +132,10 @@ def clean(raw, out, config=None, *, source: Source | None = None):
         reader.row_factory = sqlite3.Row
         reader.execute("PRAGMA query_only=ON")
         ctx = load_context(reader)
+        for (raw_day,) in reader.execute('SELECT DISTINCT trading_day FROM raw_messages'):
+            day = normalize_day(raw_day)
+            if not any(master_day == day for master_day, _ in ctx.master):
+                LOGGER.warning('Thiếu master_snapshot ngày %s; ngày chưa dùng được để chấm điểm', day)
         rows = reader.execute("SELECT * FROM raw_messages ORDER BY id")
         init_db(out)
         with closing(sqlite3.connect(out)) as writer, writer:

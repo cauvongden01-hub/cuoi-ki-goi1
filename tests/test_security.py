@@ -26,9 +26,9 @@ def test_ignore_sensitive_paths():
     assert all(pattern in patterns for pattern in (".env", "data/", "*.db"))
 
 
-def test_offline_runtime_has_no_market_sdk_or_connection_code():
+def test_sdk_boundary_is_market_only_and_offline_runtime_stays_isolated():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
-    assert "ssi-" not in requirements and "signalr" not in requirements
+    assert 'ssi-sdk' in requirements and 'ssi-fc-data' not in requirements and "signalr" not in requirements
     for path in (ROOT / "hct").rglob("*.py"):
         source = path.read_text(encoding="utf-8")
         assert "fc-data.ssi.com.vn" not in source
@@ -39,7 +39,16 @@ def test_offline_runtime_has_no_market_sdk_or_connection_code():
                 modules.extend(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 modules.append(node.module)
-        assert not any(name.startswith(("ssi", "signalr", "requests", "httpx", "socket")) for name in modules), path
+                if node.module.startswith('ssi'):
+                    assert path.relative_to(ROOT).as_posix() == 'hct/sources/ssi.py'
+                    allowed = {'Config','Auth','Data','Stream'} if node.module=='ssi_sdk' else {'Board'} if node.module=='ssi_sdk.enums' else set()
+                    assert {alias.name for alias in node.names} <= allowed
+            if isinstance(node, (ast.Name,ast.Attribute)):
+                name = node.id if isinstance(node,ast.Name) else node.attr
+                assert not name.startswith(('place_','subscribe_orders','subscribe_positions'))
+                assert name not in {'Trading','trading_ws','private_key'}
+        assert not any(name.startswith(("signalr", "requests", "httpx", "socket")) for name in modules), path
+        assert not any(name.startswith('ssi') for name in modules) or path.name=='ssi.py'
 
 
 def test_mock_config_does_not_load_dotenv(monkeypatch):
@@ -48,3 +57,12 @@ def test_mock_config_does_not_load_dotenv(monkeypatch):
         raise AssertionError("Offline configuration must not load secrets")
     monkeypatch.setattr(config, "load_env", forbidden)
     assert config.load_config()["market"] == "HOSE"
+
+
+def test_git_does_not_track_secret_files_or_databases():
+    import subprocess
+    result=subprocess.run(['git','-c',f'safe.directory={ROOT.as_posix()}',
+                           'ls-files','-z'],cwd=ROOT,capture_output=True,check=True)
+    paths=result.stdout.decode('utf-8').split('\0')
+    assert not [path for path in paths if path and
+                (Path(path).name=='.env' or path.startswith('data/') or path.endswith('.db'))]
