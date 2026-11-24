@@ -18,6 +18,7 @@ from hct.app.strings_vi import TEXT as T, TABS, SIDES, BANDS, FLOOR_BANDS, STATU
 from hct.app.theme import apply_theme
 from hct.app.artwork import artwork_path, artwork_uri
 from hct.app.modes import mode_controls, live_state
+from hct.app.datasets import dataset_picker
 from hct.app.interaction import (apply_pending, jump, select_row, filter_scores, preview_weights,
                                  playback_start, playback_stop, playback_step, replay_interval)
 from hct.app.views import (band_text, quality_frame, present_scores, chart_series, metric_table,
@@ -360,10 +361,10 @@ def validation(path, params, cfg):
     st.write(T["limits_body"].format(n_test_days=len(params.get("test_days",[])) or cfg["validation"]["n_test_days"]))
 
 
-def render(path,cfg):
+def render(path,cfg, *, archived=False):
     apply_pending()
     apply_theme()
-    direct=mode_controls(path)
+    direct=mode_controls(path,archived=archived)
     if direct:
         st.session_state['playing']=False
     if not path.exists():
@@ -458,7 +459,9 @@ def main():
     st.set_page_config(page_title=T["title"],page_icon="◈",layout="wide",initial_sidebar_state="expanded")
     try:
         cfg=load_config()
-        render(Path(os.environ.get("HCT_DB",ROOT/cfg["paths"]["hct_db"])),cfg)
+        current=Path(os.environ.get("HCT_DB",ROOT/cfg["paths"]["hct_db"]))
+        path,archived=dataset_picker(ROOT,current,explicit=bool(os.environ.get('HCT_DB')),live_path=ROOT/cfg['paths']['hct_db'])
+        render(path,cfg,archived=archived)
     except Exception:
         logging.getLogger(__name__).exception("Dashboard query/render failure")
         st.error(T["error"])

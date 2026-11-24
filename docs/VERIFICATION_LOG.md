@@ -1,5 +1,12 @@
 # Nhật ký xác minh dữ liệu thật
 
+## Giao diện chọn bộ dữ liệu — 24/11/2026
+
+- Thêm mục “Bộ dữ liệu” ở sidebar: chuyển giữa DB đang theo dõi và các bộ kiểm chứng đã hoàn tất. Khi không đặt `HCT_DB`, ưu tiên bộ kiểm chứng đã lưu mới nhất để xem đủ các phiên; vẫn tôn trọng DB được cấu hình rõ bằng biến môi trường. Nếu biến môi trường trỏ vào archive, vẫn có lựa chọn quay lại DB theo dõi trong cấu hình.
+- Chỉ phát hiện thư mục `data/official_real_*/` có manifest `complete` và DB dẫn xuất tồn tại; không nhập/sao chép/tính lại dữ liệu. Bộ kiểm chứng dùng chế độ phát lại, giữ danh sách ngày đã lưu; đổi bộ dữ liệu dừng phát và đặt lại ngày/mã/mốc để tránh trạng thái cũ không hợp lệ.
+- AppTest mới kiểm mặc định không cần biến môi trường, xử lý override đã trỏ vào archive, chuyển DB một phiên sang năm phiên, chọn ngày và chuyển lại; hash các DB không thay đổi. Không đổi công thức, golden hoặc kết quả kiểm chứng. Đây là sửa UI, không bắt đầu Giai đoạn 7.
+- Toàn bộ `python -m pytest -q`: **232 passed in 447.32s**, gồm AppTest mới/cũ, collector SDK giả, golden và reproducibility trên mock.
+
 ## Giai đoạn 6 — collector thị trường SSI v3, 24/11/2026
 
 **Đã kiểm bằng giả lập, chưa kiểm bằng dữ liệu thật.** Không chạy collector với SDK thật, không gọi API và không đọc khóa/.env thật. Không sửa bất kỳ `collect_v3.py` nào đang dùng; không chạy lại kiểm chứng chính thức hoặc phân tích bổ sung.

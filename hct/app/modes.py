@@ -39,8 +39,11 @@ def health(path, now=None):
             'stale':stamp is not None and (now-parse_ts(stamp)).total_seconds()>180}
 
 
-def mode_controls(path):
-    mode=st.radio(T['view_mode'],[T['replay_mode'],T['live_mode']],horizontal=True,key='view_mode')
+def mode_controls(path, *, archived=False):
+    choices=[T['replay_mode']] if archived else [T['replay_mode'],T['live_mode']]
+    if archived:
+        st.session_state['view_mode']=T['replay_mode']
+    mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode')
     active=mode==T['live_mode']
     @st.fragment(run_every=30 if active else None,key='live_health')
     def heartbeat():
