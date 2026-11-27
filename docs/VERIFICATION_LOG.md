@@ -254,3 +254,29 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - `python -m pytest -q -p no:cacheprovider`: **248 passed in 589.61s**.
   Log: `out/ui_check/pytest_tabs_final.txt`. Không có TODO(decision) mới,
   không chạm mục [U]. Bước kế tiếp: người dùng mở giao diện để sử dụng.
+
+### 27/11/2026 — Khôi phục phong cách ba chương và nền chuyển động
+
+- Khôi phục sidebar tím đậm ba chương, hero Bull & Bear 240–280 px, nguồn/
+  ngày/Làm mới cùng hàng; bỏ bốn tab chính ngang. Giữ 11 tab con, chú giải
+  và chất lượng ở tab cuối Chương 1. Một nút hành trình thật ở cuối khung,
+  chuyển vòng ba chương, giữ ngày/mã; một chân trang miễn trừ duy nhất.
+- Dùng GIF người dùng cung cấp tại `assets/bg/bg.gif` (sao chép nguyên byte),
+  hỗ trợ thêm WebM/MP4, phục vụ tĩnh, gradient dự phòng, công tắc bật/tắt,
+  giảm chuyển động và nền không chặn chuột. Hướng dẫn: README_assets.md.
+- Headless kiểm GIF giữ nguyên DOM khi đổi tab/mốc, nền không gây rerun,
+  chuyển chương giữ mã/ngày, chọn hàng mở đúng mã; WebM tổng hợp phát muted
+  và lặp qua static serving. Không dùng Computer Use hoặc API thật.
+- Ảnh các chương/tab con ngày 17 và 23/11, 1440×900 và 1920×1080, nền bật/
+  tắt lưu tại `out/ui_check/chapters/release/`. Báo cáo chi tiết và khác biệt
+  so với mockup: [UI_NARRATIVE_QA.md](UI_NARRATIVE_QA.md).
+- Đối chiếu chỉ đọc với DB chính thức: models (1), scores (6084),
+  observations (310), eval_results (131) khớp từng giá trị. Không đổi DB,
+  công thức, mốc, ngưỡng, golden, huấn luyện hoặc kết quả kiểm chứng.
+- `python -m pytest -q -p no:cacheprovider`: **254 passed in 807.47s**.
+  Log: `out/ui_check/pytest_narrative_final.txt` (UTF-8). Không có
+  TODO(decision) mới, không chạm mục [U]. Bước tiếp theo: người dùng dừng
+  Streamlit cũ rồi chạy `streamlit run hct/app/main.py` để nạp cấu hình tĩnh.
+- Hoàn tất ảnh ngày 28/11: 88/88 màn hình không cuộn trang/tràn ngang/cắt
+  nội dung, nguồn/ngày/Làm mới thẳng hàng. Đã xem bộ ảnh; gallery ở thư mục
+  release nêu trên, ảnh tổng hợp ở `out/ui_check/chapters/release_review/`.

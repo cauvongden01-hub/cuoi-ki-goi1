@@ -35,7 +35,7 @@ TEXT = {
     "stable": "Thứ tự so với raw_Q không đảo trong các cấu hình đã kiểm.",
     "unstable": "Thứ tự so với raw_Q có thể đảo hoặc chưa đủ dữ liệu; chưa kết luận vững.",
 }
-TABS = ("Thị trường", "Một mã", "Kiểm chứng", "Dữ liệu & giải thích")
+TABS = ("Thị trường", "Một mã", "Kiểm chứng")
 SIDES = {"CEIL": "🟣 Trần", "FLOOR": "🟠 Sàn", "CONTESTED": "Tranh chấp", "NONE": "Không kẹt"}
 BANDS = {"MANH": "◆ Dày", "TRUNG_BINH": "◐ Vừa", "MONG": "◇ Mỏng"}
 FLOOR_BANDS = BANDS.copy()

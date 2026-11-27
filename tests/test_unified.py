@@ -80,10 +80,6 @@ def test_every_day_has_interactive_detail_and_constant_validation(unified,monkey
             app.run()
             assert not app.exception and not app.error,(day,main,sub)
             assert_presentation(app)
-    app.session_state['chapter']=TABS[3]
-    app.run()
-    assert not app.exception and not app.error
-    assert_presentation(app)
     assert hashlib.sha256(unified.read_bytes()).digest()==before
 
 

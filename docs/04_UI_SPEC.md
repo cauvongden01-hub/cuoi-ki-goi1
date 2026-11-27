@@ -1,15 +1,20 @@
-# 04 — Giao diện một màn hình, cập nhật 27/11/2026
+# 04 — Ba chương, hero và tab con, cập nhật 27/11/2026
 
-Thay thế bố cục ba chương trước đây theo yêu cầu mới. Chỉ thay trình bày;
+Khôi phục phong cách ba chương theo yêu cầu mới, giữ cải tiến tab con. Chỉ thay trình bày;
 giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm chứng chính thức.
 Điểm vào vẫn là `streamlit run hct/app/main.py`.
 
 ## Khung chung
 
-- Bốn tab chính cố định phía trên, không sidebar điều hướng, không khối
-  “Tiếp tục hành trình”, không giới thiệu chương hoặc chất lượng dữ liệu lặp.
-- Header tối đa 120 px: tên, một pill nguồn đúng metadata real/mock, chế độ,
-  ngày có nhãn train/test, tốc độ phát lại, Làm mới, giờ cập nhật UTC+7.
+- Sidebar tím đậm: HCT ANALYTICS, ba chương xếp dọc, chương hiện tại nổi bật,
+  tốc độ phát lại, nút Chú giải chỉ số mở Chương 1 → Dữ liệu & giải thích,
+  công tắc nền động. Không có hàng tab chính ngang hoặc chương thứ tư.
+- Hero 240–280 px, ảnh Bull & Bear cục bộ phủ cover, giữ đầu con bò trong
+  khung, overlay đọc chữ. Tiêu đề lớn, dòng phụ; chế độ và giờ cập nhật gọn;
+  một pill nguồn đúng metadata real/mock, ngày train/test và Làm mới cùng hàng.
+- Tab con căn giữa ngay dưới hero, kiểu pill, fade 180 ms. Mỗi chương có
+  đúng một thẻ Tiếp tục hành trình thuộc khung trang, nằm sau nội dung tab;
+  nút thật chuyển vòng 1 → 2 → 3 → 1, giữ ngày và mã đã chọn.
 - Một footer cố định duy nhất: “Công cụ học thuật, không phải khuyến nghị
   đầu tư. Không đặt lệnh.”
 - Mỗi màn hình vừa 1440×900 và 1920×1080 ở 100%. Không ẩn nội dung tràn trang
@@ -19,7 +24,7 @@ giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm ch�
 
 ## Cấu trúc
 
-| Tab chính | Tab con | Nội dung |
+| Chương ở sidebar | Tab con | Nội dung |
 |---|---|---|
 | Thị trường | Tổng quan | 4 thẻ số, 12 mốc, Phát/Dừng, bộ lọc đồng thời, phân bố S |
 | | Danh sách mã | Bảng Q/R/T/D/S/ΔS/mức/cảnh báo; chọn dòng/ô mở đúng mã và ngày ở Một mã → Diễn biến; CSV số đầy đủ |
@@ -31,11 +36,24 @@ giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm ch�
 | | So sánh cặp | CSV paired bootstrap bổ sung đã lưu, xác thực cùng nguồn/model/split; bảng và biểu đồ hiệu AUC/CI, mốc 0 |
 | | Độ nhạy trọng số | Thanh trượt ghép F_R/F_T/F_D đã lưu để xem thử; đường độ nhạy chính thức không đổi |
 | | Giới hạn | Mẫu train/test, cơ cấu hai phía, ít cụm, không suy rộng/nhân quả, DEC-1, đánh giá cảnh báo đã lưu |
-| Dữ liệu & giải thích | — | Số tin nhận/chấp nhận/loại, lý do/chỉ số chất lượng; chú giải Q/R/T/D/S/ΔS, Mỏng/Vừa/Dày, cách chấm, nguồn, UTC+7 |
+| Thị trường | Dữ liệu & giải thích | Số tin nhận/chấp nhận/loại, lý do/chỉ số chất lượng; chú giải Q/R/T/D/S/ΔS, Mỏng/Vừa/Dày, cách chấm, nguồn, UTC+7 |
 
 Các mốc q33/q67 và cảnh báo chỉ đọc từ model đã lưu. Tên hiển thị Mỏng/Vừa/Dày
 không đổi mã band hoặc ngưỡng. Mọi số trong UI lấy từ DB hoặc artifact bổ sung
 đã xác thực; không chép số minh họa, không gọi API, không nạp khóa.
+
+## Nền chuyển động tùy chọn
+
+Nguồn `assets/bg/bg.gif`, `bg.webm`, `bg.mp4` theo thứ tự ưu tiên. Bản hiện
+tại dùng GIF người dùng cung cấp. File được phục vụ tĩnh bằng URL theo nội
+dung; `server.enableStaticServing=true`, thư mục phục vụ là `hct/app/static/`.
+Không có file thì dùng gradient tĩnh. Xem [README_assets.md](../README_assets.md).
+
+Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar, giữ tỷ lệ cover,
+`pointer-events:none`, lớp kem giảm tương phản và thẻ kính mờ. GIF dùng img;
+video dùng autoplay/loop/muted/playsinline. Không timer/rerun từ media.
+Giữ URL và DOM ổn định qua đổi tab/bộ lọc trong khả năng Streamlit. Công tắc
+tắt nền loại media khỏi DOM; giảm chuyển động ẩn media và tắt fade bằng CSS.
 
 ## Ngữ nghĩa cần giữ
 
@@ -68,12 +86,13 @@ thái riêng, không văng lỗi hay tạo điểm giả. Không dùng từ gợ
 
 ## Kiểm tra T-UI
 
-AppTest kiểm mọi tab/tab con cho cả 5 phiên, chọn mã/ngày/mốc/bộ lọc, live
+AppTest kiểm ba chương và mọi tab con cho cả 5 phiên, chọn mã/ngày/mốc/bộ lọc, live
 trống/cũ/bình thường, phát/dừng/tốc độ, dữ liệu nguồn đúng, CSV số đầy đủ,
-trọng số không đổi kết quả chính thức/DB, một footer, mỗi biểu đồ có chú
+trọng số không đổi kết quả chính thức/DB, nút tiếp tục và chú giải, nền có/không
+asset và cả ba định dạng, một footer, mỗi biểu đồ có chú
 thích, bảng không có None/nan trong phần hiển thị.
 
 `python tools/ui_tabs_check.py --phase after` dùng Playwright headless
 (không Computer Use), chụp đúng viewport 1440×900/1920×1080, không tăng chiều
-cao để che lỗi. Đo scroll, mép nội dung so với footer, header và khối chú
-thích; ảnh/JSON lưu `out/ui_check/tabs/after/`.
+cao để che lỗi. Đo scroll, mép nội dung so với footer, hero và media, chụp
+nền bật/tắt cho ngày 17 và 23/11; ảnh/JSON lưu `out/ui_check/chapters/after/`.

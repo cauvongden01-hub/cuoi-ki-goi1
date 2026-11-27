@@ -20,7 +20,7 @@ Không cần `.env` hay SDK để chạy mô phỏng. Giai đoạn 6 chưa tri�
 | `docs/01_SRS.md` | Quyết định đã chốt D1–D12, yêu cầu FR/NFR, tiêu chí nghiệm thu AC-1…AC-9 |
 | `docs/02_DATA_SPEC.md` | Sự thật về SSI (có nhãn đã/chưa xác minh), sự kiện chuẩn, quy tắc làm sạch, SQL, lưới thời gian, danh sách "chưa biết" U1–U13 |
 | `docs/03_FINANCE_SPEC.md` | Công thức R, T, D, S, mức, cảnh báo, nhãn, chia dữ liệu, kiểm chứng, số liệu vàng cho mock |
-| `docs/04_UI_SPEC.md` | 4 tab chính và tab con một màn hình, truy vấn chỉ đọc, trạng thái lỗi |
+| `docs/04_UI_SPEC.md` | 3 chương ở thanh bên, hero, tab con một màn hình, truy vấn chỉ đọc, trạng thái lỗi |
 | `fixtures/` | `finance_cases.json` (đáp án tính sẵn), `raw_sample.jsonl` + `raw_sample_context.json` + `expected_clean.json`, `golden_mock.json` |
 | `tools/` | `oracle.py`, `reference_pipeline.py` (đối chiếu), `make_fixtures.py`, `gen_mock.py` (sinh dữ liệu mô phỏng cùng định dạng thật), `inspect_v3.py` (báo cáo từ dữ liệu thật) |
 | `reference/` | `collect_v3.py` (bộ thu SSI v3, **đã chạy thật 17/11**), `snapshot_master.py`, `probe_v3.py` |
@@ -67,3 +67,11 @@ label: {state_at: "14:45:30", fallback_rest: false}   # theo giờ sàn; fallbac
 
 ## Hai mức xác minh (dùng trong báo cáo cuối công việc)
 **"đã kiểm bằng giả lập"** (mock, luồng giả, HTTP giả) khác **"đã kiểm bằng dữ liệu thật"**. Chỉ được ghi mức sau khi thật sự chạy với khóa SSI.
+
+## Giao diện và nền động
+
+Từ thư mục dự án, chạy `streamlit run hct/app/main.py`. Giao diện có ba
+chương ở sidebar, hero Bull & Bear và tab con. Nền GIF mặc định nằm tại
+`assets/bg/bg.gif`; công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
+tệp tĩnh; nếu Streamlit đang chạy từ trước, Ctrl+C rồi chạy lại lệnh trên.
+Hướng dẫn thay GIF/WebM/MP4 và giới hạn: [README_assets.md](README_assets.md).

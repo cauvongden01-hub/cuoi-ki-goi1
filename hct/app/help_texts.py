@@ -1,5 +1,9 @@
 """Single Vietnamese vocabulary shared by controls, columns and explanations."""
 HELP = {
+ 'chapter':'Mở chương này; giữ ngày và mã bạn đang xem.',
+ 'glossary':'Mở phần chất lượng dữ liệu và giải thích các chỉ số ở Chương 1.',
+ 'motion':'Bật nền chuyển động nhẹ. Tắt để tạm dừng và giảm tải máy; không ảnh hưởng số liệu.',
+ 'journey':'Chuyển sang chương kế tiếp, giữ ngày và mã đã chọn. Chương 3 quay về Chương 1.',
  'q':'Số cổ phiếu đang xếp hàng chờ ở giá trần/sàn.',
  'r':'Hàng chờ so với khối lượng giao dịch bình thường của mã; càng lớn càng dày. Không phải xác suất.',
  't':'Hàng chờ đang tăng hay giảm so với ít phút giao dịch trước (mặc định 5 phút).',

@@ -16,7 +16,7 @@ from hct.db import init_db
 APP = Path(__file__).resolve().parents[1] / "hct/app/main.py"
 
 def tab(app,label):
-    return next(t for t in app.tabs if t.label==label)
+    return app if label in TABS else next(t for t in app.tabs if t.label==label)
 
 def metrics_cells(app):
     import re,html
@@ -34,20 +34,21 @@ def test_three_tabs_and_simulation_data(demo_run, monkeypatch):
     before = hashlib.sha256(demo_run["db"].read_bytes()).digest()
     app = run_app(demo_run["db"], monkeypatch)
     assert not app.exception and not app.error
-    assert all(label in [t.label for t in app.tabs] for label in TABS)
+    assert len(TABS)==3 and all(app.button(key=f"nav_{i}") for i in range(3))
+    assert not any(t.label in TABS for t in app.tabs)
     assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)
-    assert len(app.tabs[0].dataframe[0].value) >= 1
+    assert len(app.dataframe[0].value) >= 1
     assert len(metrics_cells(app))==24
     assert len(app.tabs[0].metric)==4
-    assert not app.sidebar.button
-    assert not any(b.key and b.key.startswith('continue_') for b in app.button)
-    assert not app.tabs[0].get("image")  # Artwork belongs to the compact app header.
+    assert len(app.sidebar.button)==4
+    assert app.button(key='continue_chapter')
+    assert not app.get("image")  # Artwork belongs to the compact app header.
     assert hashlib.sha256(demo_run["db"].read_bytes()).digest() == before
-    app.selectbox[0].select("2026-11-03").run()
+    app.selectbox(key="session_day").select("2026-11-03").run()
     assert not app.exception and not app.error
     app.select_slider[0].set_value("13:30").run()
     assert not app.exception and not app.error
-    app.button[0].click().run()
+    app.button(key="refresh").click().run()
     assert not app.exception
 
 
@@ -75,7 +76,7 @@ def test_missing_models_keeps_queue_and_duration(demo_run, tmp_path, monkeypatch
     app = run_app(path, monkeypatch)
     assert not app.exception and not app.error
     assert TEXT["no_evaluate"] in [info.value for info in app.info]
-    frame = app.tabs[0].dataframe[0].value
+    frame = app.dataframe[0].value
     assert not frame.empty and frame["Q"].notna().any() and frame["D (phút)"].notna().any()
     assert frame["S"].isna().all() and frame["R"].isna().all() and frame["T"].isna().all()
 
@@ -112,7 +113,7 @@ def test_symbol_without_limit(demo_run, tmp_path, monkeypatch):
     app = run_app(path, monkeypatch)
     app.selectbox(key="detail_symbol").select("ZAA").run()
     assert not app.exception and not app.error
-    assert TEXT["no_limit"] in [info.value for info in app.info]
+    assert TEXT["no_limit"] in [note.value for note in app.caption]
 
 
 def test_model_without_evaluation(demo_run, tmp_path, monkeypatch):
@@ -149,7 +150,7 @@ def test_observation_moment_updates_real_table_cards_and_distribution(demo_run, 
     day = app.selectbox(key="session_day").value
     with closing(sqlite3.connect(demo_run["db"])) as conn:
         rows = conn.execute("SELECT symbol,side,s,band,alert FROM scores WHERE trading_date=? AND slot=? AND status='OK' ORDER BY s DESC,symbol", (day,"13:30")).fetchall()
-    frame = app.tabs[0].dataframe[0].value
+    frame = app.dataframe[0].value
     assert frame["Mã"].tolist() == [row[0] for row in rows]
     expected = [sum(row[1]=="CEIL" for row in rows),sum(row[1]=="FLOOR" for row in rows),sum(row[3]=="MONG" for row in rows),sum(row[4] for row in rows)]
     assert [int(metric.value) for metric in app.tabs[0].metric[:4]] == expected
@@ -170,16 +171,16 @@ def test_filters_apply_together_and_empty_result(demo_run,monkeypatch):
     app.checkbox(key="alerts_filter").check().run()
     app.text_input(key="symbol_search").set_value(symbol).run()
     assert not app.exception and not app.error
-    assert app.tabs[0].dataframe[0].value["Mã"].tolist()==[symbol]
+    assert app.dataframe[0].value["Mã"].tolist()==[symbol]
     app.text_input(key="symbol_search").set_value("NO-SUCH-SYMBOL").run()
-    assert not any(element.key and element.key.startswith('market_table_') for element in app.tabs[0].dataframe)
+    assert not any(element.key and element.key.startswith('market_table_') for element in app.dataframe)
     assert TEXT["filter_empty"] in [i.value for i in app.info]
 
 
 @pytest.mark.parametrize('selection_type',['row','cell'])
 def test_dataframe_row_selection_opens_exact_symbol(demo_run,monkeypatch,selection_type):
     app=run_app(demo_run["db"],monkeypatch)
-    frame=app.tabs[0].dataframe[0]
+    frame=app.dataframe[0]
     index=min(1,len(frame.value)-1)
     target=frame.value.iloc[index]["Mã"]
     # AppTest has no dataframe.click API. Send the same native widget state
@@ -216,13 +217,13 @@ def test_weight_sandbox_preserves_official_scores_results_and_db(demo_run,monkey
     import pandas as pd
     before=hashlib.sha256(demo_run["db"].read_bytes()).digest()
     app=run_app(demo_run["db"],monkeypatch)
-    official=app.tabs[0].dataframe[0].value.copy()
+    official=app.dataframe[0].value.copy()
     comparison=metrics_cells(app)
     app.slider(key="weight_r").set_value(1.0).run()
     app.slider(key="weight_t").set_value(0.0).run()
     app.slider(key="weight_d").set_value(0.0).run()
     assert not app.exception and not app.error
-    pd.testing.assert_frame_equal(app.tabs[0].dataframe[0].value,official)
+    pd.testing.assert_frame_equal(app.dataframe[0].value,official)
     assert metrics_cells(app)==comparison
     preview=next(f.value for f in app.dataframe if TEXT["preview_s"] in f.value.columns)
     with closing(sqlite3.connect(demo_run["db"])) as conn:
@@ -249,7 +250,7 @@ def test_three_symbol_comparison_and_group_selector(demo_run,monkeypatch):
 def test_footer_neutral_labels_and_cache_on_filter(demo_run,monkeypatch):
     app=run_app(demo_run["db"],monkeypatch)
     assert sum('class="hct-footer"' in m.value for m in app.markdown)==1
-    frame=app.tabs[0].dataframe[0].value
+    frame=app.dataframe[0].value
     assert not frame["Mức"].str.contains("Dễ thoát",na=False).any()
     # Warm the cache with the stable WAL/file signature, then forbid DB reads.
     app.run()

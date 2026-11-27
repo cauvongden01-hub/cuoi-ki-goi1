@@ -1,5 +1,8 @@
 # Kiểm tra bố cục tab — 27/11/2026
 
+Đây là báo cáo lịch sử của bố cục bốn tab. Yêu cầu khôi phục ba chương sau
+đó đã thay thế bố cục này; xem [UI_NARRATIVE_QA.md](UI_NARRATIVE_QA.md).
+
 Thay thế bố cục ba chương kéo dài bằng bốn tab chính. Không thay dữ liệu, DB, công thức, ngưỡng, golden hoặc kết quả kiểm chứng.
 
 | Tab chính | Tab con |

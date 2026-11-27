@@ -23,12 +23,12 @@ def assert_presentation(app):
         assert not any(html.unescape(re.sub('<[^>]+>','',c)).strip().lower() in ('none','nan','') for c in cells)
 
 
-def test_shared_tooltips_and_single_footer_without_sidebar(demo_run,monkeypatch):
+def test_shared_tooltips_and_single_footer_with_sidebar(demo_run,monkeypatch):
     app=run_app(demo_run['db'],monkeypatch)
     assert_presentation(app)
-    assert not app.sidebar.button and not app.sidebar.selectbox
-    assert not any(b.key and b.key.startswith(('nav_','continue_')) for b in app.button)
-    for kind in ('metric','selectbox','multiselect','select_slider','slider','checkbox','text_input','radio','button'):
+    assert len(app.sidebar.button)==4 and app.sidebar.selectbox
+    assert app.button(key='continue_chapter')
+    for kind in ('metric','selectbox','multiselect','select_slider','slider','checkbox','text_input','radio','button','toggle'):
         assert all(e.proto.help for e in app.get(kind)),kind
     assert all(e.proto.help for e in app.get('download_button'))
     markup=definition_html()

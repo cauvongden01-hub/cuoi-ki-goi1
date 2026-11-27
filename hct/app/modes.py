@@ -41,7 +41,7 @@ def health(path, now=None):
 
 def mode_controls(path, status_area=None):
     choices=[T['replay_mode'],T['live_mode']]
-    mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode',help=HELP['mode'])
+    mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode',help=HELP['mode'],label_visibility='collapsed')
     active=mode==T['live_mode']
     @st.fragment(run_every=30 if active else None,key='live_health')
     def heartbeat():
