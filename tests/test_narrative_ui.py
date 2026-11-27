@@ -7,6 +7,26 @@ from hct.app.main import TABS,CHAPTER_LABELS
 from tests.test_ui import run_app
 
 
+def test_double_speed_only_changes_delays_and_preserves_every_frame():
+    import io,hashlib
+    from PIL import Image,ImageChops
+    from hct.app.background import gif_double_speed
+    path=Path('assets/bg/bg.gif');source=path.read_bytes();before=hashlib.sha256(source).digest()
+    faster=gif_double_speed(source)
+    assert len(faster)==len(source)
+    with Image.open(io.BytesIO(source)) as original,Image.open(io.BytesIO(faster)) as fast:
+        assert original.size==fast.size and original.n_frames==fast.n_frames
+        assert original.info.get('loop')==fast.info.get('loop')
+        # Compare decoded frames and timing, not just the GIF header.
+        total_old=total_new=0
+        for i in range(original.n_frames):
+            original.seek(i);fast.seek(i)
+            assert ImageChops.difference(original.convert('RGBA'),fast.convert('RGBA')).getbbox() is None
+            total_old+=original.info.get('duration',0);total_new+=fast.info.get('duration',0)
+        assert abs(total_new-total_old/2)<=10
+    assert hashlib.sha256(path.read_bytes()).digest()==before
+
+
 def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
     app=run_app(demo_run['db'],monkeypatch)
     symbol=app.selectbox(key='detail_symbol').options[-1]

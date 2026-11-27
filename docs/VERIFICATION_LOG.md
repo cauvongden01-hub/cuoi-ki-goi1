@@ -322,3 +322,23 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   contain, đúng URL GIF/PNG. Ảnh: `out/ui_check/background_reduced_motion/`.
 - Không TODO(decision) mới, không chạm [U]. Bước tiếp theo: khởi động lại
   Streamlit; để nền chạy, trình duyệt phải không yêu cầu giảm chuyển động.
+
+### 28/11/2026 — Hòa nền phủ khung, tăng tương phản dữ liệu, GIF khoảng 2×
+
+- Giữ toàn bộ hình chính theo tỷ lệ; lấp phần dư bằng khung đầu phóng mờ,
+  hòa mềm mép để không lộ mảng ảnh chữ nhật. Chỉ có một GIF chạy; lớp nối
+  nền là ảnh tĩnh. Thêm overlay kem 42–44%, nền bảng/biểu đồ gần đặc và
+  thanh tab kem để hình minh họa không cạnh tranh với dữ liệu.
+- Tạo bản GIF dẫn xuất trong static bằng sửa trường delay của các GCE;
+  không nén lại hoặc sửa dữ liệu ảnh, palette hay file nguồn. Test so từng
+  khung giải mã khớp pixel, giữ kích thước/9 khung/loop. Một vòng 2250 ms
+  thành 1130 ms (độ phân giải thời gian GIF là 10 ms, tốc độ xấp xỉ 2×).
+- Giữ giảm chuyển động: dùng poster tĩnh và giải thích ngắn ở sidebar.
+  Không đổi dữ liệu, DB, công thức, ngưỡng, mốc hoặc kiểm chứng chính thức.
+- 16 test nền/giao diện/định dạng xanh trong 55,32 giây. Headless chụp và
+  xem 44 ảnh, đủ 11 tab con ở 1440×900 và 1920×1080, nền bật/tắt; không
+  tràn trang, cắt nội dung, lệch hàng header hay exception. Ảnh và JSON:
+  `out/ui_check/chapters/glass_2x/`.
+- Không TODO(decision) mới, không chạm [U]. Bước tiếp theo: khởi động lại
+  Streamlit để nạp CSS/helper mới; muốn thấy chuyển động phải tắt yêu cầu
+  giảm chuyển động của máy/trình duyệt.

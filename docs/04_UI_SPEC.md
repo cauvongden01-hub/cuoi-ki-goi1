@@ -49,12 +49,16 @@ tại dùng GIF người dùng cung cấp. File được phục vụ tĩnh bằn
 dung; `server.enableStaticServing=true`, thư mục phục vụ là `hct/app/static/`.
 Không có file thì dùng gradient tĩnh. Xem [README_assets.md](../README_assets.md).
 
-Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar, giữ tỷ lệ bằng contain
-để thấy trọn khung ảnh, không cắt các chi tiết; phần dư dùng gradient,
-`pointer-events:none`, lớp kem giảm tương phản và thẻ kính mờ. GIF dùng img;
+Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar. Hình chính giữ tỷ lệ
+contain, không cắt chi tiết; phần dư nối bằng khung đầu phóng mờ và mép hòa
+mềm, không lộ cạnh chữ nhật. Overlay kem 42–44%, thẻ/bảng gần đặc để dễ đọc.
+GIF phát khoảng 2× bằng sửa trường thời gian, không sửa file gốc hoặc dữ
+liệu nén của các khung. Giữ URL ổn định, không timer Python từ GIF.
+Media có `pointer-events:none`. GIF dùng img/picture;
 video dùng autoplay/loop/muted/playsinline. Không timer/rerun từ media.
 Giữ URL và DOM ổn định qua đổi tab/bộ lọc trong khả năng Streamlit. Công tắc
-tắt nền loại media khỏi DOM; giảm chuyển động ẩn media và tắt fade bằng CSS.
+tắt nền loại media khỏi DOM; giảm chuyển động dùng khung đầu tĩnh cho GIF,
+ẩn video và tắt fade. Không ép phát khi người dùng yêu cầu giảm chuyển động.
 
 ## Ngữ nghĩa cần giữ
 

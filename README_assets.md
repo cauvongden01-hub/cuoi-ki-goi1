@@ -16,18 +16,21 @@ Không cần collector, API hoặc khóa để hiển thị nền.
 
 | Tên | Cách hiển thị | Ưu tiên |
 |---|---|---|
-| `bg.gif` | Ảnh GIF động, giữ tỷ lệ bằng `object-fit: contain` | 1 |
+| `bg.gif` | GIF phát khoảng 2×, giữ trọn hình chính, nối nền mềm hai bên | 1 |
 | `bg.webm` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 2 |
 | `bg.mp4` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 3 |
 
 Hiện tại `bg.gif` là bản ngang **551×309, 9 khung hình** bạn cung cấp, được
-sao chép nguyên byte từ `hct/app/assets/bg.gif`, không nén lại, không đổi
-màu hoặc tốc độ chuyển động. Bản vuông cũ lưu ở
+sao chép nguyên byte từ `hct/app/assets/bg.gif`, không nén lại hoặc sửa file
+gốc. Khi hiển thị, ứng dụng tạo bản phát **khoảng 2×** chỉ bằng sửa trường
+thời gian của GIF, giữ nguyên dữ liệu nén, màu và từng khung hình. GIF lưu
+thời gian theo bước 10 ms nên bản 250 ms/khung dùng xen kẽ 120/130 ms;
+một vòng giảm từ 2,25 giây còn 1,13 giây. Bản vuông cũ lưu ở
 `assets/bg/archive/bg-square-original.gif`. Khi muốn dùng video, bỏ hoặc đổi tên `bg.gif` để
 WebM/MP4 được chọn. Không dùng toàn ảnh mockup làm nền.
 
 Ứng dụng tự phát hiện file, tạo bản phục vụ tĩnh có tên theo nội dung trong
-`hct/app/static/`, rồi dùng URL ổn định `/app/static/background-….gif` (hoặc
+`hct/app/static/`, rồi dùng URL ổn định `/app/static/background-…-2x.gif` (hoặc
 WebM/MP4). Không nhúng lại dữ liệu ảnh/video vào mỗi lần đổi bộ lọc. Các bản
 phục vụ tĩnh tự sinh không đưa vào Git. Thay file xong bấm **Làm mới** hoặc
 khởi động lại Streamlit để nạp bản mới.
@@ -35,9 +38,10 @@ khởi động lại Streamlit để nạp bản mới.
 Khuyến nghị cho nền bổ sung: **1920×1080 hoặc 1280×720**, dài **10–15 giây**,
 lặp mượt, chuyển động nhẹ, không chữ, không âm thanh, tông **lavender – kem –
 vàng champagne**, dung lượng **dưới 8 MB**. Ưu tiên **WebM hoặc MP4 H.264**
-để tối ưu hiệu năng. GIF hiện tại đã là khung ngang; dùng `contain` để giữ
-trọn các cạnh, núi và dải ký hiệu chứng khoán, không cắt hoặc kéo méo. Phần dư
-dùng gradient; lớp phủ nền chỉ khoảng 15%, còn bảng/thẻ giữ nền kem dễ đọc.
+để tối ưu hiệu năng. Hình chính dùng `contain`, không cắt hoặc kéo méo;
+phần dư được nối bằng khung đầu phóng mờ, mép hình chính hòa mềm để không lộ
+mảng chữ nhật. Lớp phủ kem khoảng 42–44% làm nền dịu cùng tông; bảng/biểu đồ
+dùng nền kem gần đặc để chữ và dữ liệu nổi bật. Không chạy thêm một GIF thứ hai.
 
 ## Điều khiển và giới hạn
 
