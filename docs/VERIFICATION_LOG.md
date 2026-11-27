@@ -305,3 +305,20 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   nguyên byte file người dùng. Ảnh ở `out/ui_check/background_landscape/`.
 - Không có TODO(decision) mới, không chạm [U]. Bước tiếp theo: bấm Làm mới
   trong ứng dụng để nạp URL asset mới.
+
+### 28/11/2026 — Nền biến mất khi giảm chuyển động
+
+- Kiểm tra chỉ đọc cổng 8501: GIF ngang 551×309 được trả HTTP 200, image/gif,
+  tải được. Khi giả lập prefers-reduced-motion: reduce, CSS cũ đặt display
+  none cho GIF và tái hiện màn hình chỉ còn gradient như ảnh người dùng.
+  Chưa đọc được tùy chọn hệ điều hành của trình duyệt người dùng; đây là
+  nguyên nhân đã tái hiện được, không khẳng định thay người dùng cài đặt đó.
+- Sửa bằng picture/source: bình thường giữ nguyên GIF; giảm chuyển động
+  chọn PNG trích không mất dữ liệu từ khung đầu, giữ cảnh núi/chứng khoán.
+  Sidebar báo rõ ảnh tĩnh do giảm chuyển động. Video và fade vẫn tuân theo
+  giảm chuyển động. Không sửa GIF gốc, DB, dữ liệu hoặc công thức.
+- 9 test nền/UI xanh (68,20 giây); kiểm ảnh poster khớp pixel khung đầu.
+  Headless kiểm cả hai chế độ ở 1440×900, 1920×1080: ảnh hiện đầy đủ,
+  contain, đúng URL GIF/PNG. Ảnh: `out/ui_check/background_reduced_motion/`.
+- Không TODO(decision) mới, không chạm [U]. Bước tiếp theo: khởi động lại
+  Streamlit; để nền chạy, trình duyệt phải không yêu cầu giảm chuyển động.

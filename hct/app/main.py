@@ -40,6 +40,8 @@ def sidebar():
         st.button('ⓘ Chú giải chỉ số',key='open_glossary',on_click=open_glossary,width='stretch',help=H['glossary'])
         st.toggle('Nền động',value=True,key='motion_enabled',help=H['motion'])
         st.caption('Tắt để tạm dừng nền động và giảm tải máy.')
+        if st.session_state.get('motion_enabled',True):
+            st.markdown('<div class="hct-reduced-motion-note" role="status">Máy đang bật giảm chuyển động: nền GIF hiển thị ảnh tĩnh. Tắt chế độ giảm chuyển động của máy/trình duyệt nếu muốn nền chạy.</div>',unsafe_allow_html=True)
 
 
 def journey():

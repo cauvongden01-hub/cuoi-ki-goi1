@@ -43,8 +43,10 @@ dùng gradient; lớp phủ nền chỉ khoảng 15%, còn bảng/thẻ giữ n�
 
 - **Nền động** trong thanh bên mặc định bật. Tắt công tắc để tạm dừng nền
   động và chuyển sang gradient tĩnh; bật lại sẽ bắt đầu phát lại.
-- Khi hệ điều hành bật giảm chuyển động (`prefers-reduced-motion`), nền động
-  và hiệu ứng chuyển tab được ẩn, giữ gradient. Video bị ẩn bởi CSS; để dừng
+- Khi hệ điều hành bật giảm chuyển động (`prefers-reduced-motion`), GIF dùng
+  ảnh tĩnh trích nguyên khung đầu, vẫn thấy núi và ký hiệu chứng khoán;
+  sidebar giải thích vì sao ảnh không chạy. Hiệu ứng chuyển tab bị tắt.
+  Video bị ẩn bởi CSS và dùng gradient; để dừng
   hẳn việc tải/giải mã video, tắt công tắc Nền động.
 - Nền chỉ phủ phần nội dung bên dưới hero, bên phải sidebar, không chặn
   chuột. Overlay kem và các thẻ kính mờ giữ chữ, bảng và biểu đồ dễ đọc.

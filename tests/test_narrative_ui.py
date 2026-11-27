@@ -30,7 +30,11 @@ def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
 def test_background_formats_are_local_optional_and_noninteractive(tmp_path,monkeypatch,extension):
     from hct.app import background
     source=tmp_path/'media';source.mkdir()
-    (source/('bg.'+extension)).write_bytes(b'fake media for markup test')
+    if extension=='gif':
+        from PIL import Image
+        Image.new('RGB',(12,8),(120,100,170)).save(source/'bg.gif')
+    else:
+        (source/('bg.'+extension)).write_bytes(b'fake media for markup test')
     monkeypatch.setattr(background,'BACKGROUND_DIR',source)
     monkeypatch.setattr(background,'STATIC_DIR',tmp_path/'static')
     markup=background_html()
@@ -38,6 +42,11 @@ def test_background_formats_are_local_optional_and_noninteractive(tmp_path,monke
     assert 'aria-hidden="true"' in markup
     if extension=='gif':
         assert '<img' in markup and '<video' not in markup
+        assert '<picture' in markup and 'prefers-reduced-motion: reduce' in markup
+        from PIL import Image,ImageChops
+        poster=next((tmp_path/'static').glob('*-poster.png'))
+        with Image.open(source/'bg.gif') as original,Image.open(poster) as still:
+            assert ImageChops.difference(original.convert('RGBA'),still.convert('RGBA')).getbbox() is None
     else:
         assert '<video' in markup
         assert all(flag in markup for flag in ('autoplay','loop','muted','playsinline','preload="auto"'))
