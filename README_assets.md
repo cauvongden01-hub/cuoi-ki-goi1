@@ -20,8 +20,10 @@ Không cần collector, API hoặc khóa để hiển thị nền.
 | `bg.webm` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 2 |
 | `bg.mp4` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 3 |
 
-Hiện tại `bg.gif` là file bạn cung cấp, được sao chép nguyên nội dung từ
-`hct/app/assets/bg.gif`. Khi muốn dùng video, bỏ hoặc đổi tên `bg.gif` để
+Hiện tại `bg.gif` là bản ngang **551×309, 9 khung hình** bạn cung cấp, được
+sao chép nguyên byte từ `hct/app/assets/bg.gif`, không nén lại, không đổi
+màu hoặc tốc độ chuyển động. Bản vuông cũ lưu ở
+`assets/bg/archive/bg-square-original.gif`. Khi muốn dùng video, bỏ hoặc đổi tên `bg.gif` để
 WebM/MP4 được chọn. Không dùng toàn ảnh mockup làm nền.
 
 Ứng dụng tự phát hiện file, tạo bản phục vụ tĩnh có tên theo nội dung trong
@@ -33,8 +35,8 @@ khởi động lại Streamlit để nạp bản mới.
 Khuyến nghị cho nền bổ sung: **1920×1080 hoặc 1280×720**, dài **10–15 giây**,
 lặp mượt, chuyển động nhẹ, không chữ, không âm thanh, tông **lavender – kem –
 vàng champagne**, dung lượng **dưới 8 MB**. Ưu tiên **WebM hoặc MP4 H.264**
-để tối ưu hiệu năng. GIF hiện có gần vuông nên dùng `contain`: giữ trọn các
-cạnh, núi và dải ký hiệu chứng khoán, không cắt hoặc kéo méo. Phần dư hai bên
+để tối ưu hiệu năng. GIF hiện tại đã là khung ngang; dùng `contain` để giữ
+trọn các cạnh, núi và dải ký hiệu chứng khoán, không cắt hoặc kéo méo. Phần dư
 dùng gradient; lớp phủ nền chỉ khoảng 15%, còn bảng/thẻ giữ nền kem dễ đọc.
 
 ## Điều khiển và giới hạn

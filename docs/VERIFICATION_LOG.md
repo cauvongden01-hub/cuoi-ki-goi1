@@ -292,3 +292,16 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   4 màn hình. Ảnh/số đo ở `out/ui_check/background_contain/`.
 - Không có TODO(decision) mới hoặc mục [U] thay đổi. Bước tiếp theo: khởi
   động lại Streamlit để nạp CSS mới.
+
+### 28/11/2026 — Dùng bản GIF ngang mới do người dùng cập nhật
+
+- Phát hiện `hct/app/assets/bg.gif` đã đổi thành bản ngang 551×309,
+  9 khung, 250 ms/khung, lặp vô hạn. Sao chép nguyên byte sang đường dẫn
+  ứng dụng đọc `assets/bg/bg.gif`; không chuyển mã/nén/cắt hay sửa chuyển động.
+- Bản vuông cũ được giữ tại `assets/bg/archive/bg-square-original.gif`.
+  Giữ contain, lớp phủ nhẹ và các tương tác; không đổi dữ liệu hoặc logic.
+- 6 test nền/điều hướng xanh (72,18 giây). Headless ở 1440×900 và 1920×1080
+  xác nhận naturalWidth/Height 551×309, contain; nội dung HTTP của GIF khớp
+  nguyên byte file người dùng. Ảnh ở `out/ui_check/background_landscape/`.
+- Không có TODO(decision) mới, không chạm [U]. Bước tiếp theo: bấm Làm mới
+  trong ứng dụng để nạp URL asset mới.
