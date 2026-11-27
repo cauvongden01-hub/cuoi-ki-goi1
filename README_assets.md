@@ -16,21 +16,22 @@ Không cần collector, API hoặc khóa để hiển thị nền.
 
 | Tên | Cách hiển thị | Ưu tiên |
 |---|---|---|
-| `bg.gif` | GIF phát khoảng 2×, giữ trọn hình chính, nối nền mềm hai bên | 1 |
+| `bg.gif` | GIF phát khoảng 10× bản gốc, giữ trọn hình chính, nối nền mềm hai bên | 1 |
 | `bg.webm` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 2 |
 | `bg.mp4` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 3 |
 
 Hiện tại `bg.gif` là bản ngang **551×309, 9 khung hình** bạn cung cấp, được
 sao chép nguyên byte từ `hct/app/assets/bg.gif`, không nén lại hoặc sửa file
-gốc. Khi hiển thị, ứng dụng tạo bản phát **khoảng 2×** chỉ bằng sửa trường
+gốc. Khi hiển thị, ứng dụng tạo bản phát **khoảng 10×** (thêm khoảng 5 lần so
+với bản 2× trước đó) chỉ bằng sửa trường
 thời gian của GIF, giữ nguyên dữ liệu nén, màu và từng khung hình. GIF lưu
-thời gian theo bước 10 ms nên bản 250 ms/khung dùng xen kẽ 120/130 ms;
-một vòng giảm từ 2,25 giây còn 1,13 giây. Bản vuông cũ lưu ở
+thời gian theo bước 10 ms nên bản 250 ms/khung dùng xen kẽ 20/30 ms;
+một vòng giảm từ 2,25 giây còn 0,23 giây. Bản vuông cũ lưu ở
 `assets/bg/archive/bg-square-original.gif`. Khi muốn dùng video, bỏ hoặc đổi tên `bg.gif` để
 WebM/MP4 được chọn. Không dùng toàn ảnh mockup làm nền.
 
 Ứng dụng tự phát hiện file, tạo bản phục vụ tĩnh có tên theo nội dung trong
-`hct/app/static/`, rồi dùng URL ổn định `/app/static/background-…-2x.gif` (hoặc
+`hct/app/static/`, rồi dùng URL ổn định `/app/static/background-…-10x.gif` (hoặc
 WebM/MP4). Không nhúng lại dữ liệu ảnh/video vào mỗi lần đổi bộ lọc. Các bản
 phục vụ tĩnh tự sinh không đưa vào Git. Thay file xong bấm **Làm mới** hoặc
 khởi động lại Streamlit để nạp bản mới.

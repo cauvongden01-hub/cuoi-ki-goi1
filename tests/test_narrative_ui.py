@@ -7,12 +7,12 @@ from hct.app.main import TABS,CHAPTER_LABELS
 from tests.test_ui import run_app
 
 
-def test_double_speed_only_changes_delays_and_preserves_every_frame():
+def test_tenfold_speed_only_changes_delays_and_preserves_every_frame():
     import io,hashlib
     from PIL import Image,ImageChops
-    from hct.app.background import gif_double_speed
+    from hct.app.background import gif_speed
     path=Path('assets/bg/bg.gif');source=path.read_bytes();before=hashlib.sha256(source).digest()
-    faster=gif_double_speed(source)
+    faster=gif_speed(source)
     assert len(faster)==len(source)
     with Image.open(io.BytesIO(source)) as original,Image.open(io.BytesIO(faster)) as fast:
         assert original.size==fast.size and original.n_frames==fast.n_frames
@@ -23,7 +23,7 @@ def test_double_speed_only_changes_delays_and_preserves_every_frame():
             original.seek(i);fast.seek(i)
             assert ImageChops.difference(original.convert('RGBA'),fast.convert('RGBA')).getbbox() is None
             total_old+=original.info.get('duration',0);total_new+=fast.info.get('duration',0)
-        assert abs(total_new-total_old/2)<=10
+        assert abs(total_new-total_old/10)<=10
     assert hashlib.sha256(path.read_bytes()).digest()==before
 
 

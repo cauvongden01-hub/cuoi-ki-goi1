@@ -342,3 +342,15 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - Không TODO(decision) mới, không chạm [U]. Bước tiếp theo: khởi động lại
   Streamlit để nạp CSS/helper mới; muốn thấy chuyển động phải tắt yêu cầu
   giảm chuyển động của máy/trình duyệt.
+
+### 28/11/2026 — Tăng thêm khoảng 5 lần tốc độ nền
+
+- Theo yêu cầu mới, bản hiển thị chuyển từ khoảng 2× lên khoảng 10× file
+  gốc: một vòng 1130 ms thành 230 ms (xấp xỉ 5 lần; GIF có bước thời gian
+  10 ms). Giữ nguyên file nguồn, các khung, màu, lớp phủ và bố cục.
+- Chỉ sửa trường delay, dùng URL static mới hậu tố -10x để tránh cache bản
+  cũ; không timer Python, không đổi dữ liệu hoặc công thức.
+- 7 test nền/điều hướng xanh (63,34 giây), gồm đối chiếu từng khung giữ
+  nguyên pixel, số khung, vòng lặp và tổng thời gian còn khoảng 1/10 gốc.
+- Không TODO(decision) mới, không chạm [U]. Bước tiếp theo: nạp lại ứng dụng;
+  chế độ giảm chuyển động vẫn dùng ảnh tĩnh theo yêu cầu khả năng truy cập.

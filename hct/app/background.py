@@ -9,7 +9,7 @@ STATIC_DIR = Path(__file__).resolve().parent / 'static'
 FORMATS = ('.gif', '.webm', '.mp4')
 
 
-def gif_double_speed(payload):
+def gif_speed(payload, multiplier=10):
     """Only patch GIF delay fields; compressed pixels/palettes remain byte-identical."""
     if payload[:6] not in (b'GIF87a',b'GIF89a'):
         raise ValueError('Invalid GIF header')
@@ -31,7 +31,7 @@ def gif_double_speed(payload):
                     raise ValueError('Invalid GIF control block')
                 delay=int.from_bytes(payload[position+4:position+6],'little')
                 original_ticks+=delay
-                target=(original_ticks+1)//2
+                target=(original_ticks+multiplier//2)//multiplier
                 result[position+4:position+6]=(target-fast_ticks).to_bytes(2,'little')
                 fast_ticks=target
             position=skip_blocks(position+2)
@@ -47,11 +47,11 @@ def gif_double_speed(payload):
 @st.cache_data(show_spinner=False)
 def _gif_fast(filename,modified,size,static_directory):
     payload=Path(filename).read_bytes()
-    name='background-'+hashlib.sha256(payload).hexdigest()[:12]+'-2x.gif'
+    name='background-'+hashlib.sha256(payload).hexdigest()[:12]+'-10x.gif'
     destination=Path(static_directory)/name
     destination.parent.mkdir(parents=True,exist_ok=True)
     if not destination.exists():
-        destination.write_bytes(gif_double_speed(payload))
+        destination.write_bytes(gif_speed(payload))
     return '/app/static/'+name
 
 

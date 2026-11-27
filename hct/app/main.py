@@ -41,7 +41,7 @@ def sidebar():
         st.toggle('Nền động',value=True,key='motion_enabled',help=H['motion'])
         st.caption('Tắt để tạm dừng nền động và giảm tải máy.')
         if st.session_state.get('motion_enabled',True):
-            st.markdown('<div class="hct-reduced-motion-note" role="status">Giảm chuyển động đang bật: nền dùng ảnh tĩnh. Tắt chế độ này của máy/trình duyệt để phát nền 2×.</div>',unsafe_allow_html=True)
+            st.markdown('<div class="hct-reduced-motion-note" role="status">Giảm chuyển động đang bật: nền dùng ảnh tĩnh. Tắt chế độ này của máy/trình duyệt để phát nền 10×.</div>',unsafe_allow_html=True)
 
 
 def journey():
