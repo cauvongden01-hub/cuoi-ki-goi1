@@ -72,7 +72,7 @@ h3{font-size:1.05rem!important;padding:0 0 6px!important;line-height:1.4!importa
 .hct-motion-layer{background:linear-gradient(120deg,#eee0f8,#fff4e5);}
 .hct-motion-layer:before{content:'';position:absolute;inset:-24px;background-image:var(--hct-poster,none);background-size:cover;background-position:center;filter:blur(20px);opacity:.8;pointer-events:none;}
 .hct-motion-media{position:absolute;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;}
-.hct-gif-media{width:auto;max-width:100%;left:50%;transform:translateX(-50%);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);}
+.hct-gif-media{width:auto;max-width:100%;left:50%;transform:translateX(-50%) scale(1.08);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);}
 .hct-gif-picture{display:contents;}.hct-reduced-motion-note{display:none;font-size:.8rem;color:#ead9fa;line-height:1.5;}
 .hct-motion-overlay{position:absolute;inset:0;background:linear-gradient(110deg,#fff9f26b,#f6f0fa70);pointer-events:none;}
 .st-key-chapter_0,.st-key-chapter_1,.st-key-chapter_2{position:relative;min-height:456px;}

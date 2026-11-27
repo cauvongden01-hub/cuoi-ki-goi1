@@ -354,3 +354,15 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   nguyên pixel, số khung, vòng lặp và tổng thời gian còn khoảng 1/10 gốc.
 - Không TODO(decision) mới, không chạm [U]. Bước tiếp theo: nạp lại ứng dụng;
   chế độ giảm chuyển động vẫn dùng ảnh tĩnh theo yêu cầu khả năng truy cập.
+
+### 28/11/2026 — Trở lại tốc độ gốc, phóng nền nhẹ
+
+- Theo yêu cầu mới, bỏ toàn bộ helper tăng tốc; phục vụ GIF nguyên byte ở
+  tốc độ gốc. Không đổi frame, palette, thời gian hoặc file nguồn.
+- CSS phóng 8% quanh tâm, giữ tỷ lệ; mép ngoài có thể xén nhẹ. Giữ nối mép
+  mờ, overlay kem và nền bảng/biểu đồ để bảo đảm dễ đọc.
+- 7 test nền/điều hướng xanh (61,38 giây), gồm kiểm file được phục vụ khớp
+  byte file gốc. Headless 1440×900 và 1920×1080 xác nhận URL GIF gốc, HTTP
+  trả đúng byte, transform scale 1.08. Ảnh: `out/ui_check/original_speed_zoom/`.
+- Không đổi DB, dữ liệu hoặc công thức; không TODO(decision) mới, không
+  chạm [U]. Bước tiếp theo: khởi động lại Streamlit để nạp thay đổi.

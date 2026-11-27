@@ -50,11 +50,11 @@ dung; `server.enableStaticServing=true`, thư mục phục vụ là `hct/app/sta
 Không có file thì dùng gradient tĩnh. Xem [README_assets.md](../README_assets.md).
 
 Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar. Hình chính giữ tỷ lệ
-contain, không cắt chi tiết; phần dư nối bằng khung đầu phóng mờ và mép hòa
+contain, phóng nhẹ 8% quanh tâm (mép có thể xén nhẹ, không kéo méo);
+phần dư nối bằng khung đầu phóng mờ và mép hòa
 mềm, không lộ cạnh chữ nhật. Overlay kem 42–44%, thẻ/bảng gần đặc để dễ đọc.
-GIF phát khoảng 10× bản gốc (thêm khoảng 5 lần so với bản 2× trước đó)
-bằng sửa trường thời gian, không sửa file gốc hoặc dữ
-liệu nén của các khung. Giữ URL ổn định, không timer Python từ GIF.
+GIF phát đúng tốc độ gốc, phục vụ file nguyên byte, không còn tăng tốc.
+Giữ URL ổn định, không timer Python từ GIF.
 Media có `pointer-events:none`. GIF dùng img/picture;
 video dùng autoplay/loop/muted/playsinline. Không timer/rerun từ media.
 Giữ URL và DOM ổn định qua đổi tab/bộ lọc trong khả năng Streamlit. Công tắc

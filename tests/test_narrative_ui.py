@@ -7,24 +7,16 @@ from hct.app.main import TABS,CHAPTER_LABELS
 from tests.test_ui import run_app
 
 
-def test_tenfold_speed_only_changes_delays_and_preserves_every_frame():
-    import io,hashlib
-    from PIL import Image,ImageChops
-    from hct.app.background import gif_speed
-    path=Path('assets/bg/bg.gif');source=path.read_bytes();before=hashlib.sha256(source).digest()
-    faster=gif_speed(source)
-    assert len(faster)==len(source)
-    with Image.open(io.BytesIO(source)) as original,Image.open(io.BytesIO(faster)) as fast:
-        assert original.size==fast.size and original.n_frames==fast.n_frames
-        assert original.info.get('loop')==fast.info.get('loop')
-        # Compare decoded frames and timing, not just the GIF header.
-        total_old=total_new=0
-        for i in range(original.n_frames):
-            original.seek(i);fast.seek(i)
-            assert ImageChops.difference(original.convert('RGBA'),fast.convert('RGBA')).getbbox() is None
-            total_old+=original.info.get('duration',0);total_new+=fast.info.get('duration',0)
-        assert abs(total_new-total_old/10)<=10
-    assert hashlib.sha256(path.read_bytes()).digest()==before
+def test_original_background_is_served_without_retiming(tmp_path,monkeypatch):
+    import re
+    from hct.app import background
+    source=Path('assets/bg/bg.gif')
+    monkeypatch.setattr(background,'STATIC_DIR',tmp_path/'static')
+    markup=background.background_html()
+    url=re.search(r'<img[^>]+src="([^"]+)"',markup).group(1)
+    served=tmp_path/'static'/Path(url).name
+    assert served.read_bytes()==source.read_bytes()
+    assert '-10x' not in url and '-2x' not in url
 
 
 def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
