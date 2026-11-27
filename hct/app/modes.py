@@ -1,10 +1,12 @@
 """Read-only live health and refresh scheduling."""
 from pathlib import Path
+import html
 import time
 import streamlit as st
 from hct.timeutil import now_vietnam, parse_ts
 from .queries import read, version, latest_event
 from .strings_vi import TEXT as T
+from .help_texts import HELP
 
 
 def live_state(path):
@@ -37,21 +39,34 @@ def health(path, now=None):
             'stale':stamp is not None and (now-parse_ts(stamp)).total_seconds()>180}
 
 
-def mode_controls(path):
+def mode_controls(path, status_area=None):
     choices=[T['replay_mode'],T['live_mode']]
-    mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode')
+    mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode',help=HELP['mode'])
     active=mode==T['live_mode']
     @st.fragment(run_every=30 if active else None,key='live_health')
     def heartbeat():
+        if status_area is not None:
+            with status_area.container():
+                display_health()
+        else:
+            display_health()
+
+    def display_health():
         if not active:
             st.session_state.pop('live_refresh_at',None)
             return
         state=health(path)
         st.caption(T['live_status'].format(stamp=state['updated']))
         if state['stamp'] is None:
-            st.info(T['live_empty'])
+            if status_area is None:
+                st.info(T['live_empty'])
+            else:
+                st.markdown('<div class="hct-health-message" role="status">'+html.escape(T['live_empty'])+'</div>',unsafe_allow_html=True)
         elif state['stale']:
-            st.warning(T['live_stale'])
+            if status_area is None:
+                st.warning(T['live_stale'])
+            else:
+                st.markdown('<div class="hct-health-message warning" role="alert">'+html.escape(T['live_stale'])+'</div>',unsafe_allow_html=True)
         now=time.monotonic()
         previous=st.session_state.setdefault('live_refresh_at',now)
         if now-previous>=30:

@@ -3,6 +3,7 @@ import pandas as pd
 import streamlit as st
 from .palette import COLORS
 from .strings_vi import TEXT as T, HELP
+from .help_texts import column_help
 
 EMPTY='—'
 
@@ -43,7 +44,7 @@ def table_style(frame, *, low=None, high=None, selected=(), best=False):
                 elif col=='Phía':
                     css+='background-color:'+('#EEE3FB;color:#6C3FA9;' if 'Trần' in str(value) else '#FDEBD9;color:#9A5C28;')
                 elif col=='Mức':
-                    color=COLORS['low'] if 'Mỏng' in str(value) else COLORS['middle'] if 'Trung bình' in str(value) else COLORS['high']
+                    color=COLORS['low'] if 'Mỏng' in str(value) else COLORS['middle'] if 'Vừa' in str(value) else COLORS['high']
                     css+=f'background-color:{color};font-weight:600;'
                 elif col in ('Cảnh báo','Lý do','Ghi chú'):
                     css+='background-color:'+('#FBE6E9;color:#AC4055;' if col=='Cảnh báo' else '#FFF0CF;color:#806023;' if 'tin cậy' in str(value).lower() else '#EDE8F1;color:#75657F;')
@@ -86,12 +87,16 @@ def render_table(frame, *, key=None, low=None, high=None, best=False, column_con
     styled=table_style(frame,low=low,high=high,selected=selected,best=best)
     config={
         'Q':st.column_config.NumberColumn(format='localized',help=HELP['q'],alignment='right'),
-        'R':st.column_config.NumberColumn(format='%.3f',help=HELP['r']+' —: chưa đủ lịch sử.',alignment='right'),
-        'T':st.column_config.NumberColumn(format='%.3f',help=HELP['t']+' —: chưa đủ cửa sổ giao dịch.',alignment='right'),
+        'R':st.column_config.NumberColumn(format='%.3f',help=HELP['r'],alignment='right'),
+        'T':st.column_config.NumberColumn(format='%.3f',help=HELP['t'],alignment='right'),
         'D (phút)':st.column_config.NumberColumn(format='%d phút',help=HELP['d'],alignment='right'),
-        'ΔS':st.column_config.NumberColumn(format='%+.2f',help=HELP['delta_s']+' —: chưa có mốc so sánh hợp lệ.',alignment='right'),
+        'ΔS':st.column_config.NumberColumn(format='%+.2f',help=HELP['delta_s'],alignment='right'),
         'S':st.column_config.ProgressColumn(min_value=0,max_value=100,format='%.1f',color=COLORS['CEIL'],help=HELP['s']),
     }
     config.update(column_config or {})
+    for label in frame.columns:
+        if label not in config:
+            config[label]=st.column_config.Column(help=column_help(label))
+    kwargs.setdefault('height',380)
     return st.dataframe(styled,hide_index=True,width='stretch',row_height=42,placeholder=EMPTY,
                         key=key,column_config=config,**kwargs)

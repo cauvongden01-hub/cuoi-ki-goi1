@@ -15,7 +15,9 @@ from hct.analytics.pipeline import score_database
 from hct.app.strings_vi import TABS, TEXT
 from hct.batch import build_batch
 from hct.config import load_config
-from tests.test_ui import APP
+from tests.test_ui import APP,tab,metrics_cells
+from hct.app.main import SUBTABS
+from tests.test_compact_ui import assert_presentation
 
 DAYS=['2026-11-17','2026-11-18','2026-11-19','2026-11-20','2026-11-23']
 
@@ -54,21 +56,34 @@ def test_every_day_has_interactive_detail_and_constant_validation(unified,monkey
     assert len(app.selectbox(key='session_day').options)==5
     assert all(('train' if i<3 else 'test') in label for i,label in enumerate(app.selectbox(key='session_day').options))
     assert not any(radio.key=='dataset_source' for radio in app.radio)
-    official=app.tabs[2].dataframe[0].value.copy()
+    official=metrics_cells(app)
     app.selectbox(key='session_day').select(day).run()
-    app.button(key='nav_1').click().run()
+    app.session_state['chapter']=TABS[1]
+    app.run()
     assert not app.exception and not app.error
     assert app.session_state['chapter']==TABS[1]
-    assert not app.tabs[1].dataframe[0].value.empty
-    assert any(chart.proto.id.endswith('symbol_story') for chart in app.tabs[1].get('plotly_chart'))
+    assert any(chart.proto.id.endswith('symbol_story') for chart in tab(app,TABS[1]).get('plotly_chart'))
     symbols=app.selectbox(key='detail_symbol').options
     app.selectbox(key='detail_symbol').select(symbols[-1]).run()
-    app.button(key='continue_2').click().run()
+    app.session_state['chapter']=TABS[2]
+    app.run()
     assert not app.exception and not app.error
     assert app.session_state['chapter']==TABS[2]
-    assert len(app.tabs[2].dataframe[0].value)==4
-    pd.testing.assert_frame_equal(app.tabs[2].dataframe[0].value,official)
-    assert any('Train:' in caption.value and 'Test:' in caption.value for caption in app.tabs[2].caption)
+    assert len(metrics_cells(app))==24
+    assert metrics_cells(app)==official
+    assert any('Train:' in caption.value and 'Test:' in caption.value for caption in tab(app,TABS[2]).caption)
+    for main,subs in SUBTABS.items():
+        app.session_state['chapter']=main
+        key={TABS[0]:'market_view',TABS[1]:'detail_view',TABS[2]:'validation_view'}[main]
+        for sub in subs:
+            app.session_state[key]=sub
+            app.run()
+            assert not app.exception and not app.error,(day,main,sub)
+            assert_presentation(app)
+    app.session_state['chapter']=TABS[3]
+    app.run()
+    assert not app.exception and not app.error
+    assert_presentation(app)
     assert hashlib.sha256(unified.read_bytes()).digest()==before
 
 

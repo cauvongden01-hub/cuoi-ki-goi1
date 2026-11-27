@@ -78,6 +78,6 @@ render_metrics(metric_table(rows),rows,20)
 ''').run(timeout=30)
     assert not app.exception
     assert len(app.warning)==1 and '18 cụm' in app.warning[0].value
-    assert 'Ghi chú' not in app.dataframe[0].value
-    assert len(app.dataframe[0].value)==4
+    assert not app.dataframe
+    assert 'Ghi chú' not in app.get('html')[0].proto.body
     assert 'tham khảo' in app.get('html')[0].proto.body

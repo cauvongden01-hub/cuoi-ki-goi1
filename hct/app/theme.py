@@ -26,15 +26,12 @@ def apply_theme():
                     if (path:=fonts/f'BeVietnamPro-{name}.ttf').is_file())
     if signature:
         st.markdown(local_fonts(signature),unsafe_allow_html=True)
-    header=artwork_uri('chapter_1')
-    if header:
-        st.markdown('<style>.st-key-hero_shell:before{background-image:url('+header+');}</style>',unsafe_allow_html=True)
     background = artwork_uri("background")
     if background:
         st.markdown('<style>[data-testid="stAppViewContainer"]{background:#fbf7fc;}'
                     '[data-testid="stMain"]:before{content:"";position:fixed;inset:0;z-index:-1;'
                     f'background-image:url({background});background-size:cover;background-position:center;'
-                    'opacity:.2;pointer-events:none;}</style>', unsafe_allow_html=True)
+                    'opacity:.06;pointer-events:none;}</style>', unsafe_allow_html=True)
     from .strings_vi import TABS
     chapter = st.session_state.get("chapter", TABS[0])
     index = TABS.index(chapter) if chapter in TABS else 0

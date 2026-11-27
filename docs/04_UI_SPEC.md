@@ -1,61 +1,79 @@
-# 04 — Đặc tả giao diện (Streamlit)
+# 04 — Giao diện một màn hình, cập nhật 27/11/2026
 
-Một ứng dụng, điểm vào `hct/app/main.py`, 3 tab. Giao diện **chỉ đọc** `data/hct.db` (mở `mode=ro`) và `config.yaml`; không gọi API, không ghi gì. Mọi chuỗi chữ nằm trong `hct/app/strings_vi.py` (khóa → câu tiếng Việt) để dễ sửa. Dùng `st.cache_data(ttl=10)` cho truy vấn; nút "Làm mới" xóa cache.
+Thay thế bố cục ba chương trước đây theo yêu cầu mới. Chỉ thay trình bày;
+giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm chứng chính thức.
+Điểm vào vẫn là `streamlit run hct/app/main.py`.
 
-## Chế độ Trực tiếp / Phát lại (FR-60)
+## Khung chung
 
-- Chọn **Trực tiếp**: fragment kiểm tra trạng thái và yêu cầu đọc lại toàn trang mỗi 30 giây. Chọn ngày khóa vào hôm nay (UTC+7); bảng dùng phút gần nhất đã được live ghi, không lấy mốc tương lai. Hiển thị `● Trực tiếp, cập nhật lúc HH:MM:SS`; trống thì dùng dấu `—` và thông báo chưa có dữ liệu.
-- Cảnh báo khi giờ sàn mới nhất cũ hơn 3 phút, kể cả ngoài khoảng giao dịch. Nếu có checkpoint live, giờ sàn lấy từ mọi raw có `trading_time` hợp lệ, gồm tin trùng/kênh khác; không dựa vào giờ của BookEvent cuối để suy ra mất kết nối. Không có checkpoint thì dùng BookEvent của hôm nay làm phương án hiển thị trạng thái.
-- Chọn **Phát lại**: chọn các phiên đã lưu và tốc độ trong sidebar `1x`, `10x`, `60x`; nút Phát/Dừng giữ nguyên. Một bước 15 phút giao dịch chạy trong 900/90/15 giây thực; bỏ nghỉ trưa. Chế độ này vẫn dùng đúng 12 mốc quan sát, không thay dữ liệu hoặc kết quả kiểm chứng.
-- Backend chạy riêng: `python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30`. Cần có model cùng nguồn được huấn luyện trước hôm nay, và master/universe/lịch sử của đầu vào. Không dùng DB đã có dữ liệu hôm nay nhưng chưa có checkpoint; không chạy clean/batch cùng lúc vào DB đang được live quản lý. UI không khởi chạy bộ thu hay tiến trình này.
-- Lệnh live chạy liên tục, không mở trình duyệt. Console báo bắt đầu chu kỳ, tiến độ mỗi 10.000 tin, kết quả commit (tin mới/điểm/ID/giờ sàn) và thời gian chờ. Mở terminal khác chạy `streamlit run hct/app/main.py`, chọn **Trực tiếp** để xem. Ctrl+C dừng backend; chạy lại cùng raw/DB sẽ tiếp tục checkpoint, không cần fit lại.
-- Nhãn mô phỏng/thật lấy từ model/cờ nguồn đã lưu; cả hai chế độ giữ câu miễn trừ ở cả ba chương. Không có model thì backend không tự fit trong phiên. Giai đoạn 6 vẫn ngoài phạm vi.
+- Bốn tab chính cố định phía trên, không sidebar điều hướng, không khối
+  “Tiếp tục hành trình”, không giới thiệu chương hoặc chất lượng dữ liệu lặp.
+- Header tối đa 120 px: tên, một pill nguồn đúng metadata real/mock, chế độ,
+  ngày có nhãn train/test, tốc độ phát lại, Làm mới, giờ cập nhật UTC+7.
+- Một footer cố định duy nhất: “Công cụ học thuật, không phải khuyến nghị
+  đầu tư. Không đặt lệnh.”
+- Mỗi màn hình vừa 1440×900 và 1920×1080 ở 100%. Không ẩn nội dung tràn trang
+  bằng CSS; bảng dài/giải thích dài cuộn trong khung có chiều cao cố định.
+- Giữ theme lavender/đào/trắng ngà, font Việt cục bộ, ảnh nền rất nhẹ không
+  chiếm diện tích. Chữ đủ đọc; giảm nội dung và tách tab thay vì thu nhỏ chữ.
 
-**Thanh đầu trang (mọi tab):** tên sản phẩm; chọn ngày (`SELECT DISTINCT trading_date FROM scores`, mặc định ngày mới nhất); nhãn nguồn: `DỮ LIỆU THẬT` hoặc `DỮ LIỆU MÔ PHỎNG` (đọc từ `models.config_json.source` hoặc `data_quality`; **bắt buộc** hiển thị nổi bật màu cảnh báo khi là mô phỏng); câu miễn trừ cố định (`03` mục 6.4).
+## Cấu trúc
 
-## Tab 1 — "Đang kẹt trần/sàn"
+| Tab chính | Tab con | Nội dung |
+|---|---|---|
+| Thị trường | Tổng quan | 4 thẻ số, 12 mốc, Phát/Dừng, bộ lọc đồng thời, phân bố S |
+| | Danh sách mã | Bảng Q/R/T/D/S/ΔS/mức/cảnh báo; chọn dòng/ô mở đúng mã và ngày ở Một mã → Diễn biến; CSV số đầy đủ |
+| | Chưa chấm điểm | Bảng mã/lý do tại mốc đã chọn, không bịa điểm |
+| Một mã | Diễn biến | S/Q/D cùng thời gian, vùng mức, gap, cảnh báo ΔS; CSV chuỗi gốc |
+| | So sánh mã | Tối đa 3 mã trên cùng thang S, không nối qua gap |
+| | Các lần cảnh báo | Các cờ cảnh báo đã lưu và diễn biến 15 phút giao dịch kế tiếp từ lưới |
+| Kiểm chứng | Kết quả chính | AUC/Brier/CI đã lưu, nhóm toàn bộ/trần/sàn/từng mốc, một kết luận, biểu đồ sai số |
+| | So sánh cặp | CSV paired bootstrap bổ sung đã lưu, xác thực cùng nguồn/model/split; bảng và biểu đồ hiệu AUC/CI, mốc 0 |
+| | Độ nhạy trọng số | Thanh trượt ghép F_R/F_T/F_D đã lưu để xem thử; đường độ nhạy chính thức không đổi |
+| | Giới hạn | Mẫu train/test, cơ cấu hai phía, ít cụm, không suy rộng/nhân quả, DEC-1, đánh giá cảnh báo đã lưu |
+| Dữ liệu & giải thích | — | Số tin nhận/chấp nhận/loại, lý do/chỉ số chất lượng; chú giải Q/R/T/D/S/ΔS, Mỏng/Vừa/Dày, cách chấm, nguồn, UTC+7 |
 
-Mục đích: ở thời điểm đã chọn, mã nào đang kẹt, hàng chờ chắc cỡ nào.
+Các mốc q33/q67 và cảnh báo chỉ đọc từ model đã lưu. Tên hiển thị Mỏng/Vừa/Dày
+không đổi mã band hoặc ngưỡng. Mọi số trong UI lấy từ DB hoặc artifact bổ sung
+đã xác thực; không chép số minh họa, không gọi API, không nạp khóa.
 
-1. **Hộp tóm tắt** 4 con số: số mã kẹt trần, số mã kẹt sàn, số mã "Mỏng", số mã đang cảnh báo.
-2. **Bộ chọn thời điểm**: thanh trượt theo mốc phút của ngày (`SELECT DISTINCT slot`). Mặc định mốc mới nhất.
-3. **Bảng** (một dòng mỗi mã `status='OK'` tại mốc đó): Mã, Phía (Trần/Sàn), Q, R, T, D (phút), S, Mức, ΔS, Cảnh báo. Sắp theo S giảm dần; lọc theo phía và theo mức. Truy vấn: `SELECT * FROM scores WHERE trading_date=? AND slot=? AND status='OK'`.
-4. **Bảng "Chưa chấm điểm"** (gập): mã đang kẹt nhưng `status` ≠ OK, kèm lý do bằng tiếng Việt (`YOUNG`: "mới kẹt chưa đủ w phút", `NO_HISTORY`: "thiếu lịch sử khối lượng", `CONTESTED`: "còn lệnh đối ứng ở giá trần/sàn", `GAP`: "mất dữ liệu quanh thời điểm này").
-5. **Hộp trạng thái dữ liệu**: số tin nhận/chấp nhận/loại theo lý do, số mốc `gap` trong ngày (`data_quality`), thời gian của tin mới nhất. Nếu mốc mới nhất cách giờ hiện tại > 5 phút trong giờ giao dịch: banner "Dữ liệu có thể đã cũ".
-6. **Hướng dẫn đọc** (gập): nghĩa của R/T/D/S, màu, "điểm cao ở sàn nghĩa là kẹt sàn chắc, không phải tin tốt".
+## Ngữ nghĩa cần giữ
 
-Màu: kẹt trần dùng sắc xanh/tím, kẹt sàn dùng sắc cam/đỏ nâu; mức hiển thị bằng chữ + biểu tượng, **không chỉ bằng màu**. Ở phía Sàn thay chữ "Vững" bằng "Kẹt chắc", "Mỏng" bằng "Dễ thoát sàn".
+- `st.cache_data` và truy vấn SQLite `mode=ro`, `query_only=ON`; Làm mới chỉ
+  xóa cache. Giao diện không chạy fit/evaluate/bootstrap hoặc ghi DB.
+- Trực tiếp: hôm nay UTC+7, không dùng phút tương lai, đọc lại mỗi 30 giây,
+  cảnh báo dữ liệu cũ >3 phút. Checkpoint ưu tiên giờ sàn của luồng raw như
+  FR-60, không đổi quy tắc backend. Không có checkpoint thì dùng BookEvent.
+- Phát lại: ngày đã lưu, 1x/10x/60x; đúng mốc đã cấu hình, bỏ nghỉ trưa.
+- Kiểm chứng luôn là tập test chính thức đã lưu, độc lập ngày đang xem. CI
+  chỉ vẽ khi đã có; không dùng CI hiệu AUC thay cho CI của một phương án.
+- Bảng paired có nhãn “bổ sung, thêm sau khi đã thấy kết quả”. Không có
+  artifact khớp thì báo chưa có, không tính thêm hoặc lấy nhầm bộ khác.
+- Thử trọng số giữ nhãn “Thử nghiệm, không thay đổi kết quả kiểm chứng chính
+  thức”, chỉ ghép hạng đã lưu trong bộ lọc; không đổi các tab kiểm chứng khác.
+- Bảng cảnh báo là phép trình bày diễn biến đã lưu: dùng đúng chân trời
+  `alert_horizon_minutes`, bỏ mốc gap khi nhận diện rời biên như kiểm chứng
+  hiện hành. Thiếu đủ phút tiếp theo thì chưa biết; không khẳng định trạng
+  thái ở phút mất tin. Không sửa cờ cảnh báo hoặc kết quả tổng hợp chính thức.
 
-## Tab 2 — "Chi tiết một mã"
+## Chú thích và trạng thái
 
-Chọn mã + ngày (mặc định mã có S cao nhất). Hiển thị:
-- Biểu đồ Plotly 2 hàng dùng chung trục thời gian: (a) Q theo mốc; (b) S, kèm các đường `q33`, `q67`; đánh dấu mốc `gap` và mốc cảnh báo; tô nền khoảng thời gian đang kẹt.
-- Bảng chuỗi D/T/R/S theo mốc (từ `scores`).
-- Câu giải thích tự động từ số thật, ví dụ: *"ZAB đang kẹt trần 42 phút, hàng chờ gấp 1,8 lần khối lượng bình quân một phiên, mỏng đi 12% trong 5 phút qua ⇒ S = 63 (Trung bình)."* Không dùng từ gợi ý mua/bán.
-- Nếu mã không kẹt trong ngày: thông báo "Mã không kẹt trần/sàn trong ngày".
+`hct/app/help_texts.py` là nguồn chung cho tooltip và bảng giải thích. Mọi
+thẻ số/ô chọn/bộ lọc/thanh trượt/nút/cột bảng có `help` hoặc `title` tiếng Việt
+ngắn, đời thường. Dưới từng biểu đồ có hai dòng “Cách đọc:” và “Ý nghĩa:”.
 
-## Tab 3 — "Kiểm chứng"
+Thiếu dữ liệu hiện `—`, không None/nan; bảng rỗng có lời nhắn. Không có DB,
+không có model/evaluation, chỉ một lớp hoặc nhóm ít quan sát đều có trạng
+thái riêng, không văng lỗi hay tạo điểm giả. Không dùng từ gợi ý mua bán.
 
-1. **Tóm tắt kết luận**: một câu tự động theo quy tắc `03` mục 6 (ví dụ: "Trên 2 phiên kiểm tra, S **chưa** tốt hơn `raw_Q`: AUC 0,61 so với 0,74. Khoảng tin cậy rộng; chưa kết luận.").
-2. **Bảng AUC & Brier** bốn phương án (`S`, `raw_Q`, `logit_RTD`, `imbalance3`), cột: AUC, khoảng tin cậy 95% (chỉ cho `S`), Brier, số quan sát, số cụm. Dòng/nhóm `chua_ket_luan` hiện chữ "Chưa kết luận (< 20 quan sát)" thay vì số.
-3. **AUC theo mốc quan sát** và **theo phía** (CEIL/FLOOR), biểu đồ cột.
-4. **Đánh giá cảnh báo**: số cảnh báo, độ chính xác, tỷ lệ nền, số phút báo trước trung bình.
-5. **Độ nhạy**: bảng AUC của `S` theo trọng số và theo `w`.
-6. **Chất lượng dữ liệu**: bảng `data_quality` theo ngày; tỷ lệ khớp nhãn REST.
-7. **Giới hạn** (luôn hiện): ít phiên, chỉ HOSE, mã cùng phiên chịu tác động chung, mô tả thống kê không phải nhân quả, không khuyến nghị đầu tư.
-Nút tải CSV cho từng bảng.
+## Kiểm tra T-UI
 
-## Trạng thái bắt buộc xử lý (mỗi trạng thái có test `T-UI`)
+AppTest kiểm mọi tab/tab con cho cả 5 phiên, chọn mã/ngày/mốc/bộ lọc, live
+trống/cũ/bình thường, phát/dừng/tốc độ, dữ liệu nguồn đúng, CSV số đầy đủ,
+trọng số không đổi kết quả chính thức/DB, một footer, mỗi biểu đồ có chú
+thích, bảng không có None/nan trong phần hiển thị.
 
-| Tình huống | Hiển thị |
-|---|---|
-| `hct.db` không tồn tại | Trang hướng dẫn: "Chưa có dữ liệu. Chạy `python -m hct demo` (mô phỏng) hoặc quy trình thu dữ liệu thật"; không văng lỗi |
-| Bảng rỗng cho ngày chọn | "Không có dữ liệu cho ngày này" |
-| Chưa có mô hình (`models` rỗng) | Tab 1 vẫn hiện Q, D; cột R/T/S để trống kèm giải thích; Tab 3 báo "Chưa chạy `evaluate`" |
-| Nhóm < 20 quan sát / AUC không tính được | chữ "Chưa kết luận" / "Không tính được (chỉ một lớp)" |
-| Dữ liệu mô phỏng | nhãn nổi bật toàn trang |
-| Mốc `gap` | hiển thị biểu tượng và chú thích, không nội suy |
-| Lỗi truy vấn bất ngờ | `st.error` với câu ngắn, ghi chi tiết ra log, không lộ đường dẫn/khóa |
-
-## Chấp nhận (T-UI, dùng `streamlit.testing.v1.AppTest`)
-Với `hct.db` sinh từ mock: ứng dụng chạy không ngoại lệ; có đủ 3 tab; Tab 1 có ≥ 1 dòng ở một mốc có mã `OK`; nhãn `DỮ LIỆU MÔ PHỎNG` xuất hiện; Tab 3 có bảng bốn phương án; xóa tệp `hct.db` thì ra trang hướng dẫn, không ngoại lệ; xóa bảng `models` thì Tab 3 báo "Chưa chạy `evaluate`".
+`python tools/ui_tabs_check.py --phase after` dùng Playwright headless
+(không Computer Use), chụp đúng viewport 1440×900/1920×1080, không tăng chiều
+cao để che lỗi. Đo scroll, mép nội dung so với footer, header và khối chú
+thích; ảnh/JSON lưu `out/ui_check/tabs/after/`.

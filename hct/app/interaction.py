@@ -9,6 +9,7 @@ def queue_symbol(symbol):
     st.session_state["pending_symbol"] = symbol
     st.session_state["pending_chapter"] = TABS[1]
     st.session_state["playing"] = False
+    st.session_state['pending_detail_view']='Diễn biến'
 
 
 def select_row(table_key, symbols):
@@ -35,6 +36,8 @@ def continue_to(chapter, table_key=None, symbols=()):
 
 
 def apply_pending():
+    if 'pending_detail_view' in st.session_state:
+        st.session_state['detail_view']=st.session_state.pop('pending_detail_view')
     if "pending_chapter" in st.session_state:
         st.session_state["chapter"] = st.session_state.pop("pending_chapter")
     if "pending_symbol" in st.session_state:

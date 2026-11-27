@@ -3,10 +3,11 @@ import html
 import re
 import pandas as pd
 import streamlit as st
+from .help_texts import column_help,HELP
 from .tables import table_style, render_table
 from .strings_vi import TEXT as T
 
-CI_HELP='chỉ tính khoảng tin cậy cho S; xem bảng so sánh cặp bên dưới'
+CI_HELP=HELP['ci_missing']
 
 
 def cluster_warning(methods, threshold):
@@ -35,6 +36,7 @@ def metric_html(frame, methods, threshold):
             content=html.escape(str(frame.iloc[row,ci_column]))
         return opening+content+'</td>'
     markup=re.sub(r'(<td[^>]*class="[^"]*\bcol'+str(ci_column)+r'\b[^"]*"[^>]*>)(.*?)</td>',decorate,markup,flags=re.S)
+    markup=re.sub(r'(<th[^>]*>)(.*?)(</th>)',lambda m:m[1][:-1]+' title="'+html.escape(column_help(html.unescape(re.sub('<[^>]+>','',m[2]))),quote=True)+'">'+m[2]+m[3],markup,flags=re.S)
     return '''<style>
     .hct-metric-table{overflow-x:auto;border:1px solid #e1d4ec;border-radius:18px;box-shadow:0 4px 16px #5b38780b}
     .hct-metric-table table{width:100%;border-collapse:collapse;font:inherit;font-size:.9rem}
@@ -50,9 +52,6 @@ def metric_html(frame, methods, threshold):
 
 def render_metrics(frame, methods, threshold):
     st.html(metric_html(frame,methods,threshold))
-    # HTML provides actual cell tooltips/badges; keep native sorting available.
-    with st.expander('Sắp xếp / xem bảng tương tác'):
-        render_table(frame,best=True,column_config={T['ci']:st.column_config.TextColumn(help=CI_HELP)})
 
 
 def paired_frame(rows):

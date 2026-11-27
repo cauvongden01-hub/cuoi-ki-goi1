@@ -1,0 +1,67 @@
+"""Single Vietnamese vocabulary shared by controls, columns and explanations."""
+HELP = {
+ 'q':'Số cổ phiếu đang xếp hàng chờ ở giá trần/sàn.',
+ 'r':'Hàng chờ so với khối lượng giao dịch bình thường của mã; càng lớn càng dày. Không phải xác suất.',
+ 't':'Hàng chờ đang tăng hay giảm so với ít phút giao dịch trước (mặc định 5 phút).',
+ 'd':'Số phút mã đã bị khóa ở trần/sàn. Không cộng thời gian nghỉ trưa.',
+ 's':'Điểm 0–100 tổng hợp R, T, D; càng cao hàng chờ càng mạnh. Điểm cao ở sàn không phải tin tốt.',
+ 'delta_s':'S thay đổi so với ít phút giao dịch trước (mặc định 5 phút); giảm mạnh là dấu hiệu hàng chờ yếu đi. Đây là điểm, không phải phần trăm.',
+ 'alert':'Cảnh báo khi điểm giảm đến ngưỡng đã học từ các phiên huấn luyện. Không gợi ý mua hay bán.',
+ 'band':'Mỏng / Vừa / Dày dựa trên hai mốc điểm đã học từ các phiên huấn luyện. Không đổi theo bộ lọc.',
+ 'symbol':'Mã cổ phiếu có trong ngày đang xem. Bấm một dòng để mở mã ở tab Một mã.',
+ 'side':'Trần là hàng chờ mua, Sàn là hàng chờ bán tại giá biên.',
+ 'moment':'Chọn một trong các mốc quan sát đã định trước. Bảng và thẻ số dùng cùng mốc này.',
+ 'side_filter':'Chỉ xem các mã kẹt trần hoặc kẹt sàn, hoặc xem cả hai.',
+ 'band_filter':'Chỉ xem một mức hàng chờ; các mốc phân mức vẫn giữ nguyên.',
+ 'alerts_filter':'Chỉ giữ những mã đang có cảnh báo tại mốc đã chọn.',
+ 'search':'Nhập một phần hoặc toàn bộ mã; dùng cùng các bộ lọc bên cạnh.',
+ 'ceil_count':'Số mã kẹt trần đủ điều kiện trong bộ lọc và mốc hiện tại.',
+ 'floor_count':'Số mã kẹt sàn đủ điều kiện trong bộ lọc và mốc hiện tại.',
+ 'thin_count':'Số mã ở mức Mỏng trong bộ lọc và mốc hiện tại.',
+ 'alert_count':'Số mã đang cảnh báo trong bộ lọc và mốc hiện tại.',
+ 'mode':'Phát lại xem các phiên đã lưu. Trực tiếp xem hôm nay và đọc lại dữ liệu mỗi 30 giây.',
+ 'date':'Chọn phiên đã lưu; train là phiên huấn luyện, test là phiên kiểm tra. Trực tiếp khóa ngày vào hôm nay.',
+ 'refresh':'Đọc lại dữ liệu đã lưu. Không gọi API hoặc chạy lại mô hình.',
+ 'speed':'Tốc độ chuyển giữa các mốc khi bấm Phát: 1x, 10x hoặc 60x.',
+ 'play':'Phát lần lượt các mốc quan sát của phiên, giữ nguyên dữ liệu đã lưu.',
+ 'stop':'Dừng tại mốc đang xem; không thay đổi dữ liệu.',
+ 'csv':'Tải số gốc đầy đủ; việc làm tròn trên màn hình không làm tròn tệp CSV.',
+ 'compare':'Chọn tối đa ba mã để xem trên cùng thang điểm S.',
+ 'scope':'Chọn toàn bộ mẫu kiểm tra, một phía hoặc một mốc. Không huấn luyện hay tính lại kiểm chứng.',
+ 'weight':'Đổi tỷ lệ đóng góp để xem thử; không ghi DB và không đổi kiểm chứng chính thức.',
+ 'auc':'Khả năng xếp trường hợp còn hàng chờ cao hơn trường hợp đã rời biên. Mức 0,5 tương đương đoán bừa.',
+ 'brier':'Độ lệch của xác suất dự báo so với điều đã xảy ra; nhỏ hơn tốt hơn.',
+ 'ci':'Khoảng ước lượng còn nhiều bất định khi ít cụm mã × ngày. Chỉ có CI cho S; xem tab So sánh cặp để so hiệu AUC.',
+ 'ci_missing':'Chỉ tính khoảng tin cậy cho S; xem tab So sánh cặp.',
+ 'definition_label':'Tên chỉ số hoặc nội dung cần giải thích.',
+ 'definition_text':'Cùng nội dung với chú thích khi rê chuột vào các điều khiển.',
+ 'count':'Số trường hợp thực sự có trong nhóm đang xem.',
+ 'clusters':'Một cụm là một mã trong một ngày; nhiều mốc của cùng mã/ngày thuộc cùng cụm.',
+ 'reason':'Lý do chưa có điểm hoặc thiếu dữ liệu; dấu — nghĩa là chưa có giá trị để hiển thị.',
+ 'gap':'Mốc thiếu tin đủ gần; đường biểu đồ không được nối qua các mốc này.',
+ 'outcome':'Từ 15 phút giao dịch kế tiếp trong lưới đã lưu. Phút mất tin không chứng minh hàng chờ đã rời biên.',
+ 'source':'Nhãn ở đầu trang lấy từ thông tin nguồn trong hct.db. Giao diện chỉ đọc DB, không gọi API.',
+ 'time':'Mọi mốc là giờ sàn UTC+7; thời gian nghỉ trưa không làm tăng số phút giao dịch.',
+ 'scoring':'So R, T, D với dữ liệu huấn luyện rồi ghép thành S. S mô tả sức mạnh hàng chờ, không phải xác suất hoặc khuyến nghị.',
+ 'quality':'Số tin và lý do loại được lưu cho cả phiên, không chỉ các mã trong bộ lọc.',
+ 'generic':'Giá trị đã lưu cho nhóm đang xem; — nghĩa là chưa có hoặc chưa đủ dữ liệu.',
+}
+
+COLUMN_HELP = {'Mã':'symbol','Phía':'side','Q':'q','R':'r','T':'t','D (phút)':'d','S':'s','ΔS':'delta_s',
+ 'Mức':'band','Cảnh báo':'alert','Thời điểm':'moment','Ngày':'date','Lý do':'reason','Ghi chú':'reason',
+ 'AUC':'auc','Brier':'brier','Khoảng tin cậy 95%':'ci','Số quan sát':'count','Số cụm':'clusters',
+ 'Mất dữ liệu':'gap','Sau 15 phút':'outcome','Phút rời biên':'outcome','Chỉ số':'quality','Giá trị':'quality',
+ 'S chính thức':'s','S thử nghiệm':'weight','Hiệu AUC':'auc','So sánh':'auc'}
+
+CHART_NOTES = {
+ 'distribution':('Mỗi cột đếm mã trong một khoảng S; tím là trần, cam là sàn.', 'Cột lệch phải cho thấy nhiều mã có hàng chờ dày hơn.'),
+ 'story':('Ba phần lần lượt là S, Q và D theo giờ; tam giác là cảnh báo, dấu × là mất tin.', 'Đọc cùng một mốc để biết điểm đổi cùng hàng chờ và thời gian kẹt ra sao.'),
+ 'compare':('Mỗi đường là một mã, cùng thang S; đoạn trống là không có điểm hợp lệ.', 'Đối chiếu diễn biến hàng chờ giữa các mã, không suy ra khuyến nghị.'),
+ 'auc':('AUC cao, Brier thấp tốt hơn; nét 0,5 là đoán bừa; thanh dọc là CI.', 'Điểm cao hơn chưa chứng minh hơn; xem chênh lệch ở So sánh cặp.'),
+ 'paired':('Chấm là hiệu AUC; thanh ngang là CI; đường 0 là không chênh lệch.', 'Khoảng chứa 0 nghĩa là chưa phân biệt được hai phương án.'),
+ 'sensitivity':('Mỗi điểm là cấu hình đã kiểm; tím là S, xanh là raw_Q.', 'Xem độ ổn định; thanh trượt không đổi kết quả chính thức này.'),
+}
+
+
+def column_help(label):
+    return HELP[COLUMN_HELP.get(label,'generic')]

@@ -35,10 +35,10 @@ TEXT = {
     "stable": "Thứ tự so với raw_Q không đảo trong các cấu hình đã kiểm.",
     "unstable": "Thứ tự so với raw_Q có thể đảo hoặc chưa đủ dữ liệu; chưa kết luận vững.",
 }
-TABS = ("Chương 1 · Bức tranh thị trường", "Chương 2 · Câu chuyện một mã", "Chương 3 · Kiểm chứng mô hình")
+TABS = ("Thị trường", "Một mã", "Kiểm chứng", "Dữ liệu & giải thích")
 SIDES = {"CEIL": "🟣 Trần", "FLOOR": "🟠 Sàn", "CONTESTED": "Tranh chấp", "NONE": "Không kẹt"}
-BANDS = {"MANH": "◆ Vững", "TRUNG_BINH": "◐ Trung bình", "MONG": "◇ Mỏng"}
-FLOOR_BANDS = {"MANH": "◆ Kẹt chắc", "TRUNG_BINH": "◐ Trung bình", "MONG": "◇ Mỏng"}
+BANDS = {"MANH": "◆ Dày", "TRUNG_BINH": "◐ Vừa", "MONG": "◇ Mỏng"}
+FLOOR_BANDS = BANDS.copy()
 STATUS = {"NOT_SCORED_GAP": "Mất dữ liệu quanh thời điểm này", "NOT_SCORED_YOUNG": "Mới kẹt chưa đủ w phút",
           "NOT_SCORED_NO_HISTORY": "Thiếu lịch sử khối lượng", "NOT_SCORED_CONTESTED": "Còn lệnh đối ứng ở giá trần/sàn",
           "NOT_SCORED_NO_MODEL": "Chưa có mô hình cho phía này", "OK": "Đủ điều kiện"}
@@ -91,12 +91,4 @@ TEXT.update({
     "experiment_empty": "Không có đủ F_R/F_T/F_D trong bộ lọc này để thử nghiệm.",
     "normalised_weights": "Trọng số được chuẩn hóa theo tổng đã chọn; kết quả chính thức giữ nguyên.",
 })
-HELP = {
-    "q": "Q: số cổ phiếu chờ tại mức giá trần (bên mua) hoặc sàn (bên bán).",
-    "r": "R = Q / khối lượng bình quân phiên trước. Ví dụ R = 0,5 là hàng chờ bằng một nửa bình quân phiên. Không phải xác suất.",
-    "t": "T = ln(Q hiện tại / Q cách w phút giao dịch). Dương: dày lên; âm: mỏng đi. Không phải phần trăm trực tiếp.",
-    "d": "D: số phút trong chuỗi kẹt liên tục theo lưới giao dịch; không cộng thời gian nghỉ trưa. Mốc đầu D = 0.",
-    "s": "S (0–100): tổng hợp hạng ECDF của R, T, D. Cao ở sàn nghĩa là hàng chờ bán còn chắc, không phải tín hiệu tích cực.",
-    "delta_s": "ΔS: chênh lệch điểm S so với w phút giao dịch trước trong cùng chuỗi. Đây là điểm số, không phải phần trăm.",
-    "alert": "Cảnh báo khi ΔS chạm ngưỡng đã fit trên train. Chỉ là mô tả được kiểm chứng ngoài mẫu, không gợi ý giao dịch.",
-}
+from .help_texts import HELP

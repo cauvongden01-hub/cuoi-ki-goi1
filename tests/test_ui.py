@@ -15,6 +15,14 @@ from hct.db import init_db
 
 APP = Path(__file__).resolve().parents[1] / "hct/app/main.py"
 
+def tab(app,label):
+    return next(t for t in app.tabs if t.label==label)
+
+def metrics_cells(app):
+    import re,html
+    markup=next(e.proto.body for e in app.get('html') if 'hct-metric-table' in e.proto.body)
+    return [html.unescape(re.sub('<[^>]+>','',cell)).strip() for cell in re.findall('<td[^>]*>(.*?)</td>',markup,re.S)]
+
 
 def run_app(path, monkeypatch):
     monkeypatch.setenv("HCT_DB", str(path))
@@ -26,16 +34,13 @@ def test_three_tabs_and_simulation_data(demo_run, monkeypatch):
     before = hashlib.sha256(demo_run["db"].read_bytes()).digest()
     app = run_app(demo_run["db"], monkeypatch)
     assert not app.exception and not app.error
-    assert [tab.label for tab in app.tabs] == list(TABS)
+    assert all(label in [t.label for t in app.tabs] for label in TABS)
     assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)
     assert len(app.tabs[0].dataframe[0].value) >= 1
-    assert len(app.tabs[2].dataframe[0].value) == 4
-    layout = next(element for element in app.get("flex_container") if element.proto.id.endswith("market_layout"))
-    left, right = layout.children[0].children.values()
-    assert len(left.metric) == 4 and not right.metric
-    assert len(left.select_slider) == 1 and len(left.dataframe) >= 1
-    assert any(element.proto.id.endswith("score_distribution") for element in right.get("plotly_chart"))
-    assert any(button.key == "continue_1" for button in right.button)
+    assert len(metrics_cells(app))==24
+    assert len(app.tabs[0].metric)==4
+    assert not app.sidebar.button
+    assert not any(b.key and b.key.startswith('continue_') for b in app.button)
     assert not app.tabs[0].get("image")  # Artwork belongs to the compact app header.
     assert hashlib.sha256(demo_run["db"].read_bytes()).digest() == before
     app.selectbox[0].select("2026-11-03").run()
@@ -86,7 +91,7 @@ def test_small_and_single_class_results(demo_run, tmp_path, monkeypatch):
         conn.execute("UPDATE models SET params_json=?", (json.dumps(params, ensure_ascii=False),))
     app = run_app(path, monkeypatch)
     assert not app.exception and not app.error
-    values = app.tabs[2].dataframe[0].value["AUC"].tolist()
+    values=metrics_cells(app)
     assert TEXT["one_class"] in values and TEXT["small"] in values
 
 
@@ -131,7 +136,7 @@ def test_stale_data_banner(demo_run, tmp_path, monkeypatch):
     monkeypatch.setattr(timeutil, "now_vietnam", lambda: datetime(2026, 11, 6, 14, 0, tzinfo=timezone(timedelta(hours=7))))
     app = run_app(path, monkeypatch)
     assert not app.exception and not app.error
-    assert TEXT["stale"] in [warning.value for warning in app.warning]
+    assert any(TEXT['stale'] in m.value and 'role="alert"' in m.value for m in app.markdown)
 
 
 def test_observation_moment_updates_real_table_cards_and_distribution(demo_run, monkeypatch):
@@ -212,14 +217,14 @@ def test_weight_sandbox_preserves_official_scores_results_and_db(demo_run,monkey
     before=hashlib.sha256(demo_run["db"].read_bytes()).digest()
     app=run_app(demo_run["db"],monkeypatch)
     official=app.tabs[0].dataframe[0].value.copy()
-    comparison=app.tabs[2].dataframe[0].value.copy()
+    comparison=metrics_cells(app)
     app.slider(key="weight_r").set_value(1.0).run()
     app.slider(key="weight_t").set_value(0.0).run()
     app.slider(key="weight_d").set_value(0.0).run()
     assert not app.exception and not app.error
     pd.testing.assert_frame_equal(app.tabs[0].dataframe[0].value,official)
-    pd.testing.assert_frame_equal(app.tabs[2].dataframe[0].value,comparison)
-    preview=next(f.value for f in app.tabs[0].dataframe if TEXT["preview_s"] in f.value.columns)
+    assert metrics_cells(app)==comparison
+    preview=next(f.value for f in app.dataframe if TEXT["preview_s"] in f.value.columns)
     with closing(sqlite3.connect(demo_run["db"])) as conn:
         expected=dict(conn.execute("SELECT symbol,100*f_r FROM scores WHERE trading_date=? AND slot=? AND status='OK'",(app.selectbox(key="session_day").value,app.select_slider(key="moment").value)))
     assert preview[TEXT["preview_s"]].tolist()==pytest.approx([expected[s] for s in preview["Mã"]])
@@ -238,13 +243,12 @@ def test_three_symbol_comparison_and_group_selector(demo_run,monkeypatch):
     small=next(name for name,rows in demo_run["summary"]["groups"].items() if name!="all" and rows[0]["n_events"]<20)
     app.selectbox(key="validation_scope").select(small).run()
     assert not app.exception and not app.error
-    assert all(value==TEXT["small"] for value in app.tabs[2].dataframe[0].value["AUC"])
+    assert metrics_cells(app).count(TEXT['small'])==8
 
 
 def test_footer_neutral_labels_and_cache_on_filter(demo_run,monkeypatch):
     app=run_app(demo_run["db"],monkeypatch)
-    for tab in app.tabs:
-        assert any(TEXT["disclaimer"] in text.value for text in tab.markdown)
+    assert sum('class="hct-footer"' in m.value for m in app.markdown)==1
     frame=app.tabs[0].dataframe[0].value
     assert not frame["Mức"].str.contains("Dễ thoát",na=False).any()
     # Warm the cache with the stable WAL/file signature, then forbid DB reads.
@@ -254,51 +258,3 @@ def test_footer_neutral_labels_and_cache_on_filter(demo_run,monkeypatch):
     monkeypatch.setattr(sqlite3,"connect",forbidden)
     app.text_input(key="symbol_search").set_value("Z").run()
     assert not app.exception and not app.error
-
-
-def test_journey_navigation_preserves_filters_and_official_data(demo_run, monkeypatch):
-    import pandas as pd
-    from hct.app.queries import session_dates
-    app = run_app(demo_run["db"], monkeypatch)
-    day=session_dates(demo_run['db'])[0]
-    app.selectbox(key='session_day').select(day).run()
-    app.selectbox(key="side_filter").select("CEIL").run()
-    official = app.tabs[0].dataframe[0].value.copy()
-    moment = app.select_slider(key="moment").value
-    symbol=app.selectbox(key='detail_symbol').value
-    app.button(key="continue_1").click().run()
-    assert app.session_state["chapter"] == TABS[1]
-    assert app.selectbox(key='session_day').value==day
-    assert app.selectbox(key='detail_symbol').value==symbol
-    app.button(key="continue_2").click().run()
-    assert app.session_state["chapter"] == TABS[2]
-    assert app.selectbox(key='session_day').value==day
-    assert app.selectbox(key='detail_symbol').value==symbol
-    app.button(key="nav_0").click().run()
-    assert app.session_state["chapter"] == TABS[0]
-    assert app.selectbox(key="side_filter").value == "CEIL"
-    assert app.select_slider(key="moment").value == moment
-    pd.testing.assert_frame_equal(app.tabs[0].dataframe[0].value, official)
-    assert not app.exception and not app.error
-
-
-@pytest.mark.parametrize("with_artwork", [False, True])
-def test_local_artwork_is_decorative_and_missing_images_leave_no_banner(tmp_path, monkeypatch, with_artwork):
-    import base64
-    from hct.app import artwork
-    monkeypatch.setattr(artwork, "ASSET_DIR", tmp_path)
-    if with_artwork:
-        # A real one-pixel PNG exercises embedding without copying market data.
-        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFooAAAAASUVORK5CYII=")
-        for name in artwork.ARTWORK.values():
-            (tmp_path / (name + ".png")).write_bytes(png)
-    app = AppTest.from_string('from hct.app.theme import apply_theme\nfrom hct.app.main import heading, hero, journey\napply_theme()\nhero()\nheading(1, "Bức tranh thị trường")\njourney(1)').run()
-    assert not app.exception and not app.error
-    header = next(text.value for text in app.markdown if '<div class="hct-chapter' in text.value)
-    images = app.get("image")
-    assert not images  # Decorative backgrounds cannot overlay native controls.
-    assert any('.st-key-hero_shell:before{background-image:url(data:image/png' in text.value for text in app.markdown)==with_artwork
-    assert any('class="hct-journey-art"' in text.value for text in app.markdown) == with_artwork
-    assert any('class="hct-journey-ribbon"' in text.value for text in app.markdown) == with_artwork
-    assert app.button(key="continue_1") is not None
-    assert any("opacity:.2;pointer-events:none" in text.value for text in app.markdown) == with_artwork

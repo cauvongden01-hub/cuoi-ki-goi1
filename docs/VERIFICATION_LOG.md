@@ -234,3 +234,23 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - Kiểm thử cuối: `python -m pytest -q -p no:cacheprovider` — **244 passed in
   645.65s (10:45)**, gồm AppTest/golden/reproducibility và SDK giả. Log ở
   `out/ui_check/pytest_final.txt` (UTF-8).
+
+### 27/11/2026 — Bố cục bốn tab, vừa một màn hình
+
+- Chuyển sang Thị trường / Một mã / Kiểm chứng / Dữ liệu & giải thích,
+  có tab con theo yêu cầu; bỏ điều hướng lặp và khối hành trình. Chỉ giữ
+  một miễn trừ cố định. Tooltip và từ điển dùng chung một nguồn tiếng Việt.
+- Giữ live/replay, tốc độ, ngày train/test, bộ lọc, chọn hàng mở mã và CSV
+  đầy đủ số. Các bảng dài cuộn bên trong khung, không thu nhỏ chữ để nhét.
+- Playwright headless kiểm 22 ảnh ở 1440×900 và 1920×1080: không cuộn
+  trang, không cắt nội dung; header khoảng 118 px, cả khi live trống.
+  Ảnh và số đo: `out/ui_check/tabs/after/`; chi tiết tại
+  [UI_TABS_QA.md](UI_TABS_QA.md). Không dùng Computer Use.
+- AppTest kiểm mọi tab/tab con cho năm ngày; kiểm không hiện None/nan,
+  mỗi biểu đồ có hướng dẫn đọc và miễn trừ không lặp.
+- Đối chiếu chỉ đọc: models 1, scores 6084, observations 310,
+  eval_results 131 dòng đều giống DB chính thức. Không thay DB, công thức,
+  mốc, ngưỡng, golden hoặc kết quả. Không chạy evaluate dữ liệu thật.
+- `python -m pytest -q -p no:cacheprovider`: **248 passed in 589.61s**.
+  Log: `out/ui_check/pytest_tabs_final.txt`. Không có TODO(decision) mới,
+  không chạm mục [U]. Bước kế tiếp: người dùng mở giao diện để sử dụng.

@@ -20,7 +20,7 @@ Không cần `.env` hay SDK để chạy mô phỏng. Giai đoạn 6 chưa tri�
 | `docs/01_SRS.md` | Quyết định đã chốt D1–D12, yêu cầu FR/NFR, tiêu chí nghiệm thu AC-1…AC-9 |
 | `docs/02_DATA_SPEC.md` | Sự thật về SSI (có nhãn đã/chưa xác minh), sự kiện chuẩn, quy tắc làm sạch, SQL, lưới thời gian, danh sách "chưa biết" U1–U13 |
 | `docs/03_FINANCE_SPEC.md` | Công thức R, T, D, S, mức, cảnh báo, nhãn, chia dữ liệu, kiểm chứng, số liệu vàng cho mock |
-| `docs/04_UI_SPEC.md` | 3 tab Streamlit, truy vấn, trạng thái lỗi |
+| `docs/04_UI_SPEC.md` | 4 tab chính và tab con một màn hình, truy vấn chỉ đọc, trạng thái lỗi |
 | `fixtures/` | `finance_cases.json` (đáp án tính sẵn), `raw_sample.jsonl` + `raw_sample_context.json` + `expected_clean.json`, `golden_mock.json` |
 | `tools/` | `oracle.py`, `reference_pipeline.py` (đối chiếu), `make_fixtures.py`, `gen_mock.py` (sinh dữ liệu mô phỏng cùng định dạng thật), `inspect_v3.py` (báo cáo từ dữ liệu thật) |
 | `reference/` | `collect_v3.py` (bộ thu SSI v3, **đã chạy thật 17/11**), `snapshot_master.py`, `probe_v3.py` |

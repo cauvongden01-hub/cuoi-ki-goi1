@@ -15,7 +15,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | D5 | Ba trọng số bằng nhau (1/3) |
 | D6 | Python ≥ 3.11, SQLite, Streamlit; thư viện: numpy, pandas, scikit-learn, pyyaml, plotly, tzdata, ssi-sdk, pytest |
 | D7 | Tên mã nguồn tiếng Anh; tài liệu, giao diện, thông báo cho người dùng cuối tiếng Việt |
-| D8 | **Một** ứng dụng Streamlit với 3 tab |
+| D8 | **Một** ứng dụng Streamlit với 4 tab chính và tab con; mỗi màn hình vừa 1440×900, bảng dài cuộn nội bộ (cập nhật bố cục 27/11/2026) |
 | D9 | Hai tệp SQLite: `data/raw.db` (bộ thu) và `data/hct.db` (dẫn xuất); giao diện chỉ đọc |
 | D10 | Thời gian lưu giờ Việt Nam (UTC+7), dạng chuỗi `YYYY-MM-DD HH:MM:SS.mmm` |
 | D11 | Dữ liệu thật **không** đưa vào kho mã/nộp bài trừ khi người dùng cho phép (điều khoản nguồn); `data/` nằm trong `.gitignore`. Chỉ nộp dữ liệu mock |
@@ -37,7 +37,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | FR-31 | Quan sát, nhãn, bốn phương án so sánh, AUC, Brier | `analytics` | T-EVAL |
 | FR-32 | Bootstrap theo cụm, quy tắc "chưa kết luận", AUC theo mốc | `analytics` | T-EVAL |
 | FR-33 | Đánh giá cảnh báo; độ nhạy trọng số và `w` | `analytics` | T-EVAL |
-| FR-40 | Giao diện 3 tab theo `04_UI_SPEC.md`, hiển thị đủ trạng thái lỗi/trống | `app` | T-UI |
+| FR-40 | Giao diện 4 tab theo `04_UI_SPEC.md`, không cuộn dọc trang ở 1440×900; có chú thích chung, đủ trạng thái lỗi/trống | `app` | T-UI |
 | FR-50 | CLI `python -m hct <lệnh>` (xem `AGENTS.md` mục 4) chạy được hoàn toàn bằng mock | `cli` | T-E2E |
 | FR-51 | Xuất bảng/hình cho báo cáo ra `out/` (CSV + PNG) | `analytics` | T-E2E |
 | FR-60 | Thời gian thực: đuôi SQLite chỉ đọc, checkpoint tăng dần, mô hình từ ngày trước cố định, UI Trực tiếp/Phát lại | `live`, `cli`, `app` | T-LIVE, T-UI |
@@ -68,7 +68,7 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 | AC-3 | Lưới theo `event_ts`: tin 10:00:00 thấy ở mốc 10:00, 10:00:01 không thấy; nghỉ trưa không đứt D; mốc im lặng >90 s → `gap`, **ngoại trừ 90 giây đầu mỗi phiên (mốc 13:00 sau nghỉ trưa không bị `gap`)**; chuỗi qua `gap` → `NOT_SCORED_GAP`; thay đổi `recv_ts` của mọi tin một hằng số không đổi kết quả | `pytest tests/test_grid.py` |
 | AC-4 | Không nhìn trước: đổi/xóa mọi tin sau mốc quan sát không làm đổi `S` tại mốc đó; `V̄` chỉ dùng ngày < ngày xét | `pytest tests/test_nolook.py` |
 | AC-5 | Số liệu vàng mock (`03` mục 7) trong dung sai | `pytest tests/test_golden.py` |
-| AC-6 | `python -m hct demo` (mock end-to-end) chạy xong, tạo `data/hct.db` và `out/`, rồi `streamlit run hct/app/main.py` hiển thị 3 tab không lỗi | `pytest tests/test_ui.py` (Streamlit `AppTest`) + chạy tay |
+| AC-6 | `python -m hct demo` tạo `data/hct.db` và `out/`; 4 tab chính và mọi tab con chạy không lỗi trên 5 phiên, một footer, không có None/nan trong phần hiển thị; mỗi biểu đồ có Cách đọc/Ý nghĩa | AppTest + Playwright 1440×900, 1920×1080 |
 | AC-7 | Chạy lại `demo` hai lần cho `hct.db` có cùng nội dung bảng `scores`, `observations`, `eval_results` | `pytest tests/test_repro.py` |
 | AC-8 | Quét bảo mật qua | `pytest tests/test_security.py` |
 | AC-9 | Chạy được trên Windows không có tzdata (mô phỏng bằng cách vô hiệu `zoneinfo`) | `pytest tests/test_timeutil.py` |
