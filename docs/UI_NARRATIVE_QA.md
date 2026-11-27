@@ -1,5 +1,10 @@
 # Khôi phục khung ba chương — 27/11/2026
 
+Cập nhật nền ngày 28/11 sau phản hồi: hiển thị toàn bộ GIF bằng `contain`,
+không cắt hình; overlay chỉ khoảng 15%, gradient ở phần dư. Ảnh kiểm mới:
+`out/ui_check/background_contain/`. Các mô tả cover của lượt kiểm trước là
+lịch sử, không phải cách hiển thị nền động hiện tại.
+
 Yêu cầu mới thay bố cục tab chính ngang của commit `6bd7eeb`, lấy phong cách
 khung từ `e8df69b` và giữ tab con, tooltip, bảng và biểu đồ đã cải thiện.
 Không sửa backend, DB, công thức, mốc, ngưỡng, mô hình hay kết quả kiểm chứng.

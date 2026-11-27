@@ -280,3 +280,15 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - Hoàn tất ảnh ngày 28/11: 88/88 màn hình không cuộn trang/tràn ngang/cắt
   nội dung, nguồn/ngày/Làm mới thẳng hàng. Đã xem bộ ảnh; gallery ở thư mục
   release nêu trên, ảnh tổng hợp ở `out/ui_check/chapters/release_review/`.
+
+### 28/11/2026 — Giữ trọn chi tiết GIF nền
+
+- Theo phản hồi người dùng, thay object-fit cover bằng contain: không cắt
+  núi, dải sáng hoặc ký hiệu chứng khoán, không kéo méo; phần dư là gradient.
+  Giảm lớp phủ kem từ khoảng 75% xuống 15%, giữ nền đọc chữ của bảng/thẻ.
+- Không đổi asset gốc, dữ liệu, DB, công thức hoặc kết quả kiểm chứng.
+- 15 test nền/giao diện xanh (69,53 giây). Headless kiểm và chụp Tổng quan,
+  Chưa chấm điểm ở 1440×900 và 1920×1080; GIF tải đúng 358×356, contain ở cả
+  4 màn hình. Ảnh/số đo ở `out/ui_check/background_contain/`.
+- Không có TODO(decision) mới hoặc mục [U] thay đổi. Bước tiếp theo: khởi
+  động lại Streamlit để nạp CSS mới.

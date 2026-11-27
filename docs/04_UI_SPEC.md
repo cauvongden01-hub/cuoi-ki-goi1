@@ -49,7 +49,8 @@ tại dùng GIF người dùng cung cấp. File được phục vụ tĩnh bằn
 dung; `server.enableStaticServing=true`, thư mục phục vụ là `hct/app/static/`.
 Không có file thì dùng gradient tĩnh. Xem [README_assets.md](../README_assets.md).
 
-Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar, giữ tỷ lệ cover,
+Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar, giữ tỷ lệ bằng contain
+để thấy trọn khung ảnh, không cắt các chi tiết; phần dư dùng gradient,
 `pointer-events:none`, lớp kem giảm tương phản và thẻ kính mờ. GIF dùng img;
 video dùng autoplay/loop/muted/playsinline. Không timer/rerun từ media.
 Giữ URL và DOM ổn định qua đổi tab/bộ lọc trong khả năng Streamlit. Công tắc

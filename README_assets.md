@@ -16,7 +16,7 @@ Không cần collector, API hoặc khóa để hiển thị nền.
 
 | Tên | Cách hiển thị | Ưu tiên |
 |---|---|---|
-| `bg.gif` | Ảnh GIF động, giữ tỷ lệ bằng `object-fit: cover` | 1 |
+| `bg.gif` | Ảnh GIF động, giữ tỷ lệ bằng `object-fit: contain` | 1 |
 | `bg.webm` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 2 |
 | `bg.mp4` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 3 |
 
@@ -33,8 +33,9 @@ khởi động lại Streamlit để nạp bản mới.
 Khuyến nghị cho nền bổ sung: **1920×1080 hoặc 1280×720**, dài **10–15 giây**,
 lặp mượt, chuyển động nhẹ, không chữ, không âm thanh, tông **lavender – kem –
 vàng champagne**, dung lượng **dưới 8 MB**. Ưu tiên **WebM hoặc MP4 H.264**
-để tối ưu hiệu năng. GIF hiện có gần vuông nên `cover` cắt hai cạnh trên/dưới
-trong khung rộng, không kéo giãn hình.
+để tối ưu hiệu năng. GIF hiện có gần vuông nên dùng `contain`: giữ trọn các
+cạnh, núi và dải ký hiệu chứng khoán, không cắt hoặc kéo méo. Phần dư hai bên
+dùng gradient; lớp phủ nền chỉ khoảng 15%, còn bảng/thẻ giữ nền kem dễ đọc.
 
 ## Điều khiển và giới hạn
 
