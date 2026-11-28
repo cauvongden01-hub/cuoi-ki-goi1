@@ -10,9 +10,10 @@ from hct.timeutil import now_vietnam,parse_ts
 from hct.app.strings_vi import TEXT as T,TABS,GLOSSARY,SIDES,BANDS,STATUS,COLUMNS
 from hct.app.help_texts import HELP as H,CHART_NOTES
 from hct.app.queries import table,session_dates,latest_event,saved_paired
-from hct.app.modes import mode_controls,live_state
+from hct.app.modes import mode_controls,live_state,health
+from hct.app.transport import render_transport,score_slot,mark_cursor
 from hct.app.theme import apply_theme
-from hct.app.interaction import (apply_pending,select_row,filter_scores,preview_weights,playback_start,playback_stop,playback_step,replay_interval)
+from hct.app.interaction import apply_pending,select_row,filter_scores,preview_weights
 from hct.app.tables import render_table
 from hct.app.views import (present_scores,quality_frame,fallback_scores,metric_table,distribution,chart_series,comparison_chart,auc_chart,sensitivity_chart)
 from hct.app.validation_view import render_metrics,cluster_warning,paired_frame,main_conclusion
@@ -41,7 +42,6 @@ def sidebar():
             st.button(label,key=f'nav_{index}',on_click=jump,args=(chapter,),width='stretch',help=H['chapter'])
         st.button('ⓘ Chú giải chỉ số',key='open_glossary',on_click=open_glossary,width='stretch',help=H['glossary'])
         st.divider()
-        st.selectbox(T['replay_speed'],[1,10,60],index=2,format_func=lambda value:f'{value}x',key='replay_speed',disabled=st.session_state.get('view_mode')==T['live_mode'],help=H['speed'])
         st.toggle('Nền động',value=True,key='motion_enabled',help=H['motion'])
         st.caption('Tắt để tạm dừng nền động và giảm tải máy.')
         if st.session_state.get('motion_enabled',True):
@@ -137,15 +137,12 @@ def header(path,dates,source,splits,cfg):
 
 
 def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None,latest_stamp=None):
-    if st.session_state.get('pending_chapter') or bool(st.session_state.get('playing'))!=st.session_state.get('timer_active',False): st.rerun()
     slots=live_slots if direct and live_slots else list(cfg['model']['observation_slots'])
     if st.session_state.get('moment_day')!=st.session_state.get('session_day'):
         available=sorted(set(daily['slot']).intersection(slots))
         st.session_state['moment']=(available or slots)[-1]
         st.session_state['moment_day']=st.session_state.get('session_day')
     if direct: st.session_state['moment']=slots[-1]
-    if st.session_state.get('moment') not in slots: st.session_state['moment']=slots[-1]
-    if playback_step(slots): st.rerun()
     if st.session_state.get('market_view') not in SUBTABS[TABS[0]]:
         st.session_state['market_view']='Chất lượng dữ liệu' if st.session_state.get('market_view')=='Dữ liệu & giải thích' else 'Tổng quan'
     tabs=st.tabs(SUBTABS[TABS[0]],key='market_view',on_change='rerun')
@@ -155,20 +152,19 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None,lat
         a,b=st.columns([1,1.6],gap='medium')
         with a:
             with st.container(key='overview_filters'):
-                slider,play,stop=st.columns([3,1.2,1.2],vertical_alignment='bottom')
-                slider.select_slider(T['time'],options=slots,key='moment',disabled=direct,help=H['moment'])
-                play.button(T['play'],key='play',on_click=playback_start,args=(slots,),disabled=direct or st.session_state.get('playing',False),help=H['play'])
-                stop.button(T['stop'],key='stop',on_click=playback_stop,disabled=direct or not st.session_state.get('playing',False),help=H['stop'])
                 f1,f2=st.columns(2)
                 side=f1.selectbox(T['side'],['all','CEIL','FLOOR'],format_func=lambda v:T['all'] if v=='all' else SIDES[v],key='side_filter',help=H['side_filter'])
                 band=f2.selectbox(T['band'],['all','MONG','TRUNG_BINH','MANH'],format_func=lambda v:T['all'] if v=='all' else BANDS[v],key='band_filter',help=H['band_filter'])
                 only=st.checkbox(T['only_alerts'],key='alerts_filter',help=H['alerts_filter'])
                 search=st.text_input(T['search'],key='symbol_search',help=H['search'])
-        current=daily[daily['slot']==st.session_state['moment']]
+        effective=score_slot(daily,st.session_state['moment'])
+        current=daily[daily['slot']==effective]
         eligible=current[current['status']=='OK'] if not models_empty else current[current['side'].isin(['CEIL','FLOOR'])]
         filtered=filter_scores(eligible,side,band,only,search)
         values=counts(filtered)
-        summary.markdown(summary_html(market_sentence(filtered,st.session_state['moment'])),unsafe_allow_html=True)
+        sentence=market_sentence(filtered,effective or st.session_state['moment'])
+        if effective and effective!=st.session_state['moment']: sentence=f"Đang xem {st.session_state['moment']} · điểm đã lưu gần nhất: "+sentence
+        summary.markdown(summary_html(sentence),unsafe_allow_html=True)
         if models_empty: values[2:]=[None,None]
         with metric_area:
             labels=('ceil_count','floor_count','thin_count','alert_count')
@@ -181,7 +177,7 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None,lat
                 plot_chart(distribution(filtered,params,selected),'distribution','score_distribution',290)
             else: st.info(T['distribution_empty'])
     with tabs[1]:
-        st.markdown(summary_html(market_sentence(filtered,st.session_state['moment'])+' Bấm dòng để xem mã.'),unsafe_allow_html=True)
+        st.markdown(summary_html(sentence+' Bấm dòng để xem mã.'),unsafe_allow_html=True)
         rejected=current[current['status']!='OK'][['symbol','status']].copy()
         if not rejected.empty:
             with st.expander(f'ⓘ {len(rejected)} mã chưa đủ dữ liệu để chấm điểm ở mốc này — xem danh sách'):
@@ -234,7 +230,7 @@ def detail(daily,grid,params,cfg):
             suggestions=[s for s in symbols if s!=symbol][:3]
             for col,suggestion in zip(st.columns(max(1,len(suggestions))),suggestions):
                 col.button('Xem '+suggestion,key='suggest_'+suggestion,on_click=queue_symbol,args=(suggestion,),help=H['symbol'])
-        else: plot_chart(chart_series(merged,params.get('q33'),params.get('q67')),'story','symbol_story',310)
+        else: plot_chart(mark_cursor(chart_series(merged,params.get('q33'),params.get('q67')),day,st.session_state['moment']),'story','symbol_story',310)
     with tabs[1]:
         st.session_state.setdefault('compare_symbols',[symbol])
         st.session_state['compare_symbols']=[s for s in st.session_state['compare_symbols'] if s in symbols][:3]
@@ -244,7 +240,7 @@ def detail(daily,grid,params,cfg):
         if compare:
             comparison=merged_detail(grid[grid['symbol'].isin(compare)].sort_values(['symbol','slot']),daily[daily['symbol'].isin(compare)])
             if comparison['s'].notna().any():
-                plot_chart(comparison_chart(comparison,compare),'compare','symbol_comparison',290)
+                plot_chart(mark_cursor(comparison_chart(comparison,compare),day,st.session_state['moment']),'compare','symbol_comparison',290)
             else: st.info('Các mã đang chọn chưa có điểm hôm nay. Hãy chọn mã khác trong ô so sánh.')
         else: st.info('Chọn ít nhất một mã để so sánh.')
     with tabs[2]:
@@ -347,38 +343,49 @@ def render(path,cfg):
     sidebar(); apply_theme(); exists=path.exists()
     models=table(path,'models') if exists else pd.DataFrame(); quality=table(path,'data_quality') if exists else pd.DataFrame()
     params,model_cfg,official,source=source_metadata(models,quality)
+    frozen=st.session_state.get('_frozen_live_view') if st.session_state.get('view_mode')==T['live_mode'] and st.session_state.get('live_paused') else None
+    if frozen:
+        models,quality,params,model_cfg,official,source=(frozen[k] for k in ('models','quality','params','model_cfg','official','source'))
     st.session_state['mock_source']=source=='mock'; st.session_state['data_source']=source
     dates=session_dates(path) if exists else []
     split={date:kind for kind,key in (('train','train_days'),('test','test_days')) for date in (official or params).get(key,[])}
     day,direct,dates=header(path,dates,source,split,cfg)
-    state=live_state(path) if direct else None
+    state=frozen.get('state') if frozen else live_state(path) if direct else None
     if state and state['trading_date']==day:
         snapshot=json.loads(state['model_json']); params,model_cfg=snapshot['params'],snapshot['config']
     if st.session_state['chapter']==GLOSSARY:
-        for key in ('detail_symbol','compare_symbols','detail_day','moment','moment_day','side_filter','band_filter','alerts_filter','symbol_search','market_view','detail_view','validation_view'):
+        for key in ('detail_symbol','compare_symbols','detail_day','moment','moment_day','replay_speed','side_filter','band_filter','alerts_filter','symbol_search','market_view','detail_view','validation_view'):
             if key in st.session_state: st.session_state[key]=st.session_state[key]
         render_glossary(params,{**cfg,**model_cfg})
         journey();footer();return
-    if not exists or not dates:
-        st.info(T['missing'] if not exists else T['empty']); footer(); return
     if st.session_state.get('playback_day')!=day: st.session_state['playing']=False; st.session_state['playback_day']=day
-    daily=table(path,'scores',where='trading_date=?',params=(day,)); grid=table(path,'grid_states',where='trading_date=?',params=(day,))
+    daily=table(path,'scores',where='trading_date=?',params=(day,)) if exists and day else pd.DataFrame()
+    grid=table(path,'grid_states',where='trading_date=?',params=(day,)) if exists and day else pd.DataFrame()
+    stamp=latest_event(path,day) if exists and day else None
+    live_health=health(path) if direct else None
+    if frozen:
+        daily,grid,stamp,live_health=(frozen[k] for k in ('daily','grid','stamp','health'))
     if direct:
         minute=now_vietnam().strftime('%H:%M')
         if not daily.empty: daily=daily[daily['slot']<=minute]
         if not grid.empty: grid=grid[grid['slot']<=minute]
     if models.empty and not grid.empty: daily=fallback_scores(grid,cfg['features']['w_minutes'])
-    st.session_state['timer_active']=bool(st.session_state.get('playing'))
+    if direct and not frozen:
+        st.session_state['_last_live_view']={k:v for k,v in locals().copy().items() if k in ('models','quality','params','model_cfg','official','source','state','daily','grid','stamp')}
+        st.session_state['_last_live_view']['health']=live_health
+    render_transport(cfg,direct,sorted(grid['slot'].unique()) if not grid.empty else (),live_health,
+                     sorted(daily['slot'].unique()) if not daily.empty else (),has_data=not daily.empty)
+    if not exists or not dates:
+        st.info(T['missing'] if not exists else T['empty']); footer(); return
     with st.container(key='chapter_content'):
         with st.container(key='motion_mount'):
             st.html(background_html(st.session_state.get('motion_enabled',True)))
         with st.container(key='chapter_0'):
-            @st.fragment(run_every=replay_interval() if st.session_state.get('playing') and not direct else None,key='market_playback')
-            def live_market():
-                if daily.empty or grid.empty: st.info(T['live_empty'] if direct else T['empty']); return daily.iloc[0:0]
+            if daily.empty or grid.empty:
+                st.info(T['live_empty'] if direct else T['empty']); filtered=daily.iloc[0:0]
+            else:
                 if models.empty: st.info(T['no_model'])
-                return market(daily,params,cfg,models.empty,direct,sorted(grid['slot'].unique()) if direct else None,quality[quality['trading_date']==day] if not quality.empty else quality,latest_event(path,day))
-            filtered=live_market()
+                filtered=market(daily,params,cfg,models.empty,direct,sorted(grid['slot'].unique()) if direct else None,quality[quality['trading_date']==day] if not quality.empty else quality,stamp)
         with st.container(key='chapter_1'):
             if daily.empty or grid.empty: st.info(T['empty'])
             else: detail(daily,grid,params,cfg)

@@ -92,6 +92,13 @@ khi có; không có tab riêng. Mục **ⓘ Chú giải chỉ số** ở thanh b
 giải thích đầy đủ, rồi quay lại giữ nguyên ngày và mã. Bảng ít dòng tự giãn;
 bảng chất lượng và Chú giải hiển thị đủ dòng bằng cuộn trang thông thường.
 
+Thanh phát lại dùng chung ngay dưới hero ở cả ba chương: **Phát/Dừng**
+(phím **Ctrl+Space**), lùi/tiến mốc, chọn giờ và tốc độ. Tự dừng ở 14:45;
+bấm **Phát lại từ đầu** để xem lại. Mốc kết thúc này chỉ dùng điểm gần nhất
+đã lưu, không thêm mốc kiểm chứng. Chương 3 làm mờ thanh vì kết quả cố định.
+Trong **Trực tiếp**, nút **Tạm dừng cập nhật** giữ nguyên dữ liệu trên màn
+hình trong bộ nhớ; collector vẫn thu. Bấm **Tiếp tục cập nhật** để đọc bản mới.
+
 ## Chế độ trực tiếp
 
 Chỉ người có khóa SSI v3 mới dùng được thu thập trực tiếp. Tự cấu hình

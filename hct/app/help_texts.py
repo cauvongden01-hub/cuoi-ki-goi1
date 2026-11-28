@@ -14,7 +14,7 @@ HELP = {
  'band':'Mỏng / Vừa / Dày dựa trên hai mốc điểm đã học từ các phiên huấn luyện. Không đổi theo bộ lọc.',
  'symbol':'Mã cổ phiếu có trong ngày đang xem. Bấm một dòng để theo dõi mã ở Chương 2.',
  'side':'Trần là hàng chờ mua, Sàn là hàng chờ bán tại giá biên.',
- 'moment':'Chọn một trong các mốc quan sát đã định trước. Bảng và thẻ số dùng cùng mốc này.',
+ 'moment':'Bảng và thẻ số cùng dùng điểm đã lưu ở mốc đang chọn. 14:45 là cuối phát lại, dùng điểm gần nhất đã lưu; không chấm thêm mốc.',
  'side_filter':'Chỉ xem các mã kẹt trần hoặc kẹt sàn, hoặc xem cả hai.',
  'band_filter':'Chỉ xem một mức hàng chờ; các mốc phân mức vẫn giữ nguyên.',
  'alerts_filter':'Chỉ giữ những mã đang có cảnh báo tại mốc đã chọn.',
@@ -78,6 +78,10 @@ LABELS={'Q':'Số cổ phiếu xếp hàng (Q)','R':'Độ dày so với bình t
 COMPACT_LABELS={'Q':'Xếp hàng (Q)','R':'So thường (R)','T':'5 phút (T)',
                 'D (phút)':'Đã kẹt (D)','S':'Sức mạnh (S)','ΔS':'Thay đổi (ΔS)','Cảnh báo':'Dấu hiệu yếu đi'}
 HELP.update({
+ 'transport_play':'Phát hoặc dừng ở mốc đang xem. Phím tắt Ctrl+Space; ở cuối phiên, bấm để phát lại từ đầu.',
+ 'transport_back':'Lùi một mốc và dừng tại đó để xem kỹ.',
+ 'transport_next':'Tiến một mốc và dừng tại đó để xem kỹ.',
+ 'live_pause':'Giữ nguyên dữ liệu đang hiển thị để xem kỹ. Collector vẫn thu; bấm tiếp tục để đọc dữ liệu mới nhất.',
  'q':'Số cổ phiếu đang xếp hàng ở giá trần/sàn. Nhiều hơn là nhiều cổ phiếu muốn mua (trần) hoặc bán (sàn); không phải số người.',
  'r':'So với một ngày giao dịch bình thường của mã này thì hàng chờ dày hay mỏng. Càng lớn càng dày.',
  't':'Hàng chờ đang dày thêm hay mỏng đi so với 5 phút giao dịch trước.',
@@ -107,7 +111,8 @@ TABLE_NOTES={
  'generic':('Mỗi dòng là số liệu đã lưu cho nhóm đang xem; dấu — là chưa có giá trị.', 'Không có số liệu không có nghĩa là giá trị bằng 0.'),
 }
 CHART_NOTES['auc']=('AUC cao, Brier thấp là tốt hơn; nét 0,5 là đoán bừa, thanh là khoảng dao động.', 'Cột cao hơn chưa đủ kết luận; xem chênh lệch ở So sánh cặp.')
-CHART_NOTES['story']=('S, Q, D theo cùng giờ; tam giác là yếu đi (rê để xem giờ), × là thiếu tin.', 'Điểm, lượng chờ và thời gian kẹt thay đổi cùng nhau thế nào; nhãn giờ ghi thưa để dễ đọc.')
+CHART_NOTES['story']=('S/Q/D theo cùng giờ; vạch tím là mốc đang xem, tam giác là yếu đi, × là thiếu tin.', 'Điểm, lượng chờ và thời gian kẹt thay đổi cùng nhau thế nào; nhãn giờ ghi thưa để dễ đọc.')
+CHART_NOTES['compare']=('Mỗi đường là một mã; vạch tím là mốc đang xem, đoạn trống là thiếu điểm.', 'Đối chiếu diễn biến hàng chờ giữa các mã, không suy ra khuyến nghị.')
 COLUMN_HELP['Phương án']='method'
 
 HELP.update({

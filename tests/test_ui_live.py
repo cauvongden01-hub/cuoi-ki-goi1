@@ -40,6 +40,11 @@ def test_direct_empty_state(tmp_path,monkeypatch):
     assert app.selectbox(key='session_day').value=='2026-11-03'
     assert app.button(key='collector_start').disabled and app.button(key='collector_stop').disabled
     assert any('Chưa có cấu hình khóa' in item.value for item in app.caption)
+    app.button(key='live_pause').click().run()
+    assert app.session_state['live_paused'] and not app.exception
+    assert any(TEXT['live_empty'] in m.value for m in app.markdown)
+    app.button(key='live_pause').click().run()
+    assert not app.session_state['live_paused'] and not app.exception
     app.radio(key='view_mode').set_value(TEXT['replay_mode']).run()
     assert not any(button.key=='collector_start' for button in app.button)
 
@@ -64,8 +69,8 @@ def test_direct_fresh_or_stale_raw_liveness_and_badge(scored_sources,tmp_path,mo
     assert any(item.value=='● Trực tiếp, cập nhật lúc 14:59:00' for item in app.caption)
     assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)==(source=='mock')
     assert app.selectbox(key='session_day').disabled
-    assert app.select_slider(key='moment').disabled
-    assert app.button(key='play').disabled
+    assert not app.select_slider
+    assert app.button(key='live_pause') and not any(b.key=='play' for b in app.button)
     # Exercise the same scheduled full-read refresh path without sleeping.
     app.session_state['live_refresh_at']=time.monotonic()-31
     app.run()
@@ -83,7 +88,7 @@ def test_replay_speed_and_navigation_preserved(scored_sources,monkeypatch):
         app.selectbox(key='replay_speed').select(speed).run()
         app.button(key='play').click().run()
         assert interval-3 <= app.session_state['next_tick']-time.monotonic() <= interval
-        app.button(key='stop').click().run()
+        app.button(key='play').click().run()
     app.session_state['chapter']='Một mã'
     app.run()
     assert not app.exception and not app.error
@@ -101,5 +106,5 @@ def test_live_day_switch_back_to_saved_session(scored_sources,monkeypatch):
 def test_live_view_has_no_future_minute(scored_sources,monkeypatch):
     app=open_app(scored_sources['mock']['db'],monkeypatch,parse_ts('2026-11-03 10:00:00'))
     assert not app.exception and not app.error
-    assert app.select_slider(key='moment').value=='10:00'
-    assert max(app.select_slider(key='moment').options)<='10:00'
+    assert app.session_state['moment']=='10:00'
+    assert not app.select_slider

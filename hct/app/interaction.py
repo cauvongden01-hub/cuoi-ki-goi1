@@ -23,9 +23,9 @@ def select_row(table_key, symbols):
 
 def jump(chapter):
     st.session_state["chapter"] = chapter
-    # A button inside market's fragment must also rerender the outer tabs.
+    # Row selection and buttons share the same pending chapter transition.
     st.session_state["pending_chapter"] = chapter
-    st.session_state["playing"] = False
+    if chapter not in TABS[:2]: st.session_state["playing"] = False
 
 
 def continue_to(chapter, table_key=None, symbols=()):

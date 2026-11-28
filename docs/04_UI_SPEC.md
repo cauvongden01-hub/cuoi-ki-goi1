@@ -8,7 +8,7 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
 
 ## Khung và hành trình
 
-- Sidebar tím đậm: HCT ANALYTICS, ba chương dọc, tốc độ phát lại,
+- Sidebar tím đậm: HCT ANALYTICS, ba chương dọc,
   Chú giải chỉ số, Nền động. Không có hàng tab chính ngang.
 - Hero 250 px: ảnh Bull & Bear cover, thấy bò, overlay trái để chữ rõ.
   Tiêu đề cố định và một câu phụ ngắn theo chương.
@@ -27,7 +27,7 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
 
 | Chương | Tab con | Nội dung |
 |---|---|---|
-| 1 · Bức tranh thị trường | Tổng quan | Bốn thẻ số thật, 12 mốc, Phát/Dừng, bộ lọc đồng thời, phân bố S |
+| 1 · Bức tranh thị trường | Tổng quan | Bốn thẻ số thật, bộ lọc đồng thời, phân bố S; dùng thanh phát chung |
 | | Danh sách mã | Chọn dòng mở Chương 2, CSV đủ số gốc |
 | | Chất lượng dữ liệu | Ba thẻ tin nhận/chấp nhận/loại, chi tiết cả phiên đủ dòng, nguồn và giờ cập nhật |
 | 2 · Câu chuyện một mã | Diễn biến | S/Q/D chung giờ, dấu yếu đi và giờ, vùng mức theo model |
@@ -54,6 +54,24 @@ Chú thích dùng chung cỡ 12,5 px, cùng khoảng cách; CSV ở hàng riêng
 Lưới dùng khoảng cách 16 px; hành trình cách nội dung 24 px, không ghim đáy.
 
 ## Trạng thái và cách đọc
+
+Thanh phát lại dùng chung nằm ngay dưới hero, trước tab con, rộng bằng hero,
+cao 72 px ở desktop. Một nút Phát/Dừng (Ctrl+Space), lùi/tiến một mốc,
+thanh chọn giờ, tốc độ 1x/10x/60x và trạng thái; không lặp tốc độ ở sidebar.
+Dừng hoặc kéo/lùi/tiến giữ nguyên mốc. Cuối 14:45 tự dừng, nút đổi thành
+Phát lại từ đầu. Chuyển Chương 1↔2 giữ mốc; Chương 2 đánh dấu mốc trên chuỗi
+cả phiên, giữ nguyên các giá trị và CSV. Chương 3 dừng phát, làm mờ/vô hiệu
+thanh và ghi “Kiểm chứng dùng cả 5 phiên, không phụ thuộc mốc giờ”.
+
+Giữ nguyên 12 mốc quan sát chính thức. 14:45 chỉ là điểm cuối trên thanh
+hiển thị; dùng điểm đã lưu gần nhất không muộn hơn con trỏ, ghi rõ giờ đó,
+không tạo thêm quan sát hoặc tính điểm mới.
+
+Trực tiếp thay thanh trượt bằng trạng thái cập nhật và nút Tạm dừng cập nhật.
+Tạm dừng giữ bản chụp dữ liệu/metadata trong bộ nhớ phiên Streamlit, ngừng
+nhịp tự đọc lại 30 giây; collector và bộ xử lý bên ngoài vẫn chạy. Tiếp tục
+đọc lại dữ liệu mới nhất ngay; đổi chế độ thoát trạng thái tạm dừng.
+Chú giải không có thanh phát vì không phụ thuộc thời gian.
 
 - Mặc định ngày test mới nhất, mốc cuối có dữ liệu. Chương 2 ưu tiên mã đang
   kẹt có điểm rồi mã có điểm trong ngày; không chọn theo chữ cái.

@@ -29,7 +29,7 @@ def assert_presentation(app):
 def test_shared_tooltips_and_single_footer_with_sidebar(demo_run,monkeypatch):
     app=run_app(demo_run['db'],monkeypatch)
     assert_presentation(app)
-    assert len(app.sidebar.button)==4 and app.sidebar.selectbox
+    assert len(app.sidebar.button)==4 and app.selectbox(key='replay_speed')
     assert app.button(key='continue_chapter')
     for kind in ('metric','selectbox','multiselect','select_slider','slider','checkbox','text_input','radio','button','toggle'):
         assert all(e.proto.help for e in app.get(kind)),kind

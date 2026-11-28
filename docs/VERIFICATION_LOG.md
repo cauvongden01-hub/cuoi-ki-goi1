@@ -498,3 +498,30 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - Không đổi DB, dữ liệu, công thức, mô hình, golden hoặc kiểm chứng chính thức;
   không đọc khóa, không chạy collector/API hay evaluate dữ liệu thật.
   Không TODO(decision)/[U] mới. Bước tiếp theo: người dùng mở lại Streamlit.
+
+## 28/11/2026 — Thanh phát lại dùng chung dưới hero
+
+- Một thanh kính mờ 72 px ở Chương 1/2/3: Phát/Dừng một nút thật, shortcut
+  Ctrl+Space, lùi/tiến một mốc, chọn giờ, tốc độ 1x/10x/60x và trạng thái.
+  Bỏ khung Thời điểm trong bộ lọc và tốc độ lặp ở sidebar; giữ ngày/mã/mốc
+  khi điều hướng. Chương 2 đánh dấu mốc trên chuỗi cả phiên, CSV không đổi.
+- Cuối 14:45 tự dừng, có Phát lại từ đầu. Đây chỉ là con trỏ kết thúc UI:
+  dùng điểm đã lưu gần nhất, ghi rõ giờ của điểm; giữ nguyên 12 mốc quan sát,
+  không chấm thêm hoặc sửa quan sát/nhãn/kiểm chứng.
+- Chương 3 làm mờ/vô hiệu thanh, ghi rõ kiểm chứng dùng cả 5 phiên và không
+  phụ thuộc mốc. Kết quả chính thức giữ nguyên khi thay mốc ở chương khác.
+- Trực tiếp có Tạm dừng/Tiếp tục cập nhật. Bản chụp dữ liệu và metadata ở
+  bộ nhớ phiên; nhịp tự làm mới UI dừng khi đóng băng, tiếp tục đọc dữ liệu
+  mới khi mở lại. Collector/bộ xử lý vẫn hoạt động độc lập, không bị dừng.
+- `pytest -q -p no:cacheprovider`: **290 passed**, 720,46 giây (12 phút).
+  Sau lượt cuối, chạy riêng kiểm tra tạm dừng khi trống (8,80 giây) và
+  điều khiển/giữ tốc độ khi đổi chế độ (15,03 giây), đều xanh.
+  AppTest thanh chung cả 5 phiên, bước/timer/cuối phiên, đóng băng khi DB mock
+  thay đổi rồi tiếp tục; kiểm chứng/DB không bị UI sửa. Golden/repro xanh.
+- Playwright Edge headless: **28 trạng thái** ở 1440×900 và 1920×1080;
+  mọi tab con, đang phát/cuối phiên, Trực tiếp/tạm dừng. Click thật và phím
+  tắt qua; thanh 72 px, đúng lề/rộng bằng hero, trước tab, không tràn/exception.
+  Ảnh: `out/ui_check/transport/index.html`; audit: `out/ui_check/UX_AUDIT.md`.
+  QA collector vô hiệu, không đọc khóa/.env hoặc chạy API thật; DB chỉ đọc.
+- Không đổi dữ liệu, DB, công thức, mô hình, ngưỡng, mốc kiểm chứng hoặc kết quả
+  chính thức. Không TODO(decision)/[U] mới. Bước tiếp theo: mở lại Streamlit.

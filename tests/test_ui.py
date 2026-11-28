@@ -145,7 +145,7 @@ def test_observation_moment_updates_real_table_cards_and_distribution(demo_run, 
     from hct.config import load_config
     app = run_app(demo_run["db"], monkeypatch)
     slots = load_config()["model"]["observation_slots"]
-    assert app.select_slider(key="moment").options == slots
+    assert app.select_slider(key="moment").options == slots+['14:45']
     app.select_slider(key="moment").set_value("13:30").run()
     assert not app.exception and not app.error
     day = app.selectbox(key="session_day").value
@@ -202,12 +202,13 @@ def test_play_stop_advances_without_blocking(demo_run,monkeypatch):
     from hct.config import load_config
     slots=load_config()["model"]["observation_slots"]
     app=run_app(demo_run["db"],monkeypatch)
+    app.select_slider(key='moment').set_value('14:45').run()
     app.button(key="play").click().run()
     assert app.session_state["playing"] and app.select_slider(key="moment").value==slots[0]
     app.session_state["next_tick"]=0
     app.run()
     assert app.select_slider(key="moment").value==slots[1]
-    app.button(key="stop").click().run()
+    app.button(key="play").click().run()
     app.session_state["next_tick"]=0
     app.run()
     assert not app.session_state["playing"] and app.select_slider(key="moment").value==slots[1]
