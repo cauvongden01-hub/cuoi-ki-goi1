@@ -53,6 +53,22 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 - **Phát lại** chọn phiên đã lưu và tốc độ `1x`, `10x`, `60x`. Tốc độ tính theo phút giao dịch: giữa hai mốc quan sát cách 15 phút là 900/90/15 giây thực, bỏ thời gian nghỉ trưa; có Phát/Dừng. 12 mốc quan sát khoa học vẫn nguyên; hiển thị phút gần nhất trong live không thêm mốc kiểm chứng. Cả hai chế độ giữ nhãn nguồn và câu miễn trừ, chỉ đọc DB trên UI.
 - T-LIVE đưa mock vào từng lát, có duplicate/out-of-order/kênh khác/gap, khởi động lại và khóa DB. Cuối phiên đối chiếu các trường tài chính của `book_events`, `grid_states`, `scores` và chất lượng với xử lý batch, bằng so sánh chính xác không dung sai. Batch và live dùng cùng ECDF/ngưỡng huấn luyện quá khứ; `model_id` live phải giữ nguyên ID model đã chốt (không thay bằng ID lần fit batch mới). Không thay công thức, lịch, ngưỡng hoặc golden để làm khớp.
 
+### Điều khiển collector tùy chọn từ UI (28/11/2026)
+
+- Chỉ trong Trực tiếp: Bật/Tắt thu thập, trạng thái Đang chạy/Đã dừng/Lỗi.
+  UI chỉ điều khiển tiến trình; mọi truy vấn dữ liệu trên UI vẫn chỉ đọc.
+- Chạy lệnh collector trong tiến trình riêng; không đọc dotenv trong UI,
+  không truyền hoặc hiển thị khóa. Tiến trình con collector kiểm cấu hình
+  chỉ trả exit code; đầu ra bị bỏ. Chỉ người có khóa mới dùng được.
+- PID và khóa liên tiến trình trong `data/` chặn bật lặp/nhiều phiên UI;
+  phát hiện collector chạy tay thì không bật hoặc dừng nó. Nếu không kiểm
+  tra được tiến trình thì khóa các nút, không phỏng đoán là không có.
+- Khóa nút khi thiếu `.env`/cấu hình hoặc ngoài 09:00–15:00 UTC+7. Dừng
+  sạch qua tín hiệu tệp, chờ ở luồng nền, terminate/kill chỉ khi cần; tự
+  dừng cuối phiên và cập nhật trạng thái theo nhịp UI 30 giây.
+- Kiểm bằng SDK/tiến trình giả, không dùng khóa hoặc API thật. Không thay
+  đường ống live, mô hình, điểm số hoặc kết quả kiểm chứng đã lưu.
+
 ## 4. Yêu cầu phi chức năng
 - **NFR-SEC:** không có khóa trong mã/log/tệp được commit; không có lời gọi tới bất kỳ endpoint đặt lệnh nào (`ssi_sdk.Trading`, `trading_ws`, `place_*`, `subscribe_orders`, `subscribe_positions`, `private_key`, `newOrder`, `cancelOrder`); `.env`, `data/`, `*.db` bị `.gitignore`. Kiểm tự động T-SEC.
 - **NFR-REPRO:** cùng `raw.db` + cùng `config.yaml` + cùng seed ⇒ cùng kết quả từng chữ số; cấu hình đầy đủ được lưu vào `models.config_json`.

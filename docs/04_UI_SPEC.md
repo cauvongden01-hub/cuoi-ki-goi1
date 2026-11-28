@@ -98,6 +98,14 @@ thái riêng, không văng lỗi hay tạo điểm giả. Không dùng từ gợ
 
 ## Kiểm tra T-UI
 
+Trong Trực tiếp, sidebar có bộ điều khiển collector tùy chọn (Bật/Tắt và
+Đang chạy/Đã dừng/Lỗi). UI không đọc khóa hoặc ghi DB, chỉ yêu cầu tiến
+trình collector riêng chạy/dừng. Nút vô hiệu hóa kèm lý do khi thiếu cấu
+hình, ngoài giờ hoặc có collector ngoài UI; không tự bật khi chọn chế độ.
+Lỗi dùng thông báo cố định, không hiện stdout/stderr/đường dẫn/SDK exception.
+Heartbeat 30 giây cập nhật cả trạng thái collector. Xem README mục Chế độ
+trực tiếp để phân biệt collector ghi raw và lệnh live xử lý SQLite.
+
 AppTest kiểm ba chương và mọi tab con cho cả 5 phiên, chọn mã/ngày/mốc/bộ lọc, live
 trống/cũ/bình thường, phát/dừng/tốc độ, dữ liệu nguồn đúng, CSV số đầy đủ,
 trọng số không đổi kết quả chính thức/DB, nút tiếp tục và chú giải, nền có/không

@@ -17,7 +17,8 @@ streamlit run hct/app/main.py
 pytest -q -p no:cacheprovider
 ```
 
-Không cần `.env` hay SDK để chạy mô phỏng. Giai đoạn 6 chưa triển khai; `label.fallback_rest` vẫn tắt (DEC-1).
+Không cần `.env` hay SDK để chạy mô phỏng. Collector đã triển khai và được
+kiểm bằng SDK giả; `label.fallback_rest` vẫn tắt (DEC-1).
 
 ## Nội dung
 | Tệp | Dùng để |
@@ -81,3 +82,32 @@ chương ở sidebar, hero Bull & Bear và tab con. Nền GIF mặc định nằ
 `assets/bg/bg.gif`; công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
 tệp tĩnh; nếu Streamlit đang chạy từ trước, Ctrl+C rồi chạy lại lệnh trên.
 Hướng dẫn thay GIF/WebM/MP4 và giới hạn: [README_assets.md](README_assets.md).
+
+## Chế độ trực tiếp
+
+Chỉ người có khóa SSI v3 mới dùng được thu thập trực tiếp. Tự cấu hình
+`SSI_API_KEY` và `SSI_API_SECRET` trong `.env` tại thư mục dự án; không gửi
+khóa cho Codex. Có hai cách bật collector (chỉ chọn một cách):
+
+1. Chạy tay trong terminal: `python -m hct collect --db data/raw_v3.db`.
+2. Mở Streamlit, chọn **Trực tiếp**, bấm **Bật thu thập** ở sidebar. Nút
+   **Tắt thu thập** dừng collector do giao diện quản lý; trạng thái tự cập
+   nhật cùng nhịp 30 giây. Tiến trình chạy riêng, không chặn Streamlit.
+
+Nút chỉ hoạt động 09:00 đến trước 15:00 (UTC+7), khi có `.env` đủ cấu hình
+và không có collector khác chạy ngoài giao diện. Collector tự dừng từ
+15:00. PID lưu tại `data/.collector.pid`; khóa liên tiến trình chặn bấm lặp
+và nhiều phiên giao diện. Nếu không kiểm tra được tiến trình thì nút bị
+khóa, không khởi chạy thêm. Không xóa PID khi collector còn chạy.
+
+Streamlit không đọc `.env`, không nhận khóa qua tham số hay log. Một tiến
+trình con của lệnh collector kiểm cấu hình và chỉ trả mã thành công/thất
+bại; tiến trình collector chính tự nạp `.env`. Đầu ra con bị bỏ, giao diện
+chỉ hiện trạng thái/thông báo cố định đã làm sạch. Dừng gửi tín hiệu ghi
+nốt hàng đợi; nếu bị treo mới terminate, chờ rồi kill khi cần.
+
+**Collector chỉ ghi raw**, không tự chấm điểm. Để cập nhật `hct.db`, vẫn
+chạy bộ xử lý SQLite ở terminal riêng với mô hình cùng nguồn đã có:
+`python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30`.
+Việc đóng tab trình duyệt không tự dừng collector; dùng nút dừng trước
+khi đóng ứng dụng. Thu thập bằng nút đã kiểm với SDK giả, chưa chạy API thật.

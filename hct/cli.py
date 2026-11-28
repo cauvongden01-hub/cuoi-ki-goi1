@@ -42,6 +42,9 @@ def main(argv=None):
         if name == "live":
             sub.add_argument("--every", type=float, default=30)
         if name == "collect":
+            sub.add_argument('--check-config', action='store_true', help=argparse.SUPPRESS)
+            sub.add_argument('--stop-file', type=Path, help=argparse.SUPPRESS)
+            sub.add_argument('--status-file', type=Path, help=argparse.SUPPRESS)
             sub.add_argument("--env-file", type=Path, default=Path('.env'))
             sub.add_argument("--ignore-hours", action="store_true", help="Watchdog ngoài giờ; vẫn dừng lúc 15:00")
         if name == 'batch':
@@ -55,10 +58,14 @@ def main(argv=None):
             from hct.batch import build_batch
             print(json.dumps(build_batch(raw,db,args.frozen_model,cfg),ensure_ascii=False,indent=2))
         elif args.command == "collect":
+            from hct.collector_runtime import configured, Control
+            if args.check_config:
+                return 0 if configured(args.env_file) else 2
             from hct.collector import collect
             import logging
             logging.basicConfig(level=logging.INFO, format='%(message)s')
-            collect(args.db or raw, cfg, env_path=args.env_file, ignore_hours=args.ignore_hours)
+            control=Control(args.stop_file,args.status_file) if args.stop_file else None
+            collect(args.db or raw, cfg, env_path=args.env_file, ignore_hours=args.ignore_hours,control=control)
         elif args.command == "mock":
             from hct.sources.mock import generate_mock
             generate_mock(args.db or raw)

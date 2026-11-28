@@ -43,8 +43,16 @@ def mode_controls(path, status_area=None):
     choices=[T['replay_mode'],T['live_mode']]
     mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode',help=HELP['mode'],label_visibility='collapsed')
     active=mode==T['live_mode']
+    collector_area=None
+    if active:
+        with st.sidebar:
+            collector_area=st.empty()
     @st.fragment(run_every=30 if active else None,key='live_health')
     def heartbeat():
+        if collector_area is not None:
+            from .collector_panel import render_collector
+            with collector_area.container():
+                render_collector()
         if status_area is not None:
             with status_area.container():
                 display_health()

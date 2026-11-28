@@ -38,6 +38,10 @@ def test_direct_empty_state(tmp_path,monkeypatch):
     assert any(TEXT['live_empty'] in m.value for m in app.markdown)
     assert any('● Trực tiếp, cập nhật lúc —'==item.value for item in app.caption)
     assert app.selectbox(key='session_day').value=='2026-11-03'
+    assert app.button(key='collector_start').disabled and app.button(key='collector_stop').disabled
+    assert any('Chưa có cấu hình khóa' in item.value for item in app.caption)
+    app.radio(key='view_mode').set_value(TEXT['replay_mode']).run()
+    assert not any(button.key=='collector_start' for button in app.button)
 
 
 @pytest.mark.parametrize('source',['mock','real'])

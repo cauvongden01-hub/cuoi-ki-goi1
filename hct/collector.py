@@ -65,6 +65,8 @@ class Store:
         # Callers pass fixed messages/counts only, never repr/str(exception/SDK).
         self.enqueue('log', (format_ts(self.clock.now()), level, event, detail))
         LOGGER.log(getattr(logging, level), '%s %s', event, detail)
+        if getattr(self, 'control', None):
+            self.control.event(event)
 
     def flush(self):
         barrier = threading.Event()
@@ -392,7 +394,7 @@ class Collector:
             self.store.close()
 
 
-def collect(path, config, *, env_path='.env', ignore_hours=False):
+def collect(path, config, *, env_path='.env', ignore_hours=False, control=None):
     from hct.sources.ssi import from_environment
     options = config['collector']
     if options['board'] != 'HOSE':
@@ -403,4 +405,14 @@ def collect(path, config, *, env_path='.env', ignore_hours=False):
             raise ValueError('Cấu hình thời gian/kích thước bộ thu phải dương')
     sdk = from_environment(env_path)
     store = Store(path, options)
-    Collector(sdk, store, options, ignore_hours=ignore_hours).run()
+    store.control = control
+    stop = threading.Event()
+    watcher = threading.Thread(target=control.watch,args=(stop,),daemon=True) if control else None
+    if watcher:
+        watcher.start()
+    try:
+        Collector(sdk, store, options, stop=stop, ignore_hours=ignore_hours).run()
+    finally:
+        stop.set()
+        if watcher:
+            watcher.join(timeout=1)

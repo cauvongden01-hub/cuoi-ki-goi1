@@ -396,3 +396,29 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   số đo tại `out/ui_check/expanded_tables/`.
 - Không đổi dữ liệu/công thức/kết quả kiểm chứng; không có TODO(decision)
   hoặc [U] mới. Bước tiếp theo: tải lại Streamlit để xem bố cục đã mở rộng.
+
+## 28/11/2026 — Điều khiển collector tùy chọn trong Trực tiếp
+
+- Thêm Bật/Tắt thu thập và trạng thái ở sidebar Trực tiếp. Collector chạy
+  bằng `python -m hct collect` trong tiến trình riêng; không tự bật khi
+  đổi chế độ, không tự chạy xử lý live hoặc evaluate.
+- UI không mở dotenv, không nhận khóa qua tham số/đầu ra/log. Tiến trình
+  con của chính lệnh collector kiểm cấu hình chỉ trả exit code. Stdout,
+  stderr và stdin của collector đều chuyển DEVNULL. Các trạng thái lỗi
+  truyền qua tệp chỉ dùng từ vựng cố định, không chứa exception hay khóa.
+- PID, khóa OS và tín hiệu dừng nằm trong `data/` đã gitignore. Chống bật
+  lặp/nhiều phiên; kiểm tra collector chạy tay, xác minh đúng tiến trình
+  trước khi dừng. Khóa nút kèm lý do khi thiếu cấu hình, ngoài giờ hoặc
+  không kiểm tra được tiến trình. Ngừng từ 15:00 vẫn theo collector cũ.
+- Dừng sạch qua tín hiệu để đóng stream và flush FIFO, chờ ở luồng nền;
+  terminate rồi kill chỉ nếu không thoát. Đã sửa tranh chấp khóa giữa
+  heartbeat và luồng dọn PID để không báo lỗi giả khi dừng.
+- Kiểm bằng SDK giả và tiến trình giả, gồm một subprocess thật chạy
+  Collector với SDK giả và DB tạm, xác nhận flush/dừng/xóa PID. Không đọc
+  khóa thật, không gọi API thật hoặc chạy collector lên DB thật.
+- Không đổi dữ liệu, công thức, mốc, ngưỡng, model hoặc kết quả kiểm chứng.
+  Không có TODO(decision) hoặc [U] mới. Bước tiếp theo: người có khóa tự
+  dùng nút trong phiên giao dịch; vẫn cần lệnh `hct live` riêng để chấm điểm.
+- Toàn bộ pytest: **272 passed trong 503,16 giây**. Nhóm điều khiển collector
+  và an ninh chạy lại sau rà soát cuối: **22 passed**. Đã kiểm bằng giả lập,
+  chưa kiểm collector bằng dữ liệu thật/API thật.
