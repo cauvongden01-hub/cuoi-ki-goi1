@@ -91,6 +91,8 @@ Mã chưa đủ dữ liệu chỉ xuất hiện trong mục mở rộng phía tr
 khi có; không có tab riêng. Mục **ⓘ Chú giải chỉ số** ở thanh bên mở trang
 giải thích đầy đủ, rồi quay lại giữ nguyên ngày và mã. Bảng ít dòng tự giãn;
 bảng chất lượng và Chú giải hiển thị đủ dòng bằng cuộn trang thông thường.
+Chú giải chia thành bốn tab: **Chỉ số và trạng thái hàng chờ**, **Cách điểm S
+được tính**, **Các thuật ngữ kiểm chứng**, **Giờ giao dịch và múi giờ**.
 
 Thanh phát lại dùng chung ngay dưới hero ở cả ba chương: **Phát/Dừng**
 (phím **Ctrl+Space**), lùi/tiến mốc, chọn giờ và tốc độ. Tự dừng ở 14:45;

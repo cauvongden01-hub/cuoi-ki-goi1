@@ -123,6 +123,14 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 .st-key-chapter_content [data-testid="stColumn"]>[data-testid="stVerticalBlock"]{height:auto!important;gap:var(--hct-gap);}
 .st-key-glossary_content{gap:24px!important;padding:24px;background:#fffdf5ed;border:1px solid var(--hct-line);border-radius:var(--hct-radius);}
 .st-key-quality_content{gap:var(--hct-gap)!important;padding-top:16px;}
+.st-key-glossary_content [role="tabpanel"]{padding-top:20px!important;}
+.st-key-glossary_content [role="tab"]{padding:8px!important;}
+.st-key-glossary_content [role="tab"] p{font-size:13px!important;}
+[class*="st-key-glossary_step_"]{min-height:190px;padding:20px!important;background:linear-gradient(135deg,#f4edfbe8,#fff9eef2);border-radius:var(--hct-radius);}
+.st-key-glossary_hours,.st-key-glossary_slots{min-height:230px;padding:20px!important;border-radius:var(--hct-radius);background:#fffdfa;}
+.hct-glossary-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.hct-glossary-slots span{padding:8px;text-align:center;border:1px solid #dfd2ec;border-radius:8px;background:#f0e9f8;color:#62467f;font-weight:600;}
+@media(max-width:1100px){.st-key-glossary_content [role="tab"]{white-space:normal;}.st-key-glossary_content [role="tab"] p{font-size:12px!important;}.hct-glossary-slots{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .hct-glossary-table,.hct-unscored-list{border:1px solid var(--hct-line);border-radius:var(--hct-radius);background:#fffdfa;overflow:visible;}
 .hct-glossary-table table,.hct-unscored-list table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;}
 .hct-glossary-table th,.hct-unscored-list th{background:#eee5f6;text-align:left;font-weight:700;}

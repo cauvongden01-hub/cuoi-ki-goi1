@@ -525,3 +525,23 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   QA collector vô hiệu, không đọc khóa/.env hoặc chạy API thật; DB chỉ đọc.
 - Không đổi dữ liệu, DB, công thức, mô hình, ngưỡng, mốc kiểm chứng hoặc kết quả
   chính thức. Không TODO(decision)/[U] mới. Bước tiếp theo: mở lại Streamlit.
+
+## 28/11/2026 — Chú giải chia bốn tab con
+
+- Chú giải giữ trang riêng và điều hướng ngày/mã; chia đúng bốn tab: Chỉ số
+  và trạng thái hàng chờ / Cách điểm S được tính / Các thuật ngữ kiểm chứng /
+  Giờ giao dịch và múi giờ. Thanh tab trải đều, trạng thái đang chọn nổi bật.
+- Ba bước tính điểm thành ba thẻ cao đều; ngưỡng đã lưu ở hàng riêng. Giờ sàn
+  và lưới 12 mốc thành hai thẻ song song. Bảng giữ đủ dòng và chữ dễ đọc,
+  không thêm cuộn nội bộ; không thay giải thích/công thức/ngưỡng/dữ liệu.
+  Sửa lời dẫn ví dụ mức để trỏ sang tab tính S thay vì nói “phần bên dưới”.
+- 19 test Chú giải/hành trình/trình bày xanh (119,19 giây), gồm AppTest cả bốn
+  tab trên năm ngày, đủ dòng, không None/nan, quay lại giữ ngày/mã.
+  Lần đầu fixture SQLite tạm ở C bị malformed; pipeline mock trên thư mục
+  mới chạy được, chạy lại test với basetemp sạch trong workspace đã xanh.
+  Không sửa pipeline hoặc dữ liệu thật để xử lý lỗi fixture.
+- Headless 1440×900 và 1920×1080: 16 trạng thái bốn tab với công tắc nền bật/tắt,
+  không exception, không tràn ngang, hero căn hàng. Ảnh và đoạn cuộn tại
+  `out/ui_check/chapters/glossary_tabs/index.html`. Bảng chỉ số dài cuộn trang
+  tự nhiên; các tab ngắn không bị kéo giãn để tạo khoảng trống.
+- Không TODO(decision)/[U] mới. Bước tiếp theo: mở lại trang Chú giải.

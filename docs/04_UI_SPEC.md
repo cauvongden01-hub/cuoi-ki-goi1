@@ -39,9 +39,12 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
 | | Giới hạn | Số phiên, nhóm/phía, phạm vi suy rộng; nhãn stream 14:45:30, DEC-1 giữ nguyên |
 
 Chú giải chỉ số là trang riêng, mở bằng mục ⓘ dưới ba chương ở sidebar;
-mục đang mở được tô nổi bật. Trang gồm mười chỉ số/trạng thái với ví dụ
-minh họa, ba bước chấm điểm và ngưỡng đã lưu, năm thuật ngữ kiểm chứng,
-giờ giao dịch và các mốc UTC+7. Nội dung dùng chung `help_texts.py` với
+mục đang mở được tô nổi bật. Trang có bốn tab con trải đều chiều ngang:
+Chỉ số và trạng thái hàng chờ / Cách điểm S được tính / Các thuật ngữ
+kiểm chứng / Giờ giao dịch và múi giờ. Mười chỉ số và năm thuật ngữ giữ
+nguyên ví dụ minh họa; ba bước chấm điểm đặt trong ba thẻ cao đều nhau,
+ngưỡng đã lưu ở hàng riêng bên dưới. Giờ sàn và lưới mốc UTC+7 đặt trong
+hai thẻ song song cân đối. Nội dung dùng chung `help_texts.py` với
 tooltip. Ví dụ được ghi rõ chỉ để giải thích, không phải dữ liệu của mã.
 Quay lại chương giữ ngày/mã; nút hành trình ở Chú giải về chương vừa xem.
 

@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from playwright.sync_api import sync_playwright
 from hct.app.main import CHAPTER_LABELS,SUBTABS,TABS,GLOSSARY
+from hct.app.glossary import GLOSSARY_TABS
 
 
 def settled(page):
@@ -43,14 +44,14 @@ def capture(url,phase,days,only_sub=None):
                     toggle=page.get_by_role('switch',name='Nền động')
                     if toggle.is_checked()!=motion: page.get_by_text('Nền động',exact=True).click();settled(page)
                     for i,chapter in enumerate((*TABS,GLOSSARY)):
-                        if only_sub and not set(SUBTABS.get(chapter,(GLOSSARY,))).intersection(only_sub): continue
+                        if only_sub and not set(SUBTABS.get(chapter,GLOSSARY_TABS)).intersection(only_sub): continue
                         page.get_by_role('button',name=('ⓘ '+GLOSSARY if i==3 else CHAPTER_LABELS[i]),exact=True).click();settled(page)
                         page.locator('.st-key-glossary_content' if i==3 else f'.st-key-chapter_{i}').wait_for(state='visible',timeout=90000)
-                        for j,sub in enumerate(SUBTABS[chapter] if i<3 else (GLOSSARY,)):
+                        for j,sub in enumerate(SUBTABS.get(chapter,GLOSSARY_TABS)):
                             if only_sub and sub not in only_sub: continue
                             start=time.perf_counter()
-                            if i<3: page.get_by_role('tab',name=sub,exact=True).click();settled(page)
-                            if i<3: assert page.get_by_role('tab',name=sub,exact=True).get_attribute('aria-selected')=='true'
+                            page.get_by_role('tab',name=sub,exact=True).click();settled(page)
+                            assert page.get_by_role('tab',name=sub,exact=True).get_attribute('aria-selected')=='true'
                             timings.append(time.perf_counter()-start)
                             page.mouse.move(5,5);page.wait_for_timeout(400);page.evaluate('document.fonts.ready');page.evaluate('document.querySelector("[data-testid=stMain]").scrollTop=0')
                             file=f'{width}x{height}_{day}_{i+1}_{j+1}_{"motion" if motion else "static"}.png'
@@ -93,8 +94,8 @@ def audit_geometry(url,phase,days):
                 page.get_by_role('option',name=day+' · '+('train' if day<='2026-11-19' else 'test'),exact=True).click();settled(page)
                 for i,chapter in enumerate((*TABS,GLOSSARY)):
                     page.get_by_role('button',name=('ⓘ '+GLOSSARY if i==3 else CHAPTER_LABELS[i]),exact=True).click();settled(page)
-                    for sub in SUBTABS.get(chapter,(GLOSSARY,)):
-                        if i<3: page.get_by_role('tab',name=sub,exact=True).click();settled(page)
+                    for sub in SUBTABS.get(chapter,GLOSSARY_TABS):
+                        page.get_by_role('tab',name=sub,exact=True).click();settled(page)
                         result=page.evaluate('''()=>{
                           const rect=e=>e.getBoundingClientRect(),visible=e=>rect(e).height>0;
                           const notes=Array.from(document.querySelectorAll('.hct-table-notes,.hct-chart-notes')).filter(visible);

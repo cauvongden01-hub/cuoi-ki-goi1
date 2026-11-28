@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 from hct.app.main import GLOSSARY,SUBTABS,TABS
 from hct.app.help_texts import HELP
+from hct.app.glossary import GLOSSARY_TABS
 from tests.test_ui import APP,run_app
 from tests.test_unified import unified,DAYS
 
@@ -23,7 +24,12 @@ def test_glossary_is_its_own_page_and_preserves_context(unified,monkeypatch,day)
     app.button(key='nav_1').click().run()
     symbol=app.selectbox(key='detail_symbol').value
     app.button(key='open_glossary').click().run()
-    assert not app.exception and not app.error and not app.tabs
+    assert not app.exception and not app.error
+    assert tuple(tab.label for tab in app.tabs)==GLOSSARY_TABS
+    for sub in GLOSSARY_TABS:
+        app.session_state['glossary_view']=sub
+        app.run()
+        assert not app.exception and not app.error
     assert app.session_state['chapter']==GLOSSARY
     assert app.selectbox(key='session_day').value==day
     tables=[e.proto.body for e in app.get('html') if 'data-glossary=' in e.proto.body]

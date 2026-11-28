@@ -38,7 +38,8 @@ def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
     app.button(key='nav_2').click().run()
     app.button(key='open_glossary').click().run()
     assert app.session_state['chapter']==GLOSSARY
-    assert not app.tabs
+    from hct.app.glossary import GLOSSARY_TABS
+    assert tuple(tab.label for tab in app.tabs)==GLOSSARY_TABS
     assert app.session_state['detail_symbol']==symbol
     app.button(key='continue_chapter').click().run()
     assert app.session_state['chapter']==TABS[2]

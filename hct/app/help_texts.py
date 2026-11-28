@@ -137,7 +137,7 @@ GLOSSARY_TERMS={
  'd':('Đã kẹt bao lâu (D)','D = 30: đã kẹt liên tục 30 phút giao dịch, không cộng nghỉ trưa.'),
  's':('Điểm sức mạnh (S)','S = 80 là 80 điểm trên thang 100, không phải xác suất 80%.'),
  'delta_s':('Điểm thay đổi (ΔS)','Từ 80 xuống 70 điểm: ΔS = −10 điểm, không phải giảm 10%.'),
- 'band':('Mức · Mỏng / Vừa / Dày','Theo hai mốc q33 và q67 đã lưu ở phần bên dưới.'),
+ 'band':('Mức · Mỏng / Vừa / Dày','Theo hai mốc q33 và q67 trong tab Cách điểm S được tính.'),
  'alert':('Dấu hiệu yếu đi','So ΔS với ngưỡng đã lưu, không tự đặt ngưỡng mới.'),
  'ceil':('Kẹt trần','10.000 cổ phiếu chờ mua ở giá trần, không có lệnh bán đối ứng ở giá đó.'),
  'floor':('Kẹt sàn','10.000 cổ phiếu chờ bán ở giá sàn, không có lệnh mua đối ứng ở giá đó.'),
