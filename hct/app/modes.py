@@ -1,7 +1,5 @@
 """Read-only live health and refresh scheduling."""
 from pathlib import Path
-import html
-import time
 import streamlit as st
 from hct.timeutil import now_vietnam, parse_ts
 from .queries import read, version, latest_event
@@ -42,46 +40,7 @@ def health(path, now=None):
 def mode_controls(path, status_area=None):
     from .transport import mode_changed
     choices=[T['replay_mode'],T['live_mode']]
-    mode=st.radio(T['view_mode'],choices,horizontal=True,key='view_mode',on_change=mode_changed,help=HELP['mode'],label_visibility='collapsed')
-    active=mode==T['live_mode']
-    collector_area=None
-    if active:
-        with st.sidebar:
-            collector_area=st.empty()
-    paused=active and st.session_state.get('live_paused',False)
-    @st.fragment(run_every=30 if active and not paused else None,key='live_health')
-    def heartbeat():
-        if collector_area is not None:
-            from .collector_panel import render_collector
-            with collector_area.container():
-                render_collector()
-        if status_area is not None:
-            with status_area.container():
-                display_health()
-        else:
-            display_health()
-
-    def display_health():
-        if not active:
-            st.session_state.pop('live_refresh_at',None)
-            return
-        state=st.session_state.get('_frozen_live_view',{}).get('health') if paused else None
-        state=state or health(path)
-        st.caption(T['live_status'].format(stamp=state['updated']))
-        if state['stamp'] is None:
-            if status_area is None:
-                st.info(T['live_empty'])
-            else:
-                st.markdown('<div class="hct-health-message" role="status" title="'+html.escape(T['live_empty'],quote=True)+'">Chưa có dữ liệu · xem Phát lại</div>',unsafe_allow_html=True)
-        elif state['stale']:
-            if status_area is None:
-                st.warning(T['live_stale'])
-            else:
-                st.markdown('<div class="hct-health-message warning" role="alert">'+html.escape(T['live_stale'])+'</div>',unsafe_allow_html=True)
-        now=time.monotonic()
-        previous=st.session_state.setdefault('live_refresh_at',now)
-        if not paused and now-previous>=30:
-            st.session_state['live_refresh_at']=now
-            st.rerun()
-    heartbeat()
-    return active
+    mode=st.segmented_control(T['view_mode'],choices,default=choices[0],required=True,key='view_mode',
+                              on_change=mode_changed,help=HELP['mode'],label_visibility='collapsed',width='stretch')
+    if mode!=T['live_mode']: st.session_state.pop('live_refresh_at',None)
+    return mode==T['live_mode']

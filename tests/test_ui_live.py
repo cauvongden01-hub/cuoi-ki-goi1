@@ -27,7 +27,7 @@ def open_app(db,monkeypatch,now):
     monkeypatch.setenv('HCT_DB',str(db))
     st.cache_data.clear()
     app=AppTest.from_file(str(APP),default_timeout=45).run()
-    app.radio(key='view_mode').set_value(TEXT['live_mode']).run()
+    app.button_group(key='view_mode').set_value(TEXT['live_mode']).run()
     return app
 
 
@@ -35,17 +35,17 @@ def test_direct_empty_state(tmp_path,monkeypatch):
     db=init_db(tmp_path/'empty.db')
     app=open_app(db,monkeypatch,parse_ts('2026-11-03 10:00:00'))
     assert not app.exception and not app.error
-    assert any(TEXT['live_empty'] in m.value for m in app.markdown)
-    assert any('● Trực tiếp, cập nhật lúc —'==item.value for item in app.caption)
+    assert any(TEXT['live_empty'] in m.value for m in app.info)
+    assert sum('hct-transport-live' in m.value and '● Trực tiếp, cập nhật lúc —' in m.value for m in app.markdown)==1
     assert app.selectbox(key='session_day').value=='2026-11-03'
     assert app.button(key='collector_start').disabled and app.button(key='collector_stop').disabled
-    assert any('Chưa có cấu hình khóa' in item.value for item in app.caption)
+    assert any('Máy này chưa cấu hình khóa' in item.value for item in app.caption)
     app.button(key='live_pause').click().run()
     assert app.session_state['live_paused'] and not app.exception
-    assert any(TEXT['live_empty'] in m.value for m in app.markdown)
+    assert any(TEXT['live_empty'] in m.value for m in app.info)
     app.button(key='live_pause').click().run()
     assert not app.session_state['live_paused'] and not app.exception
-    app.radio(key='view_mode').set_value(TEXT['replay_mode']).run()
+    app.button_group(key='view_mode').set_value(TEXT['replay_mode']).run()
     assert not any(button.key=='collector_start' for button in app.button)
 
 
@@ -66,7 +66,7 @@ def test_direct_fresh_or_stale_raw_liveness_and_badge(scored_sources,tmp_path,mo
     assert not app.exception and not app.error
     assert any(TEXT['live_stale'] in m.value and 'role="alert"' in m.value for m in app.markdown)==old
     assert not any(TEXT['live_empty'] in m.value for m in app.markdown)
-    assert any(item.value=='● Trực tiếp, cập nhật lúc 14:59:00' for item in app.caption)
+    assert sum('hct-transport-live' in m.value and '● Trực tiếp, cập nhật lúc 14:59:00' in m.value for m in app.markdown)==1
     assert any('class="hct-source-pill mock"' in text.value and TEXT['source'] in text.value for text in app.markdown)==(source=='mock')
     assert app.selectbox(key='session_day').disabled
     assert not app.select_slider
@@ -97,8 +97,8 @@ def test_replay_speed_and_navigation_preserved(scored_sources,monkeypatch):
 def test_live_day_switch_back_to_saved_session(scored_sources,monkeypatch):
     # Today has no stored grid; replay must restore a saved date, not keep an invalid option.
     app=open_app(scored_sources['mock']['db'],monkeypatch,parse_ts('2026-11-04 10:00:00'))
-    assert any(TEXT['live_empty'] in m.value for m in app.markdown)
-    app.radio(key='view_mode').set_value(TEXT['replay_mode']).run()
+    assert any(TEXT['live_empty'] in m.value for m in app.info)
+    app.button_group(key='view_mode').set_value(TEXT['replay_mode']).run()
     assert not app.exception and not app.error
     assert app.selectbox(key='session_day').value=='2026-11-03'
 

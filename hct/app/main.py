@@ -23,6 +23,7 @@ from hct.app.interaction import jump,continue_to
 from hct.app.editorial import STORIES
 from hct.app.ux import note_html,summary_html,market_sentence,symbol_choices,detail_sentence
 from hct.app.glossary import render_glossary
+from hct.app.collector_panel import empty_live_message
 
 SUBTABS={TABS[0]:('Tổng quan','Danh sách mã','Chất lượng dữ liệu'),TABS[1]:('Diễn biến','So sánh mã','Các lần cảnh báo'),TABS[2]:('Kết quả chính','So sánh cặp','Độ nhạy trọng số','Giới hạn')}
 CHAPTER_LABELS=tuple(f'Chương {i} · '+T[f'chapter_{i}'] for i in (1,2,3))
@@ -104,6 +105,8 @@ def source_metadata(models,quality):
 
 def header(path,dates,source,splits,cfg):
     with st.container(key='hero_shell'):
+        with st.container(key='hero_mode'):
+            direct=mode_controls(path)
         glossary=st.session_state.get('chapter')==GLOSSARY
         story=STORIES[TABS.index(st.session_state.get('chapter',TABS[0]))] if not glossary else None
         title=GLOSSARY if glossary else T['title']
@@ -111,11 +114,11 @@ def header(path,dates,source,splits,cfg):
         lead='Tra nghĩa ngay tại đây, rồi trở về đúng ngày và mã đang xem.' if glossary else story['lead']
         st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE <span>'+kicker+'</span></div><h1>'+html.escape(title)+'</h1><p>'+html.escape(lead)+'</p></div>',unsafe_allow_html=True)
         with st.container(key='hero_controls'):
-            mode,badge,date,refresh,updated=st.columns([1.15,1.1,1.05,.65,1.45],gap='small',vertical_alignment='center')
-            with updated:
-                with st.container(key='live_status'): health_area=st.empty()
-            with mode:
-                with st.container(key='hero_mode'): direct=mode_controls(path,health_area)
+            controls=st.columns([1.1,1.1,.7] if direct else [1.1,1.1,.7,1.5],gap='small',vertical_alignment='center')
+            badge,date,refresh=controls[:3]
+            if not direct:
+                with controls[3]:
+                    with st.container(key='live_status'): health_area=st.empty()
             if direct:
                 dates=[now_vietnam().date().isoformat()]; st.session_state['session_day']=dates[0]; st.session_state['playing']=False
             elif dates and st.session_state.get('session_day') not in dates:
@@ -123,7 +126,10 @@ def header(path,dates,source,splits,cfg):
                 st.session_state['session_day']=(test_dates or dates)[-1]
             label=T['source'] if source=='mock' else T['source_real'] if source=='real' else T['unknown_source']
             badge.markdown(f'<div class="hct-source-pill {source or "unknown"}" role="status" title="{html.escape(H["source"],quote=True)}"><span class="hct-source-dot" aria-hidden="true"></span>'+html.escape(label)+'</div>',unsafe_allow_html=True)
-            day=date.selectbox(T['date'],dates,index=None if 'session_day' in st.session_state else len(dates)-1 if dates else None,key='session_day',format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,disabled=direct,help=H['date'],label_visibility='collapsed')
+            day=date.selectbox(T['date'],dates,index=None if 'session_day' in st.session_state else len(dates)-1 if dates else None,key='session_day',format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,disabled=direct,help=H['live_date'] if direct else H['date'],label_visibility='collapsed')
+            if direct:
+                explanation=html.escape(H['live_date'],quote=True)
+                date.markdown('<span class="hct-live-date-info" title="'+explanation+'" aria-label="'+explanation+'" tabindex="0">ⓘ</span>',unsafe_allow_html=True)
             if refresh.button(T['refresh'],key='refresh',help=H['refresh'],width='stretch'):
                 st.cache_data.clear(); st.rerun()
         if not direct:
@@ -375,19 +381,21 @@ def render(path,cfg):
         st.session_state['_last_live_view']['health']=live_health
     render_transport(cfg,direct,sorted(grid['slot'].unique()) if not grid.empty else (),live_health,
                      sorted(daily['slot'].unique()) if not daily.empty else (),has_data=not daily.empty)
+    if direct and live_health and live_health.get('stale'):
+        st.markdown('<div class="hct-live-warning" role="alert">'+html.escape(T['live_stale'])+'</div>',unsafe_allow_html=True)
     if not exists or not dates:
-        st.info(T['missing'] if not exists else T['empty']); footer(); return
+        st.info(empty_live_message() if direct else T['missing'] if not exists else T['empty']); footer(); return
     with st.container(key='chapter_content'):
         with st.container(key='motion_mount'):
             st.html(background_html(st.session_state.get('motion_enabled',True)))
         with st.container(key='chapter_0'):
             if daily.empty or grid.empty:
-                st.info(T['live_empty'] if direct else T['empty']); filtered=daily.iloc[0:0]
+                st.info(empty_live_message() if direct else T['empty']); filtered=daily.iloc[0:0]
             else:
                 if models.empty: st.info(T['no_model'])
                 filtered=market(daily,params,cfg,models.empty,direct,sorted(grid['slot'].unique()) if direct else None,quality[quality['trading_date']==day] if not quality.empty else quality,stamp)
         with st.container(key='chapter_1'):
-            if daily.empty or grid.empty: st.info(T['empty'])
+            if daily.empty or grid.empty: st.info(empty_live_message() if direct else T['empty'])
             else: detail(daily,grid,params,cfg)
         with st.container(key='chapter_2'):
             validation(path,official or params,cfg,filtered if filtered is not None else daily.iloc[0:0])

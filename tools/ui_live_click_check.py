@@ -59,17 +59,17 @@ def check(port=8515):
                         page.locator('.st-key-collector_start').wait_for(timeout=30000)
                         page.wait_for_function('()=>document.querySelector("[data-testid=stApp]")?.getAttribute("data-test-script-state")==="notRunning"')
                         page.wait_for_timeout(400)
-                        assert page.locator('.st-key-view_mode input[value="1"]').is_checked()
+                        assert page.get_by_role('radio',name=TEXT['live_mode'],exact=True).get_attribute('aria-checked')=='true'
                         assert page.locator('.st-key-session_day [role=combobox]').is_disabled()
-                        health=page.locator('.st-key-live_status [data-testid=stCaptionContainer] p').bounding_box()
-                        message=page.locator('.hct-health-message').bounding_box()
+                        health=page.locator('.hct-transport-live').bounding_box()
+                        message=page.locator('[data-testid=stAlert]:visible').filter(has_text=TEXT['live_empty']).bounding_box()
                         assert message['y']>=health['y']+health['height']-1, 'Live status lines overlap'
                         page.screenshot(path=str(out/f'after_{width}_live.png'),full_page=True)
                         page.get_by_text(TEXT['replay_mode'],exact=True).click(timeout=5000)
                         page.locator('.st-key-collector_start').wait_for(state='detached',timeout=30000)
                         page.wait_for_function('()=>document.querySelector("[data-testid=stApp]")?.getAttribute("data-test-script-state")==="notRunning"')
                         page.wait_for_timeout(400)
-                        assert page.locator('.st-key-view_mode input[value="0"]').is_checked()
+                        assert page.get_by_role('radio',name=TEXT['replay_mode'],exact=True).get_attribute('aria-checked')=='true'
                         assert not page.locator('[data-testid=stException]').count()
                         checks.append(dict(width=width,height=height,live_click=True,replay_click=True))
                         page.screenshot(path=str(out/f'after_{width}_replay.png'),full_page=True)

@@ -83,7 +83,7 @@ def main(port=8524):
                 assert page.locator('.st-key-transport_bar input[type=range]').count()==0
                 photo('live')
                 page.get_by_role('button',name='Tạm dừng cập nhật',exact=True).click();settled(page)
-                assert page.get_by_role('button',name='Tiếp tục cập nhật',exact=True).is_visible()
+                assert page.get_by_role('button',name='Tiếp tục',exact=True).is_visible()
                 photo('live_paused')
                 page.close()
             browser.close()

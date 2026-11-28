@@ -18,7 +18,7 @@ let main=document.querySelector('[data-testid=stMain]'),hero=document.querySelec
 let content=Array.from(document.querySelectorAll('[role=tabpanel],.st-key-chapter_journey')).filter(e=>e.getBoundingClientRect().height>0);
 let media=document.querySelector('.hct-motion-media');
 let pill=document.querySelector('.hct-source-pill').getBoundingClientRect(),date=document.querySelector('.st-key-session_day .react-aria-ComboBox>[role=group]').getBoundingClientRect(),refresh=document.querySelector('.st-key-refresh button').getBoundingClientRect();
-let mode=document.querySelector('.st-key-hero_mode').getBoundingClientRect(),updated=document.querySelector('.st-key-live_status').getBoundingClientRect(),controls=[pill,date,refresh,mode,updated];
+let mode=document.querySelector('.st-key-hero_mode').getBoundingClientRect(),updated=document.querySelector('.st-key-live_status').getBoundingClientRect(),controls=[pill,date,refresh,updated];
 return {scroll:main.scrollHeight-main.clientHeight,scrollTop:main.scrollTop,hero:hero.getBoundingClientRect().height,
  fontFamily:getComputedStyle(document.body).fontFamily,fontLoaded:Array.from(document.fonts).some(f=>f.family.replaceAll('"','').replaceAll("'",'')==='Be Vietnam Pro'&&f.status==='loaded'),
  controlsAligned:Math.max(...controls.map(r=>r.top))-Math.min(...controls.map(r=>r.top))<=1&&Math.max(...controls.map(r=>r.height))-Math.min(...controls.map(r=>r.height))<=1,

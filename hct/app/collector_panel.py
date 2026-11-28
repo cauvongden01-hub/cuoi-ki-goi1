@@ -1,17 +1,41 @@
 """Optional, explicit collector controls; Streamlit never opens dotenv."""
 import streamlit as st
-from .collector_control import Controller
+from .collector_control import Controller,MISSING,OUTSIDE,EXTERNAL,FAILURE
+from .help_texts import HELP
+from .strings_vi import TEXT
 
 
-def render_collector(controller=None):
+def reason_text(status):
+    reason=status.get('reason')
+    known={MISSING:'Máy này chưa cấu hình khóa; dùng chế độ Phát lại',
+           OUTSIDE:'Ngoài giờ giao dịch (09:00–15:00, UTC+7)',
+           EXTERNAL:'Đã có bộ thu khác đang chạy ngoài giao diện'}
+    if reason: return known.get(reason,'Chưa kiểm tra được bộ thu trên máy này')
+    if status.get('message'):
+        return FAILURE if status.get('state')=='Lỗi' else 'Đang dừng thu thập…'
+    return ''
+
+
+def empty_live_message(status=None):
+    status=status or st.session_state.get('collector_ui_status',{})
+    hint=('Bấm Bật ở thanh phía trên để bắt đầu thu dữ liệu' if status.get('can_start') and status.get('state')=='Đã dừng'
+          else 'Chọn Phát lại để xem các phiên đã lưu.')
+    return TEXT['live_empty']+' '+hint
+
+
+def render_collector(controller=None,status=None,columns=None):
     controller=controller or Controller()
-    status=controller.status()
-    st.markdown('**Thu thập dữ liệu**')
-    st.caption('Collector · '+status['state'])
-    start,stop=st.columns(2)
-    start.button('Bật thu thập',key='collector_start',disabled=not status['can_start'],
-                 on_click=controller.start,help=status['reason'] or 'Thu dữ liệu thị trường bằng tiến trình riêng.')
-    stop.button('Tắt thu thập',key='collector_stop',disabled=not status['can_stop'],
-                on_click=controller.stop,help=status['reason'] or 'Ghi nốt tin đang chờ rồi dừng collector của giao diện.')
-    if status['reason']: st.caption(status['reason'])
-    if status['message']: st.caption(status['message'])
+    status=status or controller.status()
+    badge,start,stop,reason=columns or st.columns([2,.6,.6,3],vertical_alignment='center')
+    state=status.get('state')
+    label,kind={'Đang chạy':('● Đang chạy','running'),'Đã dừng':('○ Đã dừng','stopped')}.get(state,('⚠ Lỗi','error'))
+    badge.markdown('<div class="hct-collector-badge '+kind+'" role="status">Thu thập: '+label+'</div>',unsafe_allow_html=True)
+    stop_enabled=bool(status.get('can_stop'))
+    started=start.button('Bật',key='collector_start',disabled=not status.get('can_start') or stop_enabled,
+                         on_click=controller.start,help=HELP['collector_start'],width='stretch')
+    stopped=stop.button('Tắt',key='collector_stop',disabled=not stop_enabled,
+                        on_click=controller.stop,help=HELP['collector_stop'],width='stretch')
+    message=reason_text(status)
+    if message and reason is not None: reason.caption(message)
+    st.session_state['collector_ui_status']=status
+    return status,bool(started or stopped)

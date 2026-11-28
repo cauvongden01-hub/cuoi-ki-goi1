@@ -31,7 +31,7 @@ def test_shared_tooltips_and_single_footer_with_sidebar(demo_run,monkeypatch):
     assert_presentation(app)
     assert len(app.sidebar.button)==4 and app.selectbox(key='replay_speed')
     assert app.button(key='continue_chapter')
-    for kind in ('metric','selectbox','multiselect','select_slider','slider','checkbox','text_input','radio','button','toggle'):
+    for kind in ('metric','selectbox','multiselect','select_slider','slider','checkbox','text_input','button_group','button','toggle'):
         assert all(e.proto.help for e in app.get(kind)),kind
     assert all(e.proto.help for e in app.get('download_button'))
     keys=('q','r','t','d','s','delta_s','band','alert','ceil','floor')

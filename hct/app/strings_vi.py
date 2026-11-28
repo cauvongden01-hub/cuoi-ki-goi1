@@ -99,7 +99,7 @@ TEXT.update({
  'floor_count':'Mã đang kẹt sàn (không ai mua)',
  'thin_count':'Hàng chờ mỏng', 'alert_count':'Có dấu hiệu yếu đi',
  'alert':'⚠ Dấu hiệu yếu đi', 'only_alerts':'Chỉ mã có dấu hiệu yếu đi',
- 'live_empty':'Hôm nay chưa có dữ liệu trực tiếp. Chọn Phát lại để xem các phiên đã lưu.',
+ 'live_empty':'Hôm nay chưa có dữ liệu trực tiếp.',
  'empty':'Ngày này chưa có dữ liệu. Chọn một phiên khác ở đầu trang.',
  'error':'Chưa đọc được dữ liệu. Hãy bấm Làm mới hoặc chọn một phiên đã lưu.',
  'no_model':'Chưa đủ dữ liệu để chấm điểm. Vẫn có thể xem số cổ phiếu xếp hàng và thời gian kẹt.',

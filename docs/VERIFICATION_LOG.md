@@ -545,3 +545,28 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   `out/ui_check/chapters/glossary_tabs/index.html`. Bảng chỉ số dài cuộn trang
   tự nhiên; các tab ngắn không bị kéo giãn để tạo khoảng trống.
 - Không TODO(decision)/[U] mới. Bước tiếp theo: mở lại trang Chú giải.
+
+## 28/11/2026 — Chuyển nhóm thu thập lên thanh điều khiển
+
+- Bỏ khối collector ở sidebar; chỉ dựng nhóm ở thanh Trực tiếp. Một hàng gồm
+  trạng thái cập nhật, Tạm dừng/Tiếp tục, Thu thập chạy/dừng/lỗi, Bật/Tắt và
+  lý do bị khóa. Nút cao bằng huy hiệu (44 px), nhãn không cắt, không cùng sáng.
+- Phát lại/Trực tiếp là segmented control góc trên phải hero, tách hàng ngày/
+  nguồn/Làm mới. Tin gần nhất chỉ hiện ở hero trong Phát lại; giờ cập nhật
+  Trực tiếp chỉ một nơi ở thanh. Ngày Trực tiếp có help và dấu ⓘ giải thích.
+- Thông báo chưa có dữ liệu gợi ý Bật nếu bộ thu dừng và được phép khởi chạy;
+  các trường hợp khác gợi ý Phát lại. Lý do/ lỗi chỉ dùng câu cố định đã làm sạch.
+- Giữ nguyên collector_control.py, collector.py, collector_runtime.py, adapter
+  SSI: không đổi PID, khóa tiến trình, kiểm cấu hình bằng child, giờ, subprocess,
+  dừng sạch hoặc cơ chế tự dừng. Không đọc/in/ghi khóa; không gọi API thật.
+  Trạng thái collector vẫn cập nhật mỗi 30 giây khi đóng băng dữ liệu trên màn hình.
+- Toàn bộ pytest: **297 passed**, 939,87 giây (15 phút 39 giây), gồm test an ninh,
+  SDK/tiến trình giả, PID/bấm lặp/chết bất ngờ/không cấu hình/ngoài giờ, mock
+  golden/repro và AppTest. Kiểm lại riêng 10 test UI/collector sau lượt chỉnh
+  cuối: **10 passed**, 32,77 giây. Không sửa công thức/dữ liệu/kiểm chứng.
+- Headless Edge 1440×900 và 1920×1080: **14 trạng thái** (Phát lại, dừng, chạy,
+  ngoài giờ, thiếu khóa, bộ thu ngoài, lỗi). Click Bật/Tắt dùng đối tượng giả;
+  không có khóa/API thật. Không tràn ngang/exception, huy hiệu/nút thẳng hàng,
+  cùng chiều cao; mode tách hàng, sidebar không thu thập, cập nhật chỉ một nơi.
+  Gallery: `out/ui_check/collector_toolbar/index.html`; audit: `out/ui_check/UX_AUDIT.md`.
+- Không TODO(decision)/[U] mới. Bước tiếp theo: người dùng mở lại Streamlit.

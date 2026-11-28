@@ -94,7 +94,7 @@ def test_live_freezes_projection_until_resume(demo_run,tmp_path,monkeypatch):
     baseline=app.dataframe[0].value.copy();official=metrics_cells(app)
     app.button(key='live_pause').click().run()
     assert app.session_state['live_paused']
-    assert app.button(key='live_pause').label=='Tiếp tục cập nhật'
+    assert app.button(key='live_pause').label=='Tiếp tục'
     with closing(sqlite3.connect(db)) as conn,conn:
         conn.execute("UPDATE scores SET s=1 WHERE trading_date='2026-11-03'")
     changed=hashlib.sha256(db.read_bytes()).digest()

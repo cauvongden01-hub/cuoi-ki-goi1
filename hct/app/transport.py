@@ -59,6 +59,32 @@ def mark_cursor(fig,day,moment):
     return fig
 
 
+def live_controls(health,fixed):
+    @st.fragment(run_every=30,key='live_toolbar')
+    def toolbar():
+        from . import collector_panel
+        controller=collector_panel.Controller()
+        status=controller.status()
+        message=collector_panel.reason_text(status)
+        widths=[2.7,1.8,1.8,.55,.55,2.5] if message else [3.2,2.1,2.3,.65,.65]
+        with st.container(key='transport_live_row'):
+            cols=st.columns(widths,gap='small',vertical_alignment='center')
+            paused=st.session_state.get('live_paused',False)
+            stamp=(health or {}).get('updated','—')
+            state='Đã tạm dừng' if paused else '● Trực tiếp'
+            cols[0].markdown('<div class="hct-transport-live" role="status">'+state+', cập nhật lúc '+html.escape(stamp)+'</div>',unsafe_allow_html=True)
+            changed=cols[1].button('Tiếp tục' if paused else 'Tạm dừng cập nhật',key='live_pause',on_click=toggle_live_pause,
+                                  help=HELP['live_pause'],disabled=fixed,width='stretch')
+            _,acted=collector_panel.render_collector(controller,status,(*cols[2:5],cols[5] if message else None))
+        if changed or acted: st.rerun()
+        now=time.monotonic()
+        previous=st.session_state.setdefault('live_refresh_at',now)
+        if not paused and now-previous>=30:
+            st.session_state['live_refresh_at']=now
+            st.rerun()
+    toolbar()
+
+
 def render_transport(cfg,direct,available=(),health=None,scored=(),has_data=True):
     fixed=st.session_state.get('chapter')==TABS[2]
     slots=list(available) if direct and available else replay_slots(cfg)
@@ -83,13 +109,7 @@ def render_transport(cfg,direct,available=(),health=None,scored=(),has_data=True
         if direct:
             if 'replay_speed' in st.session_state:
                 st.session_state['replay_speed']=st.session_state['replay_speed']
-            left,right=st.columns([4,1.4],vertical_alignment='center')
-            stamp=(health or {}).get('updated','—')
-            paused=st.session_state.get('live_paused',False)
-            state='Đã tạm dừng' if paused else '● Trực tiếp'
-            left.markdown('<div class="hct-transport-live" role="status">'+state+', cập nhật lúc '+html.escape(stamp)+'</div>',unsafe_allow_html=True)
-            right.button('Tiếp tục cập nhật' if paused else 'Tạm dừng cập nhật',key='live_pause',on_click=toggle_live_pause,
-                         help=HELP['live_pause'],disabled=fixed,width='stretch')
+            live_controls(health,fixed)
         else:
             play,back,next_,slider,speed,status=st.columns([1.7,.5,.5,5.2,1,1.2],gap='small',vertical_alignment='center')
             playing=st.session_state.get('playing',False)

@@ -99,7 +99,7 @@ Thanh phát lại dùng chung ngay dưới hero ở cả ba chương: **Phát/D�
 bấm **Phát lại từ đầu** để xem lại. Mốc kết thúc này chỉ dùng điểm gần nhất
 đã lưu, không thêm mốc kiểm chứng. Chương 3 làm mờ thanh vì kết quả cố định.
 Trong **Trực tiếp**, nút **Tạm dừng cập nhật** giữ nguyên dữ liệu trên màn
-hình trong bộ nhớ; collector vẫn thu. Bấm **Tiếp tục cập nhật** để đọc bản mới.
+hình trong bộ nhớ; collector vẫn thu. Bấm **Tiếp tục** để đọc bản mới.
 
 ## Chế độ trực tiếp
 
@@ -108,9 +108,15 @@ Chỉ người có khóa SSI v3 mới dùng được thu thập trực tiếp. T
 khóa cho Codex. Có hai cách bật collector (chỉ chọn một cách):
 
 1. Chạy tay trong terminal: `python -m hct collect --db data/raw_v3.db`.
-2. Mở Streamlit, chọn **Trực tiếp**, bấm **Bật thu thập** ở sidebar. Nút
-   **Tắt thu thập** dừng collector do giao diện quản lý; trạng thái tự cập
+2. Mở Streamlit, chọn **Trực tiếp** ở công tắc góc trên bên phải hero, bấm
+   **Bật** trên thanh điều khiển ngay dưới hero. Nút **Tắt** dừng collector
+   do giao diện quản lý; trạng thái tự cập
    nhật cùng nhịp 30 giây. Tiến trình chạy riêng, không chặn Streamlit.
+
+Nhóm thu thập chỉ hiện trong Trực tiếp, không nằm ở sidebar. Khi nút bị mờ,
+lý do hiện ngay cạnh: chưa cấu hình khóa, ngoài giờ hoặc có bộ thu khác đang
+chạy. Ô ngày bị khóa vào hôm nay, có dấu ⓘ giải thích. Tạm dừng cập nhật chỉ
+đóng băng dữ liệu đang xem; không thay cho nút Tắt thu thập.
 
 Nút chỉ hoạt động 09:00 đến trước 15:00 (UTC+7), khi có `.env` đủ cấu hình
 và không có collector khác chạy ngoài giao diện. Collector tự dừng từ

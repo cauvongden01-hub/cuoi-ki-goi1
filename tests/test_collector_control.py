@@ -195,7 +195,7 @@ def test_panel_real_buttons_and_sanitized_messages(setup,monkeypatch):
     assert not app.button(key='collector_start').disabled
     app.button(key='collector_start').click().run()
     assert app.button(key='collector_start').disabled and not app.button(key='collector_stop').disabled
-    assert any('Đang chạy' in item.value for item in app.caption)
+    assert any('Đang chạy' in item.value for item in app.markdown)
     c.status_file.write_text('{"state":"error","detail":"FAKE-SENSITIVE"}')
     app.run(); assert not app.exception
     assert not any('FAKE-SENSITIVE' in str(item.value) for item in app.caption)
@@ -207,10 +207,10 @@ def test_panel_real_buttons_and_sanitized_messages(setup,monkeypatch):
     deadline=time.monotonic()+2
     while c.pid_file.exists() and time.monotonic()<deadline: time.sleep(.01)
     app.run()
-    assert not app.exception and any('Đã dừng' in item.value for item in app.caption)
+    assert not app.exception and any('Đã dừng' in item.value for item in app.markdown)
     (c.root/'.env').unlink(); b.pids.clear(); b.owned.clear(); app.run()
     assert app.button(key='collector_start').disabled
-    assert any(MISSING in item.value for item in app.caption)
+    assert any('Máy này chưa cấu hình khóa' in item.value for item in app.caption)
 
 
 def test_real_subprocess_with_fake_sdk_stops_and_flushes(setup):

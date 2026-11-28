@@ -12,8 +12,10 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
   Chú giải chỉ số, Nền động. Không có hàng tab chính ngang.
 - Hero 250 px: ảnh Bull & Bear cover, thấy bò, overlay trái để chữ rõ.
   Tiêu đề cố định và một câu phụ ngắn theo chương.
-- Một hàng điều khiển trong hero: Phát lại/Trực tiếp, một pill nguồn,
-  ngày train/test, Làm mới, tin gần nhất. Header trong suốt không chặn chuột.
+- Công tắc phân đoạn Phát lại/Trực tiếp ở góc trên bên phải hero, tách khỏi
+  hàng bên dưới gồm một pill nguồn, ngày train/test và Làm mới. Tin gần nhất
+  chỉ ở hero khi Phát lại. Trực tiếp chỉ có một dòng giờ cập nhật ở thanh dưới.
+  Ngày Trực tiếp khóa vào hôm nay, có tooltip và dấu ⓘ giải thích.
 - Be Vietnam Pro cục bộ cả bảng/Plotly; nội dung từ 14 px, chú thích từ 12 px.
   Trần tím, Sàn cam, dấu yếu đi đỏ; Mỏng/Vừa/Dày dùng đúng ngưỡng đã fit.
 - Tab con pill dưới hero, fade 180 ms; câu tóm tắt theo dữ liệu ngay dưới tab.
@@ -75,6 +77,17 @@ Tạm dừng giữ bản chụp dữ liệu/metadata trong bộ nhớ phiên Str
 nhịp tự đọc lại 30 giây; collector và bộ xử lý bên ngoài vẫn chạy. Tiếp tục
 đọc lại dữ liệu mới nhất ngay; đổi chế độ thoát trạng thái tạm dừng.
 Chú giải không có thanh phát vì không phụ thuộc thời gian.
+
+Trên cùng hàng Trực tiếp còn có nhóm Thu thập: trạng thái chạy/dừng/lỗi,
+nút Bật và Tắt cùng kích thước 44 px; lý do bị khóa nằm ngay cạnh. Chỉ một
+nút được phép sáng, theo quyền điều khiển của bộ quản lý collector hiện có;
+lỗi khi tiến trình đã dừng vẫn được bật lại nếu bộ quản lý cho phép.
+Không có nhóm này ở sidebar hoặc trong Phát lại. PID/kiểm tra cấu hình/
+giờ giao dịch/tiến trình con/khóa liên tiến trình/dừng sạch giữ nguyên.
+Nhịp 30 giây cập nhật trạng thái collector kể cả khi đóng băng dữ liệu hiển thị.
+Chưa có dữ liệu hôm nay thì thông báo gợi ý Bấm Bật nếu bộ thu đang dừng và
+được phép khởi chạy; các trường hợp khác gợi ý Phát lại. Không in lỗi SDK,
+đường dẫn hoặc thông tin khóa lên giao diện.
 
 - Mặc định ngày test mới nhất, mốc cuối có dữ liệu. Chương 2 ưu tiên mã đang
   kẹt có điểm rồi mã có điểm trong ngày; không chọn theo chữ cái.

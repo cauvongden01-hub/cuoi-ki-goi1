@@ -78,6 +78,9 @@ LABELS={'Q':'Số cổ phiếu xếp hàng (Q)','R':'Độ dày so với bình t
 COMPACT_LABELS={'Q':'Xếp hàng (Q)','R':'So thường (R)','T':'5 phút (T)',
                 'D (phút)':'Đã kẹt (D)','S':'Sức mạnh (S)','ΔS':'Thay đổi (ΔS)','Cảnh báo':'Dấu hiệu yếu đi'}
 HELP.update({
+ 'collector_start':'Bật: bắt đầu thu dữ liệu trực tiếp từ sàn, cần khóa cấu hình trên máy này',
+ 'collector_stop':'Tắt: dừng thu để đỡ nặng máy',
+ 'live_date':'Chế độ Trực tiếp luôn xem hôm nay',
  'transport_play':'Phát hoặc dừng ở mốc đang xem. Phím tắt Ctrl+Space; ở cuối phiên, bấm để phát lại từ đầu.',
  'transport_back':'Lùi một mốc và dừng tại đó để xem kỹ.',
  'transport_next':'Tiến một mốc và dừng tại đó để xem kỹ.',
