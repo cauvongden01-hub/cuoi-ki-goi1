@@ -19,8 +19,9 @@ giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm ch�
   nút thật chuyển vòng 1 → 2 → 3 → 1, giữ ngày và mã đã chọn.
 - Một footer cố định duy nhất: “Công cụ học thuật, không phải khuyến nghị
   đầu tư. Không đặt lệnh.”
-- Mỗi màn hình vừa 1440×900 và 1920×1080 ở 100%. Không ẩn nội dung tràn trang
-  bằng CSS; bảng dài/giải thích dài cuộn trong khung có chiều cao cố định.
+- Thiết kế cho 1440×900 và 1920×1080 ở 100%. Không ẩn nội dung tràn trang
+  bằng CSS; theo cập nhật 28/11, bảng và chú giải mở đủ dòng, chiều cao theo
+  nội dung. Nếu nội dung dài thì cuộn trang thay vì cuộn trong bảng nhỏ.
 - Theme giấy sáng/tím than, tím trầm và cam đất cho Trần/Sàn; thẻ/bảng đặc,
   đường viền mảnh, bóng nhẹ. Hình nền tiết chế; dữ liệu là trọng tâm. Chữ đủ
   đọc, caption tối thiểu khoảng 12 px; tách tab thay vì thu nhỏ chữ để nhét.

@@ -97,6 +97,7 @@ def render_table(frame, *, key=None, low=None, high=None, best=False, column_con
     for label in frame.columns:
         if label not in config:
             config[label]=st.column_config.Column(help=column_help(label))
-    kwargs.setdefault('height',380)
+    # Show every row; the page, rather than a small nested viewport, scrolls.
+    kwargs['height']=40*(len(frame)+1)+8
     return st.dataframe(styled,hide_index=True,width='stretch',row_height=40,placeholder=EMPTY,
                         key=key,column_config=config,**kwargs)

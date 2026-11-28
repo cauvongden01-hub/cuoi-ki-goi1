@@ -41,8 +41,8 @@ vàng champagne**, dung lượng **dưới 8 MB**. Ưu tiên **WebM hoặc MP4 H
 để tối ưu hiệu năng. Chỉ dùng một lớp ảnh `cover`, giữ tỷ lệ, phóng 8% quanh
 tâm để phủ kín khung; mép ngoài có thể bị xén theo tỷ lệ màn hình. Không dùng
 ảnh nối mờ hoặc mask hòa mép nên không có hai dải trắng mờ hai bên. Lớp phủ
-giấy sáng đồng đều làm nền dịu cùng tông: lớp ảnh có độ đục 42%, lớp phủ
-giấy khoảng 64%. Bảng/biểu đồ dùng nền đặc để dữ liệu nổi bật trong thiết kế
+giấy sáng đồng đều làm nền dịu cùng tông: lớp ảnh có độ đục 75%, lớp phủ
+giấy khoảng 36%. Bảng/biểu đồ dùng nền đặc để dữ liệu nổi bật trong thiết kế
 Merriweather. Không thay đổi pixel hoặc tốc độ của file GIF gốc.
 
 ## Điều khiển và giới hạn

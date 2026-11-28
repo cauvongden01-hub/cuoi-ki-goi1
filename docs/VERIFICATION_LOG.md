@@ -382,3 +382,17 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   ngưỡng, golden; không fit/evaluate thật, không đọc khóa hay gọi API.
 - Không có TODO(decision) hoặc [U] mới. Bước tiếp theo: người dùng mở lại
   Streamlit để xem thiết kế và phản hồi về cách đọc số liệu.
+
+## 28/11/2026 — Mở đủ bảng, nền rõ hơn và tab giãn đều
+
+- Bảng dùng chiều cao theo số dòng, không giới hạn trong khung nhỏ; bảng
+  chú giải HTML cũng mở đủ nội dung. Trang dài được cuộn bình thường.
+- Tab con chia đều chiều ngang, chữ đậm, nền lavender; tab đang chọn tím
+  đậm chữ trắng. Giữ Merriweather và điều hướng/tương tác hiện có.
+- Lớp GIF tăng opacity từ 42% lên 75%, lớp phủ kem giảm từ 64% còn 36%;
+  bảng/biểu đồ giữ nền đặc và caption có nền riêng để bảo đảm dễ đọc.
+- Pytest đủ bộ: **255 passed, 584,74 giây**. Headless 22 màn (11 tab con,
+  1440×900 và 1920×1080), không lỗi ứng dụng; đã mở ảnh rà soát. Ảnh và
+  số đo tại `out/ui_check/expanded_tables/`.
+- Không đổi dữ liệu/công thức/kết quả kiểm chứng; không có TODO(decision)
+  hoặc [U] mới. Bước tiếp theo: tải lại Streamlit để xem bố cục đã mở rộng.
