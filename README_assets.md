@@ -16,7 +16,7 @@ Không cần collector, API hoặc khóa để hiển thị nền.
 
 | Tên | Cách hiển thị | Ưu tiên |
 |---|---|---|
-| `bg.gif` | GIF tốc độ gốc, phóng nhẹ 8%, nối nền mềm hai bên | 1 |
+| `bg.gif` | GIF tốc độ gốc, phủ kín khung, phóng nhẹ 8% | 1 |
 | `bg.webm` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 2 |
 | `bg.mp4` | Video tự chạy, lặp, tắt tiếng, phát trong trang | 3 |
 
@@ -38,10 +38,12 @@ khởi động lại Streamlit để nạp bản mới.
 Khuyến nghị cho nền bổ sung: **1920×1080 hoặc 1280×720**, dài **10–15 giây**,
 lặp mượt, chuyển động nhẹ, không chữ, không âm thanh, tông **lavender – kem –
 vàng champagne**, dung lượng **dưới 8 MB**. Ưu tiên **WebM hoặc MP4 H.264**
-để tối ưu hiệu năng. Hình chính giữ tỷ lệ `contain` và phóng 8% quanh tâm;
-phần dư được nối bằng khung đầu phóng mờ, mép hình chính hòa mềm để không lộ
-mảng chữ nhật. Lớp phủ kem khoảng 42–44% làm nền dịu cùng tông; bảng/biểu đồ
-dùng nền kem gần đặc để chữ và dữ liệu nổi bật. Không chạy thêm một GIF thứ hai.
+để tối ưu hiệu năng. Chỉ dùng một lớp ảnh `cover`, giữ tỷ lệ, phóng 8% quanh
+tâm để phủ kín khung; mép ngoài có thể bị xén theo tỷ lệ màn hình. Không dùng
+ảnh nối mờ hoặc mask hòa mép nên không có hai dải trắng mờ hai bên. Lớp phủ
+giấy sáng đồng đều làm nền dịu cùng tông: lớp ảnh có độ đục 42%, lớp phủ
+giấy khoảng 64%. Bảng/biểu đồ dùng nền đặc để dữ liệu nổi bật trong thiết kế
+Merriweather. Không thay đổi pixel hoặc tốc độ của file GIF gốc.
 
 ## Điều khiển và giới hạn
 

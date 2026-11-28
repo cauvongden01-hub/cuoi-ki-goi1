@@ -366,3 +366,19 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   trả đúng byte, transform scale 1.08. Ảnh: `out/ui_check/original_speed_zoom/`.
 - Không đổi DB, dữ liệu hoặc công thức; không TODO(decision) mới, không
   chạm [U]. Bước tiếp theo: khởi động lại Streamlit để nạp thay đổi.
+
+## 28/11/2026 — Thiết kế biên tập tài chính, Merriweather
+
+- Tham khảo TradingView, FireAnt, CoinMarketCap, CoinGecko và Stock Analysis;
+  phân tích và nguồn tại `UI_RESEARCH_MERRIWEATHER.md`.
+- Thống nhất font Merriweather cục bộ có giấy phép OFL, nền giấy kem, sidebar
+  tím than, màu Trần/Sàn và bề mặt dữ liệu; giữ câu chuyện ba chương và toàn
+  bộ tab con/tương tác. Bỏ hiệu ứng mờ hai mép GIF, giữ tốc độ file gốc.
+- Pytest đủ bộ: 255 passed (576,61 giây). Nhóm trình bày chạy lại sau chỉnh
+  nhãn trục Q: 6 passed (3,48 giây). Headless 88 trạng thái desktop không
+  tràn/cuộn trang; font tải đúng. Ảnh: `out/ui_check/chapters/merriweather/`.
+- Đối chiếu chỉ đọc DB chính thức: models 1, scores 6084, observations 310,
+  eval_results 131 dòng giống nhau từng giá trị. Không sửa DB, công thức,
+  ngưỡng, golden; không fit/evaluate thật, không đọc khóa hay gọi API.
+- Không có TODO(decision) hoặc [U] mới. Bước tiếp theo: người dùng mở lại
+  Streamlit để xem thiết kế và phản hồi về cách đọc số liệu.

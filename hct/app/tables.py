@@ -29,7 +29,7 @@ def table_style(frame, *, low=None, high=None, selected=(), best=False):
     def paint(data):
         styles=pd.DataFrame('',index=data.index,columns=data.columns)
         for n,index in enumerate(data.index):
-            background='#FFFDFA' if n%2==0 else '#F7F2FB'
+            background='#FFFEFD' if n%2==0 else '#F8F7FA'
             if n in selected:
                 background='#E6D7F5'
             elif 'Cảnh báo' in data and not missing(data.at[index,'Cảnh báo']) and data.at[index,'Cảnh báo']!=EMPTY:
@@ -98,5 +98,5 @@ def render_table(frame, *, key=None, low=None, high=None, best=False, column_con
         if label not in config:
             config[label]=st.column_config.Column(help=column_help(label))
     kwargs.setdefault('height',380)
-    return st.dataframe(styled,hide_index=True,width='stretch',row_height=42,placeholder=EMPTY,
+    return st.dataframe(styled,hide_index=True,width='stretch',row_height=40,placeholder=EMPTY,
                         key=key,column_config=config,**kwargs)

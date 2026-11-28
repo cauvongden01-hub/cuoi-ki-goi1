@@ -1,8 +1,8 @@
 """Shared UI-only colors and typography; no model parameters."""
-FONT = 'Be Vietnam Pro, Inter, Segoe UI, Arial, sans-serif'
-COLORS = {'CEIL':'#8454CD','FLOOR':'#E19A52','alert':'#C35465',
-          'low':'#FFF0D6','middle':'#EEE5FA','high':'#DDEFE7',
-          'ink':'#39284F','muted':'#8A7D95','grid':'#E9DFF0'}
+FONT = 'Merriweather, Georgia, Times New Roman, serif'
+COLORS = {'CEIL':'#7352A3','FLOOR':'#BE7C47','alert':'#BC5264',
+          'low':'#F8EBD6','middle':'#EEE7F5','high':'#DDEFE7',
+          'ink':'#293247','muted':'#757888','grid':'#E8E6EC'}
 
 
 def chart_theme(fig, *, height=360):

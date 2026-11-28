@@ -1,4 +1,4 @@
-"""Local CSS only: pastel chapters, readable cards and a dark sidebar."""
+"""Editorial financial design with a locally served Vietnamese Merriweather."""
 import streamlit as st
 from pathlib import Path
 from .artwork import artwork_uri
@@ -12,25 +12,17 @@ def local_fonts(signature):
     rules=[]
     for filename,weight,mtime,size in signature:
         url=_publish(filename,mtime,size,str(STATIC_DIR))
-        rules.append("@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:"+str(weight)+
+        rules.append("@font-face{font-family:'Merriweather';font-style:normal;font-weight:"+str(weight)+
                      ";font-display:swap;src:url("+url+") format('truetype');}")
     return '<style>'+''.join(rules)+'</style>'
 
 
 def apply_theme():
     st.html(CSS)
-    fonts=Path(__file__).parent/'assets/fonts'
-    signature=tuple((str(path),weight,path.stat().st_mtime_ns,path.stat().st_size)
-                    for name,weight in (('Regular',400),('SemiBold',600),('Bold',700))
-                    if (path:=fonts/f'BeVietnamPro-{name}.ttf').is_file())
+    font=Path(__file__).parent/'assets/fonts/merriweather/Merriweather-Variable.ttf'
+    signature=((str(font),'300 900',font.stat().st_mtime_ns,font.stat().st_size),) if font.is_file() else ()
     if signature:
         st.html(local_fonts(signature))
-    background = artwork_uri("background")
-    if background:
-        st.html('<style>[data-testid="stAppViewContainer"]{background:#fbf7fc;}'
-                    '[data-testid="stMain"]:before{content:"";position:fixed;inset:0;z-index:-1;'
-                    f'background-image:url({background});background-size:cover;background-position:center;'
-                    'opacity:.06;pointer-events:none;}</style>')
     hero = artwork_uri('chapter_1')
     if hero:
         st.html('<style>.st-key-hero_shell:before{background-image:url('+hero+');}</style>')
@@ -39,5 +31,5 @@ def apply_theme():
     index = TABS.index(chapter) if chapter in TABS else 0
     hidden=''.join('.st-key-chapter_'+str(i)+'{display:none!important;}' for i in range(3) if i!=index)
     st.html('<style>'+hidden+'</style>')
-    st.html(f'<style>.st-key-nav_{index} button {{background:linear-gradient(110deg,#674295,#8c5ab6)!important;'
-                'border-color:#d5badf!important;box-shadow:0 3px 18px #b69bd62b;}</style>')
+    st.html(f'<style>.st-key-nav_{index} button {{background:#574172!important;color:#fff!important;'
+                'border-color:#8d73b1!important;box-shadow:inset 3px 0 #d7bd8b;}</style>')

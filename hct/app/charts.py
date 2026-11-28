@@ -83,7 +83,7 @@ def chart_series(frame, low=None, high=None):
     chart_theme(fig,height=680)
     fig.update_layout(hoversubplots='axis')
     fig.update_yaxes(title_text='S · điểm',range=[0,100],row=1,col=1)
-    fig.update_yaxes(title_text='Q · cổ phiếu',row=2,col=1)
+    fig.update_yaxes(title_text='Q · cổ phiếu',nticks=3,row=2,col=1)
     fig.update_yaxes(title_text='D · phút',row=3,col=1)
     fig.update_xaxes(tickformat='%H:%M',showspikes=True,spikemode='across',spikesnap='cursor')
     fig.update_xaxes(title_text='Giờ sàn · HH:MM',row=3,col=1)
@@ -129,7 +129,7 @@ def auc_chart(methods):
             tickmode='array',tickvals=list(range(len(methods))),ticktext=[m['name'] for m in methods],
             range=[-.5,len(methods)-.5],title_text='Phương án',row=1,col=col)
         fig.update_yaxes(title_text=metric.upper(),range=[0,1.12] if metric=='auc' else [0,max(.25,max((m['brier'] or 0 for m in methods),default=0)*1.35)],row=1,col=col)
-    fig.add_hline(y=.5,line_dash='dot',line_color='#A38DAD',annotation_text='AUC = 0,5',row=1,col=1)
+    fig.add_hline(y=.5,line_dash='dot',line_color='#A38DAD',annotation_text='AUC = 0,5',annotation_position='top left',row=1,col=1)
     chart_theme(fig,height=380)
     fig.update_layout(hovermode='closest')
     return fig

@@ -61,7 +61,7 @@ def test_story_regions_and_gap_use_stored_values_only():
     assert len([s for s in fig.layout.shapes if s.type=='rect'])==3
     assert all(trace.connectgaps is False for trace in fig.data if trace.mode=='lines')
     assert fig.data[0].customdata[0][1]=='—'
-    assert fig.layout.font.family.startswith('Be Vietnam Pro')
+    assert fig.layout.font.family.startswith('Merriweather')
 
 
 def test_distribution_rug_hover_and_selected_symbol_follow_filtered_rows():

@@ -19,6 +19,7 @@ from hct.app.validation_view import render_metrics,cluster_warning,paired_frame,
 from hct.app.tab_views import alert_history,paired_chart,definition_html
 from hct.app.background import background_html
 from hct.app.interaction import jump,continue_to
+from hct.app.editorial import STORIES
 
 SUBTABS={TABS[0]:('Tổng quan','Danh sách mã','Chưa chấm điểm','Dữ liệu & giải thích'),TABS[1]:('Diễn biến','So sánh mã','Các lần cảnh báo'),TABS[2]:('Kết quả chính','So sánh cặp','Độ nhạy trọng số','Giới hạn')}
 CHAPTER_LABELS=tuple(f'Chương {i} · '+T[f'chapter_{i}'] for i in (1,2,3))
@@ -31,7 +32,7 @@ def open_glossary():
 
 def sidebar():
     with st.sidebar:
-        st.markdown('<div class="hct-brand"><span>▥</span> HCT<br><small>ANALYTICS</small></div>',unsafe_allow_html=True)
+        st.markdown('<div class="hct-brand"><span class="hct-monogram">H</span><div>HCT<small>ANALYTICS</small></div></div><div class="hct-brand-note">Dữ liệu làm nền cho câu chuyện.</div>',unsafe_allow_html=True)
         st.caption('HÀNH TRÌNH KHÁM PHÁ')
         for index,(chapter,label) in enumerate(zip(TABS,CHAPTER_LABELS)):
             st.button(label,key=f'nav_{index}',on_click=jump,args=(chapter,),width='stretch',help=H['chapter'])
@@ -48,7 +49,7 @@ def journey():
     index=TABS.index(st.session_state['chapter']); following=(index+1)%3
     with st.container(key='chapter_journey'):
         text,button=st.columns([1,1.4],vertical_alignment='center')
-        text.markdown('<div class="hct-journey-copy">✧ <strong>Tiếp tục hành trình</strong></div>',unsafe_allow_html=True)
+        text.markdown('<div class="hct-journey-copy"><span>TIẾP TỤC HÀNH TRÌNH</span><strong>'+html.escape(STORIES[index]['next'])+'</strong></div>',unsafe_allow_html=True)
         button.button(CHAPTER_LABELS[following]+' →',key='continue_chapter',on_click=continue_to,args=(TABS[following],),width='stretch',help=H['journey'])
 
 
@@ -97,7 +98,8 @@ def header(path,dates,source,splits,cfg):
     with st.container(key='hero_shell'):
         with st.container(key='live_status'): health_area=st.container()
         with st.container(key='hero_mode'): direct=mode_controls(path,health_area)
-        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE</div><h1>'+html.escape(T['title'])+'</h1><p>'+html.escape(T['hero'])+'</p></div>',unsafe_allow_html=True)
+        story=STORIES[TABS.index(st.session_state.get('chapter',TABS[0]))]
+        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS / HOSE <span>CHƯƠNG '+story['step']+' · '+story['verb']+'</span></div><h1>'+html.escape(T['title'])+'</h1><p>'+html.escape(story['lead'])+'</p></div><div class="hct-folio" aria-hidden="true">'+story['step']+'</div>',unsafe_allow_html=True)
         if direct:
             dates=[now_vietnam().date().isoformat()]; st.session_state['session_day']=dates[0]; st.session_state['playing']=False
         elif dates and st.session_state.get('session_day') not in dates: st.session_state['session_day']=dates[-1]
@@ -155,7 +157,7 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
                 plot_chart(distribution(filtered,params,selected),'distribution','score_distribution',290)
             else: st.info(T['distribution_empty'])
     with tabs[1]:
-        st.caption(f"Mốc {st.session_state['moment']} · {len(filtered)} mã trong bộ lọc. Bấm dòng để mở tab Một mã.")
+        st.caption(f"Mốc {st.session_state['moment']} · {len(filtered)} mã trong bộ lọc. Chọn dòng để theo dõi mã ở Chương 2.")
         key='market_table_'+'|'.join([str(st.session_state.get('session_day')),st.session_state['moment'],side,band,str(only),search])
         display=present_scores(filtered)
         if display.empty: st.info(T['filter_empty'])

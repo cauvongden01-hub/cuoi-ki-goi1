@@ -55,5 +55,4 @@ def background_html(enabled=True):
         mime = 'video/webm' if path.suffix == '.webm' else 'video/mp4'
         media = (f'<video class="hct-motion-media" autoplay loop muted playsinline preload="auto">'
                  f'<source src="{url}" type="{mime}"></video>')
-    decoration=f' style="--hct-poster:url({poster})"' if path.suffix=='.gif' else ''
-    return '<div class="hct-motion-layer" aria-hidden="true"'+decoration+'>' + media + '<div class="hct-motion-overlay"></div></div>'
+    return '<div class="hct-motion-layer" aria-hidden="true">' + media + '<div class="hct-motion-overlay"></div></div>'

@@ -30,6 +30,8 @@ def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
         assert app.session_state['chapter']==chapter
         assert app.selectbox(key='session_day').value==day
         assert app.selectbox(key='detail_symbol').value==symbol
+        from hct.app.editorial import STORIES
+        assert any(STORIES[TABS.index(chapter)]['lead'] in m.value for m in app.markdown)
     app.button(key='nav_2').click().run()
     app.button(key='open_glossary').click().run()
     assert app.session_state['chapter']==TABS[0]

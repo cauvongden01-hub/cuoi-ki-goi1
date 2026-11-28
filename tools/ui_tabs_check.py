@@ -18,6 +18,7 @@ let content=Array.from(document.querySelectorAll('[role=tabpanel],.st-key-chapte
 let media=document.querySelector('.hct-motion-media');
 let pill=document.querySelector('.hct-source-pill').getBoundingClientRect(),date=document.querySelector('.st-key-session_day .react-aria-ComboBox>[role=group]').getBoundingClientRect(),refresh=document.querySelector('.st-key-refresh button').getBoundingClientRect();
 return {scroll:main.scrollHeight-main.clientHeight,scrollTop:main.scrollTop,hero:hero.getBoundingClientRect().height,
+ fontFamily:getComputedStyle(document.body).fontFamily,merriweatherLoaded:Array.from(document.fonts).some(f=>f.family.replaceAll('"','').replaceAll("'",'')==='Merriweather'&&f.status==='loaded'),
  controlsAligned:Math.max(pill.top,date.top,refresh.top)-Math.min(pill.top,date.top,refresh.top)<=1&&Math.max(pill.height,date.height,refresh.height)-Math.min(pill.height,date.height,refresh.height)<=1,
  contentBottom:Math.max(0,...content.map(e=>e.getBoundingClientRect().bottom)),footer:footer.getBoundingClientRect().top,
  horizontal:document.documentElement.scrollWidth>innerWidth+1,mediaHeight:media?.getBoundingClientRect().height||0,
@@ -64,7 +65,7 @@ def capture(url,phase,days,only_sub=None):
         gallery.append('<h2>'+html.escape(row['chapter']+' / '+row['sub']+' · '+row['file'])+'</h2><a href="'+row['file']+'"><img loading="lazy" src="'+row['file']+'"></a>')
     (folder/'index.html').write_text('\n'.join(gallery),encoding='utf-8')
     (folder/'timings.json').write_text(json.dumps({'tab_settle_seconds':timings,'max':max(timings),'includes_wait_seconds':1.3},indent=2),encoding='utf-8')
-    failures=[r for r in checks if r['scroll']>1 or r['scrollTop']>1 or r['horizontal'] or r['errors'] or not r.get('controlsAligned',False) or r['contentBottom']>r['footer']+1 or not 240<=r['hero']<=285 or not all('Cách đọc:' in n and 'Ý nghĩa:' in n for n in r['notes']) or (r['motion'] and (not r['mediaLoaded'] or r['mediaHeight']<=0))]
+    failures=[r for r in checks if r['scroll']>1 or r['scrollTop']>1 or r['horizontal'] or r['errors'] or not r.get('merriweatherLoaded',False) or not r.get('controlsAligned',False) or r['contentBottom']>r['footer']+1 or not 240<=r['hero']<=285 or not all('Cách đọc:' in n and 'Ý nghĩa:' in n for n in r['notes']) or (r['motion'] and (not r['mediaLoaded'] or r['mediaHeight']<=0))]
     assert not failures,failures
     return checks
 

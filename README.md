@@ -1,5 +1,11 @@
 # Gói tài liệu cho Codex — "Sức mạnh hàng chờ trần/sàn" (HOSE)
 
+Giao diện 28/11: Merriweather phục vụ cục bộ, nền giấy kem, thanh bên tím than,
+ba chương Quan sát → Theo dõi → Đối chiếu và tab con theo nhiệm vụ.
+Ý tưởng tham khảo và kết quả kiểm tra: [nghiên cứu thiết kế](docs/UI_RESEARCH_MERRIWEATHER.md).
+Sau khi cập nhật theme, dừng phiên Streamlit cũ bằng `Ctrl+C`, chạy lại
+`streamlit run hct/app/main.py` và tải lại trang bằng `Ctrl+F5`.
+
 Gói này đủ để một lập trình viên mới xây sản phẩm mà không phải đoán quyết định nghiệp vụ. Phát triển bằng **dữ liệu mô phỏng trước**; phần dữ liệu thật chờ khóa SSI.
 
 Code giai đoạn 0–5 hiện dùng `event_ts` (giờ sàn), gap có miễn 90 giây đầu phiên, và nhãn LOCF tại `label.state_at=14:45:30` khi luồng còn sống. Chạy mô phỏng vào tệp riêng, không đụng raw đang thu thật:

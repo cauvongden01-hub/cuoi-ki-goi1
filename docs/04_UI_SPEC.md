@@ -1,16 +1,18 @@
-# 04 — Ba chương, hero và tab con, cập nhật 27/11/2026
+# 04 — Ba chương, Merriweather và tab con, cập nhật 28/11/2026
 
-Khôi phục phong cách ba chương theo yêu cầu mới, giữ cải tiến tab con. Chỉ thay trình bày;
+Giao diện biên tập tài chính với ba chương và tab con. Chỉ thay trình bày;
 giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm chứng chính thức.
 Điểm vào vẫn là `streamlit run hct/app/main.py`.
 
 ## Khung chung
 
-- Sidebar tím đậm: HCT ANALYTICS, ba chương xếp dọc, chương hiện tại nổi bật,
+- Sidebar tím than: HCT ANALYTICS, ba chương xếp dọc, chương hiện tại nổi bật,
   tốc độ phát lại, nút Chú giải chỉ số mở Chương 1 → Dữ liệu & giải thích,
   công tắc nền động. Không có hàng tab chính ngang hoặc chương thứ tư.
-- Hero 240–280 px, ảnh Bull & Bear cục bộ phủ cover, giữ đầu con bò trong
-  khung, overlay đọc chữ. Tiêu đề lớn, dòng phụ; chế độ và giờ cập nhật gọn;
+- Hero 240 px kiểu đầu trang biên tập, ảnh Bull & Bear cục bộ làm điểm nhấn
+  nhẹ. Merriweather cho toàn UI, bảng và Plotly; font cục bộ có tiếng Việt.
+  Tiêu đề lớn, lời dẫn riêng theo ba bước Quan sát → Theo dõi → Đối chiếu;
+  chế độ và giờ cập nhật gọn;
   một pill nguồn đúng metadata real/mock, ngày train/test và Làm mới cùng hàng.
 - Tab con căn giữa ngay dưới hero, kiểu pill, fade 180 ms. Mỗi chương có
   đúng một thẻ Tiếp tục hành trình thuộc khung trang, nằm sau nội dung tab;
@@ -19,8 +21,11 @@ giữ nguyên dữ liệu, công thức, mốc, ngưỡng, schema và kiểm ch�
   đầu tư. Không đặt lệnh.”
 - Mỗi màn hình vừa 1440×900 và 1920×1080 ở 100%. Không ẩn nội dung tràn trang
   bằng CSS; bảng dài/giải thích dài cuộn trong khung có chiều cao cố định.
-- Giữ theme lavender/đào/trắng ngà, font Việt cục bộ, ảnh nền rất nhẹ không
-  chiếm diện tích. Chữ đủ đọc; giảm nội dung và tách tab thay vì thu nhỏ chữ.
+- Theme giấy sáng/tím than, tím trầm và cam đất cho Trần/Sàn; thẻ/bảng đặc,
+  đường viền mảnh, bóng nhẹ. Hình nền tiết chế; dữ liệu là trọng tâm. Chữ đủ
+  đọc, caption tối thiểu khoảng 12 px; tách tab thay vì thu nhỏ chữ để nhét.
+- Tham khảo nguồn chính thức và quyết định thiết kế tại
+  [UI_RESEARCH_MERRIWEATHER.md](UI_RESEARCH_MERRIWEATHER.md).
 
 ## Cấu trúc
 
@@ -50,9 +55,9 @@ dung; `server.enableStaticServing=true`, thư mục phục vụ là `hct/app/sta
 Không có file thì dùng gradient tĩnh. Xem [README_assets.md](../README_assets.md).
 
 Nền chỉ phủ vùng nội dung dưới hero, bên phải sidebar. Hình chính giữ tỷ lệ
-contain, phóng nhẹ 8% quanh tâm (mép có thể xén nhẹ, không kéo méo);
-phần dư nối bằng khung đầu phóng mờ và mép hòa
-mềm, không lộ cạnh chữ nhật. Overlay kem 42–44%, thẻ/bảng gần đặc để dễ đọc.
+cover, phóng nhẹ 8% quanh tâm (mép có thể xén, không kéo méo); chỉ một lớp
+ảnh, không nối mờ hoặc mask hai bên. Giảm độ đậm ảnh và phủ giấy sáng đồng
+đều để không cạnh tranh với bảng; bề mặt dữ liệu đặc và dễ đọc.
 GIF phát đúng tốc độ gốc, phục vụ file nguyên byte, không còn tăng tốc.
 Giữ URL ổn định, không timer Python từ GIF.
 Media có `pointer-events:none`. GIF dùng img/picture;

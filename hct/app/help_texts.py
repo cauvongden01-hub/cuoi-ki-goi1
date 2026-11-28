@@ -12,7 +12,7 @@ HELP = {
  'delta_s':'S thay đổi so với ít phút giao dịch trước (mặc định 5 phút); giảm mạnh là dấu hiệu hàng chờ yếu đi. Đây là điểm, không phải phần trăm.',
  'alert':'Cảnh báo khi điểm giảm đến ngưỡng đã học từ các phiên huấn luyện. Không gợi ý mua hay bán.',
  'band':'Mỏng / Vừa / Dày dựa trên hai mốc điểm đã học từ các phiên huấn luyện. Không đổi theo bộ lọc.',
- 'symbol':'Mã cổ phiếu có trong ngày đang xem. Bấm một dòng để mở mã ở tab Một mã.',
+ 'symbol':'Mã cổ phiếu có trong ngày đang xem. Bấm một dòng để theo dõi mã ở Chương 2.',
  'side':'Trần là hàng chờ mua, Sàn là hàng chờ bán tại giá biên.',
  'moment':'Chọn một trong các mốc quan sát đã định trước. Bảng và thẻ số dùng cùng mốc này.',
  'side_filter':'Chỉ xem các mã kẹt trần hoặc kẹt sàn, hoặc xem cả hai.',

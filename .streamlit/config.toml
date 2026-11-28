@@ -3,16 +3,17 @@ enableStaticServing = true
 
 [theme]
 base = "light"
-primaryColor = "#6C3FD1"
-backgroundColor = "#F6F2FB"
-secondaryBackgroundColor = "#EEE7F7"
-textColor = "#2E2343"
-font = "Be Vietnam Pro:https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap, Segoe UI, sans-serif"
-dataframeHeaderBackgroundColor = "#EEE4F8"
-dataframeBorderColor = "#E1D4EC"
+primaryColor = "#7352A3"
+backgroundColor = "#F6F5F3"
+secondaryBackgroundColor = "#F0EDF4"
+textColor = "#293247"
+font = "Merriweather"
+baseFontSize = 14
+dataframeHeaderBackgroundColor = "#F0ECF5"
+dataframeBorderColor = "#E3DFE8"
 
 [theme.sidebar]
-primaryColor = "#C8ACFF"
-backgroundColor = "#281D3E"
-secondaryBackgroundColor = "#392B51"
-textColor = "#F8F2FF"
+primaryColor = "#C8AFEB"
+backgroundColor = "#242131"
+secondaryBackgroundColor = "#342E43"
+textColor = "#F9F6FC"
