@@ -3,7 +3,8 @@ CSS = r"""<style>
 :root{--hct-font:'Merriweather',Georgia,'Times New Roman',serif;--hct-ink:#293247;--hct-muted:#737786;--hct-purple:#7352a3;--hct-line:#e3dfe8;--hct-paper:#fffefd;--hct-radius:14px;--hct-shadow:0 4px 18px #29213908;--hct-sidebar:260px;}
 html,body,p,label,button,input,textarea,h1,h2,h3,h4,table{font-family:var(--hct-font)!important;font-synthesis:none;font-optical-sizing:auto;}
 html,body{font-size:14px;}[data-testid="stAppViewContainer"]{background:#f6f5f3;color:var(--hct-ink);}
-[data-testid="stHeader"]{height:0;background:transparent;}[data-testid="stToolbar"]{display:none;}
+[data-testid="stHeader"]{height:0!important;min-height:0!important;background:transparent!important;pointer-events:none!important;}[data-testid="stToolbar"]{display:none!important;}
+[data-testid="stSidebarCollapsedControl"]{pointer-events:auto;}
 .block-container,[data-testid="stMainBlockContainer"]{max-width:none;padding:12px 24px 20px!important;}
 [data-testid="stVerticalBlock"]{gap:8px;}[data-testid="stHorizontalBlock"]{gap:16px;}
 p{line-height:1.65;}h1,h2,h3{color:var(--hct-ink);letter-spacing:-.025em;}
@@ -36,7 +37,8 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 .st-key-hero_mode{position:absolute!important;top:14px;left:24px;width:280px!important;}
 .st-key-hero_mode [data-testid="stRadio"] p{font-size:13px;}
 .st-key-live_status{position:absolute!important;top:17px;right:24px;width:47%!important;text-align:right;}
-.st-key-live_status,.st-key-live_status [data-testid="stVerticalBlock"]{gap:2px!important;}
+.st-key-live_status,.st-key-live_status [data-testid="stVerticalBlock"]{gap:2px!important;height:auto!important;min-height:max-content!important;}
+.st-key-live_status [data-testid="stElementContainer"]{height:auto!important;min-height:20px!important;flex:0 0 auto!important;}
 .st-key-live_status [data-testid="stCaptionContainer"] p{font-size:12px;margin:0;color:#85818d;}
 .hct-health-message{font-size:12px;line-height:1.4;color:#7b7585;}.hct-health-message.warning{color:#b34b5d;font-weight:600;}
 .hct-hero{position:relative;width:83%;margin-top:42px;pointer-events:none;}

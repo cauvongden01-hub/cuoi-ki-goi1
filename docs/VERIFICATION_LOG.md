@@ -422,3 +422,19 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - Toàn bộ pytest: **272 passed trong 503,16 giây**. Nhóm điều khiển collector
   và an ninh chạy lại sau rà soát cuối: **22 passed**. Đã kiểm bằng giả lập,
   chưa kiểm collector bằng dữ liệu thật/API thật.
+
+## 28/11/2026 — Khôi phục bấm chọn Trực tiếp
+
+- Tái hiện bằng chuột Playwright: header Streamlit trong suốt cao 52,5 px
+  chặn click ở ô chọn chế độ. CSS cũ chỉ đặt height, bị chiều cao tối thiểu
+  của Streamlit ghi đè. Sửa height/min-height ưu tiên và pointer-events để
+  header không chặn widget; giữ nút thu gọn sidebar có thể nhận chuột.
+- Cho các dòng trạng thái live đủ chiều cao, không ép chữ chồng nhau.
+- Thêm `python -X utf8 tools/ui_live_click_check.py`: app QA có DB rỗng tạm
+  và collector vô hiệu hóa; click thật không force cả hai chiều ở 1440×900
+  và 1920×1080, xác nhận nút collector chỉ hiện ở Trực tiếp và dòng trạng
+  thái không chồng. Ảnh/JSON: `out/ui_check/live_click/`.
+- Không đọc `.env`, dùng khóa hoặc gọi collector/API thật. Không đổi dữ
+  liệu, công thức hay kết quả kiểm chứng. Không có TODO(decision)/[U] mới.
+- Pytest đầy đủ: **272 passed trong 525,66 giây**; kiểm tra headless hai
+  kích thước đều qua. Bước tiếp theo: tải lại giao diện bằng Ctrl+F5.
