@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 from .palette import COLORS
 from .strings_vi import TEXT as T, HELP
-from .help_texts import column_help
+from .help_texts import column_help,LABELS,COMPACT_LABELS
 
 EMPTY='—'
 
@@ -76,9 +76,11 @@ def table_style(frame, *, low=None, high=None, selected=(), best=False):
     return display.style.apply(paint,axis=None).format({col:lambda value,p=pattern,c=col:format_value(value,p,c) for col,pattern in formats.items()},na_rep=EMPTY)
 
 
-def render_table(frame, *, key=None, low=None, high=None, best=False, column_config=None, **kwargs):
+def render_table(frame, *, key=None, low=None, high=None, best=False, column_config=None, note='generic', **kwargs):
     if frame.empty:
         st.info('Không có dòng dữ liệu phù hợp. Hãy đổi mốc hoặc bộ lọc.',icon='🔎')
+        from .ux import note_html
+        st.markdown(note_html('table',note),unsafe_allow_html=True)
         return None
     selection=st.session_state.get(key,{}) if key else {}
     selected=selection.get('selection',{}).get('rows',[]) if hasattr(selection,'get') else []
@@ -97,7 +99,14 @@ def render_table(frame, *, key=None, low=None, high=None, best=False, column_con
     for label in frame.columns:
         if label not in config:
             config[label]=st.column_config.Column(help=column_help(label))
-    # Show every row; the page, rather than a small nested viewport, scrolls.
-    kwargs['height']=40*(len(frame)+1)+8
-    return st.dataframe(styled,hide_index=True,width='stretch',row_height=40,placeholder=EMPTY,
+        if label in LABELS:
+            config[label]['label']=COMPACT_LABELS[label]
+            config[label]['help']=LABELS[label]+'. '+column_help(label)
+        widths={'Mã':55,'Phía':75,'Q':120,'R':125,'T':105,'D (phút)':110,'S':125,'Mức':75,'ΔS':110,'Cảnh báo':130}
+        if label in widths: config[label]['width']=widths[label]
+    kwargs['height']=min(kwargs.get('height',290),36*(len(frame)+1)+8)
+    result=st.dataframe(styled,hide_index=True,width='stretch',row_height=36,placeholder=EMPTY,
                         key=key,column_config=config,**kwargs)
+    from .ux import note_html
+    st.markdown(note_html('table',note),unsafe_allow_html=True)
+    return result

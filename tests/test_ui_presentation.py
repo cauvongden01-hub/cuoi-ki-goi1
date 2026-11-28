@@ -61,7 +61,10 @@ def test_story_regions_and_gap_use_stored_values_only():
     assert len([s for s in fig.layout.shapes if s.type=='rect'])==3
     assert all(trace.connectgaps is False for trace in fig.data if trace.mode=='lines')
     assert fig.data[0].customdata[0][1]=='—'
-    assert fig.layout.font.family.startswith('Merriweather')
+    assert fig.layout.font.family.startswith('Be Vietnam Pro')
+    assert list(fig.layout.yaxis.range)==[0,100] and fig.layout.yaxis.autorange is False
+    assert fig.layout.yaxis2.rangemode==fig.layout.yaxis3.rangemode=='tozero'
+    assert list(fig.layout.xaxis.range)==['2026-11-17 09:00','2026-11-17 14:45']
 
 
 def test_distribution_rug_hover_and_selected_symbol_follow_filtered_rows():

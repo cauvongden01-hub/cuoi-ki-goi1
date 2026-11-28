@@ -63,8 +63,12 @@ def test_every_day_has_interactive_detail_and_constant_validation(unified,monkey
     assert not app.exception and not app.error
     assert app.session_state['chapter']==TABS[1]
     assert any(chart.proto.id.endswith('symbol_story') for chart in tab(app,TABS[1]).get('plotly_chart'))
+    story=next(chart for chart in app.get('plotly_chart') if chart.proto.id.endswith('symbol_story'))
+    spec=json.loads(story.proto.spec)
+    assert any(value is not None for value in spec['data'][0]['y'])
+    assert spec['layout']['yaxis']['range']==[0,100]
     symbols=app.selectbox(key='detail_symbol').options
-    app.selectbox(key='detail_symbol').select(symbols[-1]).run()
+    app.selectbox(key='detail_symbol').select(symbols[-1].split(' · ')[0]).run()
     app.session_state['chapter']=TABS[2]
     app.run()
     assert not app.exception and not app.error

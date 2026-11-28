@@ -6,7 +6,7 @@ import streamlit as st
 
 BACKGROUND_DIR = Path(__file__).resolve().parents[2] / 'assets' / 'bg'
 STATIC_DIR = Path(__file__).resolve().parent / 'static'
-FORMATS = ('.gif', '.webm', '.mp4')
+FORMATS = ('.webm', '.mp4')
 
 
 def background_path(directory=None):
@@ -54,5 +54,5 @@ def background_html(enabled=True):
     else:
         mime = 'video/webm' if path.suffix == '.webm' else 'video/mp4'
         media = (f'<video class="hct-motion-media" autoplay loop muted playsinline preload="auto">'
-                 f'<source src="{url}" type="{mime}"></video>')
+                 f'<source src="{url}" type="{mime}" media="(prefers-reduced-motion: no-preference)"></video>')
     return '<div class="hct-motion-layer" aria-hidden="true">' + media + '<div class="hct-motion-overlay"></div></div>'

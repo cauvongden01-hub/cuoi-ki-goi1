@@ -438,3 +438,25 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   liệu, công thức hay kết quả kiểm chứng. Không có TODO(decision)/[U] mới.
 - Pytest đầy đủ: **272 passed trong 525,66 giây**; kiểm tra headless hai
   kích thước đều qua. Bước tiếp theo: tải lại giao diện bằng Ctrl+F5.
+
+## 28/11/2026 — UX cho người mới, giữ hành trình ba chương
+
+- Đổi sang Be Vietnam Pro cục bộ, hero Bull & Bear 250 px, hàng điều khiển
+  thống nhất, footer theo luồng; tab con pill và hành trình cuối khung.
+- Thêm tóm tắt dữ liệu mỗi tab, chú thích tại chỗ cho bảng/biểu đồ, nhãn
+  đời thường và tooltip dùng chung. Mặc định mã có điểm, không vẽ đường
+  trống; đổi ngày khởi tạo so sánh hợp lệ. S 0–100, Q/D từ 0, giờ UTC+7.
+- Giữ toàn bộ dữ liệu, công thức/ngưỡng/mốc/golden. Hash nội dung bốn bảng
+  chính của DB thật khớp trước/sau; không fit/evaluate thật, không đọc khóa.
+- Pytest đủ bộ: **273 passed (598,80 giây)**; UI sau rà soát 41 passed,
+  định dạng/biểu đồ 12 passed; hồi quy so sánh/hành trình 2 passed.
+- Headless: 88 ảnh trước và 88 ảnh sau, 17/23 ở 1440×900 và 1920×1080,
+  bật/tắt nền; không tràn/cắt hoặc cần cuộn trang để đọc, sai số tối đa 1 px.
+  Chọn dòng và hành trình đúng mã/ngày, chế độ Trực tiếp nhận click thật.
+- Video QA giữ DOM, không kích Python rerun; reduced-motion không tải clip.
+  Chưa có video người dùng trong assets/bg, nên app mặc định dùng gradient;
+  giữ nguyên GIF. Không thêm thư viện. README_assets đặt ngay assets/bg/.
+- Audit đầy đủ và giới hạn native/CI: `out/ui_check/UX_AUDIT.md`;
+  ảnh tại `out/ui_check/chapters/ux_before/` và `ux_after/`.
+- Không TODO(decision)/[U] mới. Bước tiếp theo: người dùng khởi động lại
+  Streamlit và tự thay bg.webm/bg.mp4 nếu muốn nền chuyển động.

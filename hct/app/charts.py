@@ -15,7 +15,7 @@ def hover_values(frame):
             for row in frame.itertuples()]
 
 
-HOVER='S: %{y:.1f}<br>Q: %{customdata[0]} cổ phiếu<br>R: %{customdata[1]}<br>T: %{customdata[2]}<br>D: %{customdata[3]} phút<br>ΔS: %{customdata[4]}<extra>%{fullData.name}</extra>'
+HOVER='Giờ: %{x|%H:%M}<br>Điểm sức mạnh S: %{y:.1f}/100<br>Cổ phiếu xếp hàng Q: %{customdata[0]}<br>So với bình thường R: %{customdata[1]}<br>Xu hướng T: %{customdata[2]}<br>Đã kẹt D: %{customdata[3]} phút<br>Điểm thay đổi ΔS: %{customdata[4]}<extra>%{fullData.name}</extra>'
 
 
 def score_regions(fig, low, high, *, row=None, col=None):
@@ -36,7 +36,7 @@ def distribution(frame, params, selected_symbols=()):
             fig.add_vrect(x0=start,x1=end,fillcolor=color,opacity=.5,line_width=0,layer='below')
     for side in ('CEIL','FLOOR'):
         data=frame[(frame['side']==side)&frame['s'].notna()]
-        fig.add_trace(go.Histogram(x=data['s'].tolist(),xbins={'start':0,'end':100,'size':10},
+        fig.add_trace(go.Histogram(x=data['s'].tolist(),xbins={'start':0,'end':100,'size':12},
             name=SIDES[side],marker_color=COLORS[side],opacity=.8,
             hovertemplate='S: %{x}<br>Số mã: %{y}<extra>%{fullData.name}</extra>'))
         fig.add_trace(go.Scatter(x=data['s'].tolist(),y=[.5]*len(data),yaxis='y2',mode='markers',
@@ -60,14 +60,21 @@ def distribution(frame, params, selected_symbols=()):
 
 def chart_series(frame, low=None, high=None):
     fig=make_subplots(rows=3,cols=1,shared_xaxes=True,row_heights=[.52,.26,.22],vertical_spacing=.075,
-                      subplot_titles=('Điểm S và cảnh báo','Hàng chờ Q','Thời gian kẹt D'))
+                      subplot_titles=None)
     x=[f'{row.trading_date} {row.slot}' for row in frame.itertuples()]
     hover=hover_values(frame)
     score_regions(fig,low,high,row=1,col=1)
     fig.add_trace(go.Scatter(x=x,y=frame['s'].where(frame['gap']==0).tolist(),name='S',mode='lines',
         line={'color':COLORS['CEIL'],'width':2.3},connectgaps=False,customdata=hover,hovertemplate=HOVER),row=1,col=1)
     alerts=frame['alert'].fillna(0).astype(bool)&frame['s'].notna()
-    fig.add_trace(go.Scatter(x=[v for v,a in zip(x,alerts) if a],y=frame.loc[alerts,'s'].tolist(),name='Cảnh báo ΔS',mode='markers',
+    # Display labels sparsely; every stored alert still has its own point/hover.
+    labels=[]; last_label=-1000
+    for slot in frame.loc[alerts,'slot']:
+        hour,minute=map(int,slot.split(':')[:2]);minute+=hour*60
+        labels.append(slot if minute-last_label>=20 else '')
+        if labels[-1]: last_label=minute
+    fig.add_trace(go.Scatter(x=[v for v,a in zip(x,alerts) if a],y=frame.loc[alerts,'s'].tolist(),name='Dấu hiệu yếu đi',mode='markers+text',
+        text=labels,textposition='top center',textfont={'size':12},
         marker={'color':COLORS['alert'],'size':9,'symbol':'triangle-down'},
         customdata=[h for h,a in zip(hover,alerts) if a],hovertemplate=HOVER),row=1,col=1)
     for side in ('CEIL','FLOOR'):
@@ -81,12 +88,16 @@ def chart_series(frame, low=None, high=None):
     fig.add_trace(go.Scatter(x=[v for v,gap in zip(x,gaps) if gap],y=[0]*int(gaps.sum()),mode='markers',
         marker={'symbol':'x','color':COLORS['alert'],'size':8},name='Mất dữ liệu',hovertemplate='Gap · không nội suy<extra></extra>'),row=1,col=1)
     chart_theme(fig,height=680)
-    fig.update_layout(hoversubplots='axis')
-    fig.update_yaxes(title_text='S · điểm',range=[0,100],row=1,col=1)
-    fig.update_yaxes(title_text='Q · cổ phiếu',nticks=3,row=2,col=1)
-    fig.update_yaxes(title_text='D · phút',row=3,col=1)
-    fig.update_xaxes(tickformat='%H:%M',showspikes=True,spikemode='across',spikesnap='cursor')
-    fig.update_xaxes(title_text='Giờ sàn · HH:MM',row=3,col=1)
+    fig.update_layout(hoversubplots='axis',title={'text':'Hàng chờ thay đổi trong ngày','x':.02,'y':.98,'font':{'size':14}},
+                      margin={'t':60,'b':32},legend={'y':1.04,'yanchor':'bottom'})
+    fig.update_yaxes(title_text='S · điểm',range=[0,100],autorange=False,fixedrange=True,nticks=3,row=1,col=1)
+    fig.update_yaxes(title_text='Q · cổ phiếu',rangemode='tozero',nticks=3,row=2,col=1)
+    fig.update_yaxes(title_text='D · phút',rangemode='tozero',nticks=3,row=3,col=1)
+    if not frame.empty:
+        day=str(frame.iloc[0]['trading_date'])
+        fig.update_xaxes(type='date',range=[day+' 09:00',day+' 14:45'],autorange=False)
+    fig.update_xaxes(tickformat='%H:%M',showspikes=True,spikemode='across',spikesnap='cursor',tickfont={'size':12})
+    fig.update_xaxes(title_text='Giờ Việt Nam · UTC+7',row=3,col=1)
     return fig
 
 
@@ -94,36 +105,38 @@ def comparison_chart(frame, symbols):
     fig=go.Figure()
     for symbol,color in zip(symbols,(COLORS['CEIL'],COLORS['FLOOR'],'#4B8C83')):
         selected=frame[frame['symbol']==symbol].sort_values('slot')
-        fig.add_trace(go.Scatter(x=selected['slot'].tolist(),y=selected['s'].where(selected['gap']==0).tolist(),
+        fig.add_trace(go.Scatter(x=[f'{r.trading_date} {r.slot}' for r in selected.itertuples()],y=selected['s'].where(selected['gap']==0).tolist(),
             mode='lines',name=symbol,connectgaps=False,line={'color':color,'width':2},
             customdata=hover_values(selected),hovertemplate=HOVER))
     chart_theme(fig,height=360)
-    ticks=[slot for slot in sorted(frame['slot'].unique()) if slot.endswith((':00',':30')) and slot!='11:30']
     fig.update_layout(xaxis_title='Giờ sàn · HH:MM',yaxis_title='S · điểm',yaxis_range=[0,100],
-                      xaxis={'tickmode':'array','tickvals':ticks,'tickangle':0})
+                      yaxis={'autorange':False,'fixedrange':True})
+    if not frame.empty:
+        day=str(frame.iloc[0]['trading_date'])
+        fig.update_xaxes(type='date',range=[day+' 09:00',day+' 14:45'],tickformat='%H:%M',autorange=False)
     return fig
 
 
 def auc_chart(methods):
-    fig=make_subplots(rows=1,cols=2,subplot_titles=('AUC · cao hơn tốt hơn','Brier · thấp hơn tốt hơn'),horizontal_spacing=.16)
+    fig=make_subplots(rows=1,cols=2,subplot_titles=('AUC','Brier'),horizontal_spacing=.16)
     palette={'S':COLORS['CEIL'],'raw_Q':'#60A195','imbalance3':COLORS['FLOOR'],'logit_RTD':'#AC8BBF'}
     for col,metric in enumerate(('auc','brier'),1):
         for index,method in enumerate(methods):
             value=method[metric]
             if method['n_events']<20 or value is None:
                 fig.add_annotation(x=index,y=.12,text='chưa kết luận' if method['n_events']<20 else 'không tính được',
-                    showarrow=False,textangle=-45,row=1,col=col,font={'size':10,'color':COLORS['muted']})
+                    showarrow=False,textangle=-45,row=1,col=col,font={'size':12,'color':COLORS['muted']})
                 continue
             error=None
             if metric=='auc' and method.get('ci_low') is not None:
                 error={'type':'data','symmetric':False,'array':[max(0,method['ci_high']-value)],'arrayminus':[max(0,value-method['ci_low'])],
                        'color':'#655275','thickness':1.4,'width':5}
             fig.add_trace(go.Bar(x=[method['name']],y=[value],name=method['name'],marker_color=palette[method['name']],
-                error_y=error,text=[f'{value:.4f}'],textposition='none' if error else 'outside',cliponaxis=False,showlegend=False,
+                error_y=error,text=[f'{value:.3f}'],textposition='none' if error else 'outside',cliponaxis=False,showlegend=False,
                 customdata=[[method['n_events'],method['n_clusters']]],
                 hovertemplate=metric.upper()+': %{y:.4f}<br>N: %{customdata[0]}<br>Cụm: %{customdata[1]}<extra>%{fullData.name}</extra>'),row=1,col=col)
             if error:
-                fig.add_annotation(x=method['name'],y=method['ci_high']+.035,text=f'{value:.4f}',
+                fig.add_annotation(x=method['name'],y=method['ci_high']+.035,text=f'{value:.3f}',
                                    showarrow=False,row=1,col=col,font={'size':12})
         fig.update_xaxes(type='category',categoryorder='array',categoryarray=[m['name'] for m in methods],
             tickmode='array',tickvals=list(range(len(methods))),ticktext=[m['name'] for m in methods],

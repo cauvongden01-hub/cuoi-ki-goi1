@@ -1,8 +1,10 @@
 # Gói tài liệu cho Codex — "Sức mạnh hàng chờ trần/sàn" (HOSE)
 
-Giao diện 28/11: Merriweather phục vụ cục bộ, nền giấy kem, thanh bên tím than,
-ba chương Quan sát → Theo dõi → Đối chiếu và tab con theo nhiệm vụ.
-Ý tưởng tham khảo và kết quả kiểm tra: [nghiên cứu thiết kế](docs/UI_RESEARCH_MERRIWEATHER.md).
+Giao diện 28/11: **Be Vietnam Pro** cục bộ, tím-kem, hero Bull & Bear,
+ba chương ở thanh bên và tab con có câu tóm tắt từ dữ liệu, giải thích
+ngay cạnh số. Footer theo luồng, không đè biểu đồ. Bảng dài cuộn trong
+khung để mỗi tab vừa màn hình desktop. Audit: `out/ui_check/UX_AUDIT.md`;
+ảnh trước/sau tại `out/ui_check/chapters/ux_before/` và `ux_after/`.
 Sau khi cập nhật theme, dừng phiên Streamlit cũ bằng `Ctrl+C`, chạy lại
 `streamlit run hct/app/main.py` và tải lại trang bằng `Ctrl+F5`.
 
@@ -78,8 +80,9 @@ label: {state_at: "14:45:30", fallback_rest: false}   # theo giờ sàn; fallbac
 ## Giao diện và nền động
 
 Từ thư mục dự án, chạy `streamlit run hct/app/main.py`. Giao diện có ba
-chương ở sidebar, hero Bull & Bear và tab con. Nền GIF mặc định nằm tại
-`assets/bg/bg.gif`; công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
+chương ở sidebar, hero Bull & Bear và tab con. Nền tùy chọn là
+`assets/bg/bg.webm` hoặc `bg.mp4`; thiếu clip dùng gradient, không sửa
+GIF cũ. Công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
 tệp tĩnh; nếu Streamlit đang chạy từ trước, Ctrl+C rồi chạy lại lệnh trên.
 Hướng dẫn thay GIF/WebM/MP4 và giới hạn: [README_assets.md](README_assets.md).
 

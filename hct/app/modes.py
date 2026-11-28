@@ -69,7 +69,7 @@ def mode_controls(path, status_area=None):
             if status_area is None:
                 st.info(T['live_empty'])
             else:
-                st.markdown('<div class="hct-health-message" role="status">'+html.escape(T['live_empty'])+'</div>',unsafe_allow_html=True)
+                st.markdown('<div class="hct-health-message" role="status" title="'+html.escape(T['live_empty'],quote=True)+'">Chưa có dữ liệu · xem Phát lại</div>',unsafe_allow_html=True)
         elif state['stale']:
             if status_area is None:
                 st.warning(T['live_stale'])

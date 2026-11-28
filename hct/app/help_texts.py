@@ -69,3 +69,43 @@ CHART_NOTES = {
 
 def column_help(label):
     return HELP[COLUMN_HELP.get(label,'generic')]
+
+
+# One vocabulary for tooltips, the glossary and nearby reading notes.
+LABELS={'Q':'Số cổ phiếu xếp hàng (Q)','R':'Độ dày so với bình thường (R)',
+        'T':'Xu hướng 5 phút (T)','D (phút)':'Đã kẹt bao lâu (D)',
+        'S':'Điểm sức mạnh (S)','ΔS':'Điểm thay đổi (ΔS)','Cảnh báo':'Dấu hiệu yếu đi'}
+COMPACT_LABELS={'Q':'Xếp hàng (Q)','R':'So thường (R)','T':'5 phút (T)',
+                'D (phút)':'Đã kẹt (D)','S':'Sức mạnh (S)','ΔS':'Thay đổi (ΔS)','Cảnh báo':'Dấu hiệu yếu đi'}
+HELP.update({
+ 'q':'Số cổ phiếu đang xếp hàng ở giá trần/sàn. Nhiều hơn là nhiều cổ phiếu muốn mua (trần) hoặc bán (sàn); không phải số người.',
+ 'r':'So với một ngày giao dịch bình thường của mã này thì hàng chờ dày hay mỏng. Càng lớn càng dày.',
+ 't':'Hàng chờ đang dày thêm hay mỏng đi so với 5 phút giao dịch trước.',
+ 'd':'Mã đã bị kẹt ở trần/sàn bao nhiêu phút. Không tính nghỉ trưa.',
+ 's':'Điểm 0–100 gộp R, T, D: càng cao, hàng chờ càng chắc. Điểm cao ở sàn không phải tin tốt.',
+ 'delta_s':'Điểm S thay đổi so với 5 phút giao dịch trước; giảm mạnh là hàng chờ yếu đi. Đây là điểm, không phải phần trăm.',
+ 'band':'Chia ba nhóm theo điểm đã học từ các phiên trước: Mỏng dưới q33, Vừa từ q33 đến dưới q67, Dày từ q67 trở lên. Không đổi theo bộ lọc.',
+ 'side':'Trần: đang có cổ phiếu chờ mua nhưng không có lệnh bán đối ứng tại giá trần. Sàn là chiều ngược lại tại giá sàn.',
+ 'symbol':'Chọn mã có hàng chờ trong ngày; mã đang kẹt được xếp trước. Bấm dòng ở Chương 1 để mở đúng mã.',
+ 'auc':'Nếu lấy một trường hợp còn kẹt và một trường hợp hết kẹt, AUC là tỷ lệ điểm xếp đúng thứ tự. 0,5 là đoán bừa.',
+ 'brier':'Sai số của xác suất dự báo so với điều đã xảy ra; càng nhỏ càng tốt. Điểm S không phải xác suất.',
+ 'ci':'Khoảng dao động hợp lý của kết quả; khoảng rộng nghĩa là chưa chắc. Chỉ có khoảng cho S, xem so sánh cặp để so các cách.',
+ 'ci_missing':'Chỉ tính khoảng tin cậy cho S; xem bảng so sánh cặp bên dưới ở tab So sánh cặp.',
+ 'reason':'Dấu — là chưa đủ dữ liệu. R cần lịch sử các phiên trước; T cần đủ 5 phút; không có S nếu chưa đủ các thành phần.',
+ 'small':'Quá ít quan sát để nói chắc; giữ nhãn chưa kết luận khi dưới 20 quan sát.',
+ 'method':'S ghép ba yếu tố. raw_Q chỉ dùng lượng chờ; imbalance3 so chênh mua/bán ở ba mức giá; logit_RTD là cách thống kê ghép R, T, D.',
+})
+TABLE_NOTES={
+ 'scores':('Mỗi dòng là một mã; tím là trần, cam là sàn; S cao hơn nghĩa là hàng chờ chắc hơn.', 'Bấm một dòng để xem mã ở Chương 2. Dấu — là chưa đủ dữ liệu, xem ⓘ ở tiêu đề cột.'),
+ 'missing':('Mỗi dòng ghi một mã và lý do chưa có điểm ở mốc đang xem.', 'Thiếu điểm không có nghĩa là hàng chờ yếu; có thể thiếu lịch sử hoặc thiếu tin.'),
+ 'alerts':('Mỗi dòng là một lần điểm giảm mạnh; cột sau 15 phút ghi điều đã quan sát được.', 'Đây là dấu hiệu để theo dõi, không bảo đảm mã sẽ hết kẹt.'),
+ 'metrics':('AUC cao và Brier thấp hơn là tốt hơn; ô xanh đánh dấu số tốt nhất, không khẳng định ai hơn.', 'Khoảng rộng nghĩa là còn chưa chắc; nhóm ít quan sát thì chưa kết luận.'),
+ 'paired':('So S với từng cách đơn giản; số dương nghiêng về S, số âm nghiêng về cách kia.', 'Khoảng chứa 0 nghĩa là chưa phân biệt được.'),
+ 'weights':('Điểm xem thử đổi theo R, T, D; điểm chính thức giữ nguyên.', 'Chỉ để khám phá, không ghi DB hay thay kiểm chứng.'),
+ 'quality':('Các số đếm tính cho cả phiên; tin bị loại được tách theo lý do.', 'Tin bị thiếu hoặc sai có thể làm một mã chưa có điểm.'),
+ 'definitions':('Ký hiệu trong ngoặc là tên rút gọn xuất hiện trong bảng và biểu đồ.', 'Các giải thích này cũng có ở dấu ⓘ ngay cạnh số liệu.'),
+ 'generic':('Mỗi dòng là số liệu đã lưu cho nhóm đang xem; dấu — là chưa có giá trị.', 'Không có số liệu không có nghĩa là giá trị bằng 0.'),
+}
+CHART_NOTES['auc']=('Cột AUC cao hơn, Brier thấp hơn là tốt hơn; đường 0,5 là đoán bừa, thanh dọc là khoảng dao động.', 'Khoảng của hai cách chồng nhau thì chưa phân biệt được; xem So sánh cặp.')
+CHART_NOTES['story']=('S, Q, D theo cùng giờ; tam giác là yếu đi (rê để xem giờ), × là thiếu tin.', 'Điểm, lượng chờ và thời gian kẹt thay đổi cùng nhau thế nào; nhãn giờ ghi thưa để dễ đọc.')
+COLUMN_HELP['Phương án']='method'

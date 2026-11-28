@@ -20,6 +20,7 @@ from hct.app.tab_views import alert_history,paired_chart,definition_html
 from hct.app.background import background_html
 from hct.app.interaction import jump,continue_to
 from hct.app.editorial import STORIES
+from hct.app.ux import note_html,summary_html,market_sentence,symbol_choices,detail_sentence
 
 SUBTABS={TABS[0]:('Tổng quan','Danh sách mã','Chưa chấm điểm','Dữ liệu & giải thích'),TABS[1]:('Diễn biến','So sánh mã','Các lần cảnh báo'),TABS[2]:('Kết quả chính','So sánh cặp','Độ nhạy trọng số','Giới hạn')}
 CHAPTER_LABELS=tuple(f'Chương {i} · '+T[f'chapter_{i}'] for i in (1,2,3))
@@ -61,8 +62,7 @@ def plot_chart(fig,note,key,height):
     fig.update_layout(height=height)
     with st.container(key='plot_frame_'+key,border=False):
         st.plotly_chart(fig,width='stretch',height='stretch',key=key,config={'displayModeBar':False,'scrollZoom':True,'displaylogo':False})
-    read,meaning=CHART_NOTES[note]
-    st.markdown('<div class="hct-chart-notes" data-chart="'+key+'"><p><b>Cách đọc:</b> '+html.escape(read)+'</p><p><b>Ý nghĩa:</b> '+html.escape(meaning)+'</p></div>',unsafe_allow_html=True)
+    st.markdown(note_html('chart',note),unsafe_allow_html=True)
 
 
 def download(frame,name,key):
@@ -96,22 +96,26 @@ def source_metadata(models,quality):
 
 def header(path,dates,source,splits,cfg):
     with st.container(key='hero_shell'):
-        with st.container(key='live_status'): health_area=st.container()
-        with st.container(key='hero_mode'): direct=mode_controls(path,health_area)
         story=STORIES[TABS.index(st.session_state.get('chapter',TABS[0]))]
-        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS / HOSE <span>CHƯƠNG '+story['step']+' · '+story['verb']+'</span></div><h1>'+html.escape(T['title'])+'</h1><p>'+html.escape(story['lead'])+'</p></div><div class="hct-folio" aria-hidden="true">'+story['step']+'</div>',unsafe_allow_html=True)
-        if direct:
-            dates=[now_vietnam().date().isoformat()]; st.session_state['session_day']=dates[0]; st.session_state['playing']=False
-        elif dates and st.session_state.get('session_day') not in dates: st.session_state['session_day']=dates[-1]
+        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE <span>CHƯƠNG '+story['step']+'</span></div><h1>'+html.escape(T['title'])+'</h1><p>'+html.escape(story['lead'])+'</p></div>',unsafe_allow_html=True)
         with st.container(key='hero_controls'):
-            badge,date,refresh=st.columns([1.3,1.4,.85],vertical_alignment='center')
+            mode,badge,date,refresh,updated=st.columns([1.15,1.1,1.05,.65,1.45],gap='small',vertical_alignment='center')
+            with updated:
+                with st.container(key='live_status'): health_area=st.empty()
+            with mode:
+                with st.container(key='hero_mode'): direct=mode_controls(path,health_area)
+            if direct:
+                dates=[now_vietnam().date().isoformat()]; st.session_state['session_day']=dates[0]; st.session_state['playing']=False
+            elif dates and st.session_state.get('session_day') not in dates:
+                test_dates=[d for d in dates if splits.get(d)=='test']
+                st.session_state['session_day']=(test_dates or dates)[-1]
             label=T['source'] if source=='mock' else T['source_real'] if source=='real' else T['unknown_source']
             badge.markdown(f'<div class="hct-source-pill {source or "unknown"}" role="status" title="{html.escape(H["source"],quote=True)}"><span class="hct-source-dot" aria-hidden="true"></span>'+html.escape(label)+'</div>',unsafe_allow_html=True)
             day=date.selectbox(T['date'],dates,index=None if 'session_day' in st.session_state else len(dates)-1 if dates else None,key='session_day',format_func=lambda value:f'{value} · {splits[value]}' if value in splits else value,disabled=direct,help=H['date'],label_visibility='collapsed')
             if refresh.button(T['refresh'],key='refresh',help=H['refresh'],width='stretch'):
                 st.cache_data.clear(); st.rerun()
         if not direct:
-            with health_area:
+            with health_area.container():
                 stamp=latest_event(path,day) if day and path.exists() else None
                 st.caption('Tin gần nhất: '+(str(stamp)[-8:] if stamp else '—')+' · UTC+7')
                 now=now_vietnam()
@@ -123,11 +127,16 @@ def header(path,dates,source,splits,cfg):
 def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
     if st.session_state.get('pending_chapter') or bool(st.session_state.get('playing'))!=st.session_state.get('timer_active',False): st.rerun()
     slots=live_slots if direct and live_slots else list(cfg['model']['observation_slots'])
+    if st.session_state.get('moment_day')!=st.session_state.get('session_day'):
+        available=sorted(set(daily['slot']).intersection(slots))
+        st.session_state['moment']=(available or slots)[-1]
+        st.session_state['moment_day']=st.session_state.get('session_day')
     if direct: st.session_state['moment']=slots[-1]
     if st.session_state.get('moment') not in slots: st.session_state['moment']=slots[-1]
     if playback_step(slots): st.rerun()
     tabs=st.tabs(SUBTABS[TABS[0]],key='market_view',on_change='rerun')
     with tabs[0]:
+        summary=st.empty()
         metric_area=st.container(key='overview_metrics')
         a,b=st.columns([1,1.6],gap='medium')
         with a:
@@ -145,6 +154,7 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
         eligible=current[current['status']=='OK'] if not models_empty else current[current['side'].isin(['CEIL','FLOOR'])]
         filtered=filter_scores(eligible,side,band,only,search)
         values=counts(filtered)
+        summary.markdown(summary_html(market_sentence(filtered,st.session_state['moment'])),unsafe_allow_html=True)
         if models_empty: values[2:]=[None,None]
         with metric_area:
             labels=('ceil_count','floor_count','thin_count','alert_count')
@@ -157,49 +167,78 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
                 plot_chart(distribution(filtered,params,selected),'distribution','score_distribution',290)
             else: st.info(T['distribution_empty'])
     with tabs[1]:
-        st.caption(f"Mốc {st.session_state['moment']} · {len(filtered)} mã trong bộ lọc. Chọn dòng để theo dõi mã ở Chương 2.")
+        st.markdown(summary_html(market_sentence(filtered,st.session_state['moment'])+' Bấm dòng để xem mã.'),unsafe_allow_html=True)
         key='market_table_'+'|'.join([str(st.session_state.get('session_day')),st.session_state['moment'],side,band,str(only),search])
         display=present_scores(filtered)
         if display.empty: st.info(T['filter_empty'])
-        render_table(display,key=key,low=params.get('q33'),high=params.get('q67'),height=320,selection_mode=['single-row','single-cell'],on_select=lambda:select_row(key,filtered['symbol'].tolist()))
+        render_table(display,key=key,low=params.get('q33'),high=params.get('q67'),height=290,note='scores',selection_mode=['single-row','single-cell'],on_select=lambda:select_row(key,filtered['symbol'].tolist()))
         download(display,T['list'],'current')
     with tabs[2]:
         rejected=current[current['status']!='OK'][['symbol','status']].copy()
         rejected['status']=rejected['status'].map(STATUS).fillna(T['no_limit'])
-        render_table(rejected.rename(columns=COLUMNS),height=320)
+        st.markdown(summary_html(f"Lúc {st.session_state['moment']}: {len(rejected)} mã chưa đủ dữ liệu để chấm; lý do ghi ngay bên cạnh từng mã."),unsafe_allow_html=True)
+        render_table(rejected.rename(columns=COLUMNS),height=290,note='missing')
         download(rejected,'Chưa chấm điểm','rejected')
     with tabs[3]: data_explanation(quality if quality is not None else pd.DataFrame(),params)
     return filtered
 
 
 def detail(daily,grid,params,cfg):
-    symbols=sorted(grid['symbol'].unique()); ranked=daily.dropna(subset=['s']).sort_values('s',ascending=False)
-    if st.session_state.get('detail_symbol') not in symbols: st.session_state['detail_symbol']=ranked.iloc[0]['symbol'] if not ranked.empty else symbols[0]
+    symbols,sides=symbol_choices(daily,grid,st.session_state.get('moment','14:15'))
+    current=st.session_state.get('detail_symbol')
+    day=st.session_state.get('session_day')
+    day_changed=st.session_state.get('detail_day')!=day
+    if day_changed or current is None:
+        if current not in symbols or not daily.loc[daily['symbol']==current,'s'].notna().any():
+            st.session_state['detail_symbol']=symbols[0] if symbols else None
+        st.session_state['detail_day']=day
+    current=st.session_state.get('detail_symbol')
+    if current and current not in symbols: symbols.append(current)
     tabs=st.tabs(SUBTABS[TABS[1]],key='detail_view',on_change='rerun')
+    if not symbols:
+        for panel in tabs:
+            with panel: st.info('Ngày này chưa có mã kẹt trần/sàn để vẽ. Chọn một phiên khác ở đầu trang.')
+        return
     selected=st.session_state.get('detail_view',SUBTABS[TABS[1]][0])
     with tabs[SUBTABS[TABS[1]].index(selected)]:
+        summary=st.empty()
         picker,export=st.columns([2,5],vertical_alignment='bottom')
-        symbol=picker.selectbox(T['symbol'],symbols,key='detail_symbol',help=H['symbol'],label_visibility='collapsed')
+        symbol=picker.selectbox(T['symbol'],symbols,key='detail_symbol',format_func=lambda s:s+(' · '+SIDES[sides[s]] if s in sides else ''),help=H['symbol'],label_visibility='collapsed')
     merged=merged_detail(grid[grid['symbol']==symbol].sort_values('slot'),daily[daily['symbol']==symbol])
+    for index,panel in enumerate(tabs):
+        if SUBTABS[TABS[1]][index]==selected:
+            summary.markdown(summary_html(detail_sentence(merged,symbol)),unsafe_allow_html=True)
+        else:
+            with panel: st.markdown(summary_html(detail_sentence(merged,symbol)),unsafe_allow_html=True)
     with export: download(merged[['slot','q','r','t','d','s','delta_s','gap']].rename(columns=COLUMNS),'Chuỗi một mã','detail')
     with tabs[0]:
-        if not merged['state'].isin(['CEIL','FLOOR']).any(): st.caption(T['no_limit'])
-        plot_chart(chart_series(merged,params.get('q33'),params.get('q67')),'story','symbol_story',320)
+        if not merged['state'].isin(['CEIL','FLOOR']).any() or not merged['s'].notna().any():
+            st.info(f'{symbol} chưa có điểm sức mạnh hợp lệ hôm nay. Thử một mã khác bên dưới.')
+            from hct.app.interaction import queue_symbol
+            suggestions=[s for s in symbols if s!=symbol][:3]
+            for col,suggestion in zip(st.columns(max(1,len(suggestions))),suggestions):
+                col.button('Xem '+suggestion,key='suggest_'+suggestion,on_click=queue_symbol,args=(suggestion,),help=H['symbol'])
+        else: plot_chart(chart_series(merged,params.get('q33'),params.get('q67')),'story','symbol_story',310)
     with tabs[1]:
         st.session_state.setdefault('compare_symbols',[symbol])
         st.session_state['compare_symbols']=[s for s in st.session_state['compare_symbols'] if s in symbols][:3]
+        if day_changed and not st.session_state['compare_symbols']:
+            st.session_state['compare_symbols']=[symbol]
         compare=st.multiselect(T['compare'],symbols,key='compare_symbols',max_selections=3,help=H['compare'])
         if compare:
-            chart=comparison_chart(merged_detail(grid[grid['symbol'].isin(compare)].sort_values(['symbol','slot']),daily[daily['symbol'].isin(compare)]),compare)
-            plot_chart(chart,'compare','symbol_comparison',290)
+            comparison=merged_detail(grid[grid['symbol'].isin(compare)].sort_values(['symbol','slot']),daily[daily['symbol'].isin(compare)])
+            if comparison['s'].notna().any():
+                plot_chart(comparison_chart(comparison,compare),'compare','symbol_comparison',290)
+            else: st.info('Các mã đang chọn chưa có điểm hôm nay. Hãy chọn mã khác trong ô so sánh.')
         else: st.info('Chọn ít nhất một mã để so sánh.')
     with tabs[2]:
         alerts=alert_history(merged,cfg['model']['alert_horizon_minutes'])
-        render_table(alerts,height=290); download(alerts,'Các lần cảnh báo','symbol_alerts')
+        render_table(alerts,height=240,note='alerts'); download(alerts,'Các lần cảnh báo','symbol_alerts')
 
 
 def experiment(filtered,evaluation):
-    st.warning(T['experiment_notice'])
+    notice,preview_export,official_export=st.columns([2.7,1.1,1.2],vertical_alignment='center')
+    notice.warning(T['experiment_notice'])
     left,right=st.columns([1,1.2],gap='large')
     with left:
         cols=st.columns(3)
@@ -207,12 +246,12 @@ def experiment(filtered,evaluation):
         if sum(weights)==0: st.info(T['zero_weights'])
         else:
             preview=preview_weights(filtered,weights).rename(columns={'symbol':T['symbol'],'s':T['official_s'],'s_preview':T['preview_s']})
-            render_table(preview,height=220,column_config={T['official_s']:st.column_config.ProgressColumn(min_value=0,max_value=100,format='%.1f',help=H['s']),T['preview_s']:st.column_config.ProgressColumn(min_value=0,max_value=100,format='%.1f',help=H['weight'])})
-            download(preview,'Trọng số xem thử','weights_preview')
+            render_table(preview,height=180,note='weights',column_config={T['official_s']:st.column_config.ProgressColumn(min_value=0,max_value=100,format='%.1f',help=H['s']),T['preview_s']:st.column_config.ProgressColumn(min_value=0,max_value=100,format='%.1f',help=H['weight'])})
+            with preview_export: download(preview,'Điểm xem thử','weights_preview')
     with right:
         if evaluation and evaluation.get('sensitivity'):
             plot_chart(sensitivity_chart(evaluation['sensitivity']),'sensitivity','sensitivity_chart',300)
-            download(pd.DataFrame(evaluation['sensitivity']),'Độ nhạy chính thức','sensitivity')
+            with official_export: download(pd.DataFrame(evaluation['sensitivity']),'Độ nhạy đã lưu','sensitivity')
         else: st.info('Chưa có kết quả độ nhạy đã lưu.')
 
 
@@ -225,27 +264,39 @@ def validation(path,params,cfg,filtered):
         with tabs[3]: st.info('Chưa có kết quả kiểm chứng để mô tả giới hạn.')
         return
     paired=saved_paired(path,evaluation)
+    all_methods=evaluation['groups'].get('all',[])
+    official_s=next((m for m in all_methods if m['name']=='S'),{})
+    intro=f"Đối chiếu trên {official_s.get('n_events',0)} quan sát kiểm tra, từ {official_s.get('n_clusters',0)} nhóm mã × ngày; không tính lại mô hình."
     with tabs[0]:
+        intro_col,scope_col,export_col=st.columns([2.8,1.2,1.1],vertical_alignment='center')
+        intro_area=intro_col.empty()
         scopes=['all']+[s for s in evaluation['groups'] if s!='all']
         label=lambda v:{'all':T['scope_all'],'CEIL':T['scope_ceil'],'FLOOR':T['scope_floor']}.get(v,v)
-        scope=st.selectbox(T['select_scope'],scopes,format_func=label,key='validation_scope',help=H['scope'])
+        scope=scope_col.selectbox(T['select_scope'],scopes,format_func=label,key='validation_scope',help=H['scope'],label_visibility='collapsed')
         methods=evaluation['groups'][scope]; left,right=st.columns([1.3,1],gap='medium')
+        shown=next((m for m in methods if m['name']=='S'),{})
+        intro_area.markdown(summary_html(f"Nhóm này: {shown.get('n_events',0)} quan sát, {shown.get('n_clusters',0)} nhóm mã × ngày; kết quả đã lưu."),unsafe_allow_html=True)
+        with export_col: download(pd.DataFrame(methods),'Kết quả chính','comparison')
         with left:
             warning=cluster_warning(methods,cfg['validation']['bootstrap']['min_clusters'])
             if warning: st.warning(warning)
             render_metrics(metric_table(methods),methods,cfg['validation']['bootstrap']['min_clusters'])
-            st.markdown('<p class="hct-conclusion">'+html.escape(main_conclusion(evaluation,paired))+'</p>',unsafe_allow_html=True)
-            download(pd.DataFrame(methods),'Kết quả chính','comparison')
+            conclusion=('Toàn mẫu kiểm tra: ' if scope!='all' else '')+main_conclusion(evaluation,paired)
+            st.markdown('<p class="hct-conclusion">'+html.escape(conclusion)+'</p>',unsafe_allow_html=True)
         with right: plot_chart(auc_chart(methods),'auc','group_auc',300)
     with tabs[1]:
+        st.markdown(summary_html(f"Có {len(paired)} phép so sánh S với các cách đơn giản; khoảng chứa 0 nghĩa là chưa phân biệt được."),unsafe_allow_html=True)
         st.caption('Bổ sung, thêm sau khi đã thấy kết quả · toàn bộ tập kiểm tra.')
         if paired:
             left,right=st.columns([1.1,1],gap='large')
-            with left: render_table(paired_frame(paired),height=240); download(pd.DataFrame(paired),'So sánh cặp','paired')
+            with left: render_table(paired_frame(paired),height=200,note='paired'); download(pd.DataFrame(paired),'So sánh cặp','paired')
             with right: plot_chart(paired_chart(paired),'paired','paired_auc',300)
         else: st.info('Chưa có bảng so sánh cặp đã lưu khớp nguồn, mô hình và tập kiểm tra này.')
-    with tabs[2]: experiment(filtered,evaluation)
+    with tabs[2]:
+        st.markdown(summary_html(f"Có {len(evaluation.get('sensitivity',[]))} cấu hình đã kiểm; thanh trượt bên dưới chỉ cho xem thử điểm."),unsafe_allow_html=True)
+        experiment(filtered,evaluation)
     with tabs[3]:
+        st.markdown(summary_html(f"Chỉ có {len(evaluation['test_days'])} phiên kiểm tra; kết quả có giới hạn, chưa thể suy rộng cho mọi mã hay mọi phiên."),unsafe_allow_html=True)
         a,b=st.columns(2,gap='large')
         with a:
             st.subheader('Phạm vi mẫu kiểm tra')
@@ -255,13 +306,14 @@ def validation(path,params,cfg,filtered):
             st.write(evaluation.get('limitation',T['limits_body'].format(n_test_days=len(evaluation['test_days']))))
         with b:
             st.subheader('Đọc kết quả có chừng mực')
-            st.write('Ít cụm mã × ngày làm khoảng tin cậy thiếu ổn định; huy hiệu tham khảo ở kết quả chính đánh dấu điều này.')
-            st.write('Nếu mẫu nghiêng về một phía, chưa thể suy rộng sang phía còn lại. Điểm cao hơn chưa chứng minh phương án tốt hơn; xem khoảng chênh lệch ở So sánh cặp.')
-            st.write('Nhãn chính là trạng thái sổ lệnh lúc 14:45:30; giá đóng cửa REST chạm biên không chứng minh còn hàng chờ. Không dùng REST dự phòng (DEC-1).')
+            st.caption('Ít nhóm mã × ngày làm kết quả chưa chắc. Mẫu nghiêng về một phía thì không suy rộng sang phía kia. Nhãn dựa vào hàng chờ lúc 14:45:30, không suy từ giá đóng cửa (DEC-1).')
             render_table(pd.DataFrame([evaluation['alert']]).rename(columns={'n_alert':'Số cảnh báo','precision_break_15m':'Độ chính xác vỡ trong 15 phút','base_rate_non_alert':'Tỷ lệ nền','mean_lead_min':'Báo trước trung bình (phút)','note':'Ghi chú'}),height=100)
 
 
 def data_explanation(quality,params):
+    values=dict(zip(quality['metric'],quality['value'])) if not quality.empty else {}
+    accepted=values.get('accepted')
+    st.markdown(summary_html('Cả phiên: '+(f"{int(accepted):,} tin được chấp nhận; " if accepted is not None and pd.notna(accepted) else 'chưa có số tin chấp nhận; ')+'giải thích các chỉ số ở ngay bên phải.'),unsafe_allow_html=True)
     left,right=st.columns([1,1.1],gap='large')
     with left:
         st.subheader('Chất lượng dữ liệu cả phiên',help=H['quality'])
@@ -270,7 +322,7 @@ def data_explanation(quality,params):
         for col,label,value in zip(st.columns(3),('Tin nhận','Tin chấp nhận','Tin loại'),(values.get('raw_total'),values.get('accepted'),rejected.sum() if not rejected.empty else None)):
             col.metric(label,f'{int(value):,}' if value is not None and pd.notna(value) else '—',help=H['quality'])
         details=quality[~quality['metric'].isin(['raw_total','accepted','source_mock'])].drop(columns='trading_date') if not quality.empty else quality
-        render_table(quality_frame(details),height=230); download(quality_frame(quality),'Chất lượng dữ liệu','quality')
+        render_table(quality_frame(details),height=160,note='quality'); download(quality_frame(quality),'Chất lượng dữ liệu','quality')
     with right:
         st.subheader('Chỉ số, nguồn và giờ sàn'); st.html(definition_html())
         st.caption('Mốc phân mức đã lưu: q33 = '+('—' if params.get('q33') is None else f"{params['q33']:.2f}")+' · q67 = '+('—' if params.get('q67') is None else f"{params['q67']:.2f}"))
@@ -305,7 +357,7 @@ def render(path,cfg):
         with st.container(key='chapter_0'):
             @st.fragment(run_every=replay_interval() if st.session_state.get('playing') and not direct else None,key='market_playback')
             def live_market():
-                if daily.empty or grid.empty: st.info(T['empty']); return daily.iloc[0:0]
+                if daily.empty or grid.empty: st.info(T['live_empty'] if direct else T['empty']); return daily.iloc[0:0]
                 if models.empty: st.info(T['no_model'])
                 return market(daily,params,cfg,models.empty,direct,sorted(grid['slot'].unique()) if direct else None,quality[quality['trading_date']==day] if not quality.empty else quality)
             filtered=live_market()

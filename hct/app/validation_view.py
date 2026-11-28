@@ -14,9 +14,8 @@ def cluster_warning(methods, threshold):
     clusters=next((m['n_clusters'] for m in methods if m['name']=='S'),None)
     if clusters is None or clusters>=threshold:
         return None
-    return (f'Kiểm tra chỉ có {clusters} cụm (mã × ngày), dưới ngưỡng {threshold}, '
-            'nên khoảng tin cậy chỉ mang tính tham khảo. Các phương án chênh nhau '
-            'chưa đủ căn cứ để kết luận ai hơn.')
+    return (f'Chỉ có {clusters} nhóm (mã × ngày), dưới ngưỡng {threshold} nên khoảng tin cậy chỉ để tham khảo. '
+            'Chưa đủ căn cứ để kết luận cách nào hơn.')
 
 
 def metric_html(frame, methods, threshold):
@@ -36,6 +35,8 @@ def metric_html(frame, methods, threshold):
             content=html.escape(str(frame.iloc[row,ci_column]))
         return opening+content+'</td>'
     markup=re.sub(r'(<td[^>]*class="[^"]*\bcol'+str(ci_column)+r'\b[^"]*"[^>]*>)(.*?)</td>',decorate,markup,flags=re.S)
+    markup=markup.replace('>'+html.escape(T['small'])+'</td>',
+        '><span class="hct-small-badge" title="'+html.escape(HELP['small'],quote=True)+'">'+html.escape(T['small'])+'</span></td>')
     markup=re.sub(r'(<th[^>]*>)(.*?)(</th>)',lambda m:m[1][:-1]+' title="'+html.escape(column_help(html.unescape(re.sub('<[^>]+>','',m[2]))),quote=True)+'">'+m[2]+m[3],markup,flags=re.S)
     return '''<style>
     .hct-metric-table{overflow-x:auto;border:1px solid #e1d4ec;border-radius:18px;box-shadow:0 4px 16px #5b38780b}
@@ -45,13 +46,21 @@ def metric_html(frame, methods, threshold):
     .hct-metric-table td:not(:first-child){text-align:right}
     .hct-metric-table tbody tr:hover td{filter:brightness(.97)}
     .hct-metric-table .row_heading,.hct-metric-table .blank{display:none}
-    .hct-ci-badge{display:inline-block;background:#fff0c7;color:#805d17;padding:2px 7px;border-radius:20px;font-size:.73rem}
+    .hct-ci-badge{display:inline-block;background:#fff0c7;color:#805d17;padding:2px 7px;border-radius:20px;font-size:12px}
     .hct-ci-missing{color:#9d91a8;font-style:italic;cursor:help}
+    .hct-small-badge{display:inline-block;background:#eeebf0;color:#665d70;border-radius:12px;padding:2px 6px;font-size:12px}
     </style><div class="hct-metric-table">'''+markup+'</div>'
 
 
 def render_metrics(frame, methods, threshold):
     st.html(metric_html(frame,methods,threshold))
+    from .ux import note_html
+    note=note_html('table','metrics')
+    score=next((m.get('auc') for m in methods if m['name']=='S'),None)
+    if score is not None:
+        note=note.replace('AUC cao và Brier thấp hơn là tốt hơn; ô xanh đánh dấu số tốt nhất, không khẳng định ai hơn.',
+            f'S xếp đúng khoảng {score:.0%} cặp còn/hết kẹt (50% là đoán bừa); Brier là sai số, càng nhỏ càng tốt.')
+    st.markdown(note,unsafe_allow_html=True)
 
 
 def paired_frame(rows):
@@ -67,7 +76,7 @@ def main_conclusion(evaluation, paired):
     lower=evaluation['models']['S'].get('ci_low')
     if score is not None and lower is not None and lower>.5 and len(paired)==3 and all(
             pd.notna(r['ci_low']) and pd.notna(r['ci_high']) and r['ci_low']<=0<=r['ci_high'] for r in paired):
-        return ('S dự báo tốt (AUC '+f'{score:.2f}'.replace('.',',')+
-                ', cao hơn hẳn mức đoán bừa 0,5) và tương đương các phương án đơn giản; '
-                'chưa đủ căn cứ để nói S hơn.')
+        return ('Điểm S dự báo khá tốt (AUC '+f'{score:.2f}'.replace('.',',')+
+                ', mức đoán bừa là 0,5) và ngang các cách đơn giản khác; '
+                'chưa đủ dữ liệu để nói S hơn hẳn.')
     return evaluation['conclusion']

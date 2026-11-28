@@ -12,15 +12,17 @@ def local_fonts(signature):
     rules=[]
     for filename,weight,mtime,size in signature:
         url=_publish(filename,mtime,size,str(STATIC_DIR))
-        rules.append("@font-face{font-family:'Merriweather';font-style:normal;font-weight:"+str(weight)+
+        rules.append("@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:"+str(weight)+
                      ";font-display:swap;src:url("+url+") format('truetype');}")
     return '<style>'+''.join(rules)+'</style>'
 
 
 def apply_theme():
     st.html(CSS)
-    font=Path(__file__).parent/'assets/fonts/merriweather/Merriweather-Variable.ttf'
-    signature=((str(font),'300 900',font.stat().st_mtime_ns,font.stat().st_size),) if font.is_file() else ()
+    fonts=Path(__file__).parent/'assets/fonts'
+    signature=tuple((str(font),weight,font.stat().st_mtime_ns,font.stat().st_size)
+        for name,weight in (('Regular',400),('SemiBold',600),('Bold',700))
+        if (font:=fonts/f'BeVietnamPro-{name}.ttf').is_file())
     if signature:
         st.html(local_fonts(signature))
     hero = artwork_uri('chapter_1')

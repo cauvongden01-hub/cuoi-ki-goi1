@@ -92,3 +92,18 @@ TEXT.update({
     "normalised_weights": "Trọng số được chuẩn hóa theo tổng đã chọn; kết quả chính thức giữ nguyên.",
 })
 from .help_texts import HELP
+
+TEXT.update({
+ 'ceil_count':'Mã đang kẹt trần (không ai bán)',
+ 'floor_count':'Mã đang kẹt sàn (không ai mua)',
+ 'thin_count':'Hàng chờ mỏng', 'alert_count':'Có dấu hiệu yếu đi',
+ 'alert':'⚠ Dấu hiệu yếu đi', 'only_alerts':'Chỉ mã có dấu hiệu yếu đi',
+ 'live_empty':'Hôm nay chưa có dữ liệu trực tiếp. Chọn Phát lại để xem các phiên đã lưu.',
+ 'empty':'Ngày này chưa có dữ liệu. Chọn một phiên khác ở đầu trang.',
+ 'error':'Chưa đọc được dữ liệu. Hãy bấm Làm mới hoặc chọn một phiên đã lưu.',
+ 'no_model':'Chưa đủ dữ liệu để chấm điểm. Vẫn có thể xem số cổ phiếu xếp hàng và thời gian kẹt.',
+ 'no_evaluate':'Chưa có kết quả kiểm chứng đã lưu cho bộ dữ liệu này.',
+ 'distribution':'Các mã đang có điểm mạnh hay yếu?',
+ 'no_limit':'Mã này không kẹt trần/sàn hôm nay, nên chưa có điểm S.',
+ 'small':'Chưa kết luận',
+})

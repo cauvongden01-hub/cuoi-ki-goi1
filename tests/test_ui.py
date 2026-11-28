@@ -111,9 +111,10 @@ def test_symbol_without_limit(demo_run, tmp_path, monkeypatch):
     with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE grid_states SET state='NONE',q=NULL WHERE symbol='ZAA'")
     app = run_app(path, monkeypatch)
-    app.selectbox(key="detail_symbol").select("ZAA").run()
+    app.session_state['pending_symbol']='ZAA'
+    app.run()
     assert not app.exception and not app.error
-    assert TEXT["no_limit"] in [note.value for note in app.caption]
+    assert any('ZAA chưa có điểm sức mạnh hợp lệ' in note.value for note in app.info)
 
 
 def test_model_without_evaluation(demo_run, tmp_path, monkeypatch):
@@ -235,7 +236,7 @@ def test_weight_sandbox_preserves_official_scores_results_and_db(demo_run,monkey
 
 def test_three_symbol_comparison_and_group_selector(demo_run,monkeypatch):
     app=run_app(demo_run["db"],monkeypatch)
-    symbols=app.selectbox(key="detail_symbol").options[:3]
+    symbols=[s.split(' · ')[0] for s in app.selectbox(key="detail_symbol").options[:3]]
     app.multiselect(key="compare_symbols").set_value(symbols).run()
     chart=next(p for p in app.get("plotly_chart") if p.proto.id.endswith("symbol_comparison"))
     traces=json.loads(chart.proto.spec)["data"]

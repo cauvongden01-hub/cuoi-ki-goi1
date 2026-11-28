@@ -13,7 +13,9 @@ def assert_presentation(app):
     charts=list(app.get('plotly_chart'))
     notes=[m.value for m in app.markdown if 'class="hct-chart-notes"' in m.value]
     assert len(charts)==len(notes)
-    assert all('Cách đọc:' in n and 'Ý nghĩa:' in n and n.count('<p>')==2 for n in notes)
+    assert all('Cách đọc:' in n and 'Cho thấy:' in n and n.count('<p>')==2 for n in notes)
+    table_notes=[m.value for m in app.markdown if 'class="hct-table-notes"' in m.value]
+    assert len(table_notes)>=len(app.dataframe)
     assert sum('class="hct-footer"' in m.value for m in app.markdown)==1
     for frame in app.dataframe:
         cells=convert_arrow_bytes_to_pandas_df(frame.proto.arrow_data.styler.display_values)
