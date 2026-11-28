@@ -81,8 +81,8 @@ label: {state_at: "14:45:30", fallback_rest: false}   # theo giờ sàn; fallbac
 
 Từ thư mục dự án, chạy `streamlit run hct/app/main.py`. Giao diện có ba
 chương ở sidebar, hero Bull & Bear và tab con. Nền tùy chọn là
-`assets/bg/bg.webm` hoặc `bg.mp4`; thiếu clip dùng gradient, không sửa
-GIF cũ. Công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
+`assets/bg/bg.gif` (mặc định, tốc độ gốc), sau đó `bg.webm` hoặc `bg.mp4`;
+thiếu cả ba dùng gradient. Công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
 tệp tĩnh; nếu Streamlit đang chạy từ trước, Ctrl+C rồi chạy lại lệnh trên.
 Hướng dẫn thay GIF/WebM/MP4 và giới hạn: [README_assets.md](README_assets.md).
 

@@ -7,14 +7,18 @@ from hct.app.main import TABS,CHAPTER_LABELS
 from tests.test_ui import run_app
 
 
-def test_gif_is_preserved_but_new_ui_requires_video(tmp_path,monkeypatch):
+def test_gif_is_served_byte_identical_at_original_speed(tmp_path,monkeypatch):
+    import re
     from hct.app import background
     source=Path('assets/bg/bg.gif')
     monkeypatch.setattr(background,'STATIC_DIR',tmp_path/'static')
     before=source.read_bytes()
     monkeypatch.setattr(background,'BACKGROUND_DIR',tmp_path)
     (tmp_path/'bg.gif').write_bytes(before)
-    assert 'static' in background.background_html() and '<img' not in background.background_html()
+    markup=background.background_html()
+    url=re.search(r'<img[^>]+src="([^"]+)"',markup).group(1)
+    assert (tmp_path/'static'/Path(url).name).read_bytes()==before
+    assert '<picture' in markup and 'prefers-reduced-motion: reduce' in markup
     assert source.read_bytes()==before
 
 
@@ -39,7 +43,7 @@ def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
     assert not any(t.label in TABS for t in app.tabs)
 
 
-@pytest.mark.parametrize('extension',['webm','mp4'])
+@pytest.mark.parametrize('extension',['gif','webm','mp4'])
 def test_background_formats_are_local_optional_and_noninteractive(tmp_path,monkeypatch,extension):
     from hct.app import background
     source=tmp_path/'media';source.mkdir()
@@ -71,7 +75,7 @@ def test_background_priority_and_fallback(tmp_path,monkeypatch):
     from hct.app import background
     monkeypatch.setattr(background,'BACKGROUND_DIR',tmp_path)
     assert background_path() is None and 'static' in background_html()
-    for ext in ('mp4','webm'):
+    for ext in ('mp4','webm','gif'):
         (tmp_path/('bg.'+ext)).write_bytes(b'fixture')
         assert background_path().suffix=='.'+ext
 

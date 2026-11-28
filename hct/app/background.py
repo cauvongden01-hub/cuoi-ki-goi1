@@ -6,7 +6,7 @@ import streamlit as st
 
 BACKGROUND_DIR = Path(__file__).resolve().parents[2] / 'assets' / 'bg'
 STATIC_DIR = Path(__file__).resolve().parent / 'static'
-FORMATS = ('.webm', '.mp4')
+FORMATS = ('.gif', '.webm', '.mp4')
 
 
 def background_path(directory=None):

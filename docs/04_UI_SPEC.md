@@ -60,9 +60,10 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
 
 ## Nền và Trực tiếp
 
-WebM/MP4 tùy chọn dưới nội dung; không chặn chuột, cover giữ tỷ lệ,
-autoplay/muted/loop/playsinline. Thiếu clip, tắt hoặc giảm chuyển động thì
-gradient. Xem assets/bg/README_assets.md; GIF gốc không bị sửa.
+Nền ưu tiên bg.gif (tốc độ gốc), rồi WebM/MP4; không chặn chuột, cover giữ
+tỷ lệ. Video autoplay/muted/loop/playsinline. Thiếu tệp hoặc tắt thì gradient;
+giảm chuyển động dùng ảnh đầu GIF hoặc gradient với video.
+Xem assets/bg/README_assets.md; GIF gốc không bị sửa.
 
 Giữ tự làm mới 30 giây, cảnh báo cũ 3 phút, chỉ hôm nay ở Trực tiếp và đúng
 nguồn metadata. Điều khiển collector tùy chọn không tự bật: UI không đọc

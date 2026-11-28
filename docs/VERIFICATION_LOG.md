@@ -460,3 +460,13 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   ảnh tại `out/ui_check/chapters/ux_before/` và `ux_after/`.
 - Không TODO(decision)/[U] mới. Bước tiếp theo: người dùng khởi động lại
   Streamlit và tự thay bg.webm/bg.mp4 nếu muốn nền chuyển động.
+
+## 28/11/2026 — Dùng lại GIF theo yêu cầu mới nhất
+
+- Nền mặc định ưu tiên `assets/bg/bg.gif`, rồi WebM/MP4. Giữ nguyên byte,
+  frame và tốc độ gốc; bản này trùng file `hct/app/assets/bg.gif` đã cung cấp.
+- Giữ công tắc Nền động, lớp phủ và bố cục. Tắt dùng gradient; giảm chuyển
+  động dùng ảnh đầu GIF. Không đổi dữ liệu, công thức hoặc kết quả kiểm chứng.
+- 7 test nền/hành trình/AppTest bật-tắt xanh (65,18 giây); headless click
+  Phát lại/Trực tiếp qua ở 1440×900 và 1920×1080, không gọi collector thật.
+- Không TODO(decision)/[U] mới. Bước tiếp theo: tải lại giao diện để xem GIF.
