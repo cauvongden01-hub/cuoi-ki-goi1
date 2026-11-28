@@ -106,6 +106,39 @@ TABLE_NOTES={
  'definitions':('Ký hiệu trong ngoặc là tên rút gọn xuất hiện trong bảng và biểu đồ.', 'Các giải thích này cũng có ở dấu ⓘ ngay cạnh số liệu.'),
  'generic':('Mỗi dòng là số liệu đã lưu cho nhóm đang xem; dấu — là chưa có giá trị.', 'Không có số liệu không có nghĩa là giá trị bằng 0.'),
 }
-CHART_NOTES['auc']=('Cột AUC cao hơn, Brier thấp hơn là tốt hơn; đường 0,5 là đoán bừa, thanh dọc là khoảng dao động.', 'Khoảng của hai cách chồng nhau thì chưa phân biệt được; xem So sánh cặp.')
+CHART_NOTES['auc']=('AUC cao, Brier thấp là tốt hơn; nét 0,5 là đoán bừa, thanh là khoảng dao động.', 'Cột cao hơn chưa đủ kết luận; xem chênh lệch ở So sánh cặp.')
 CHART_NOTES['story']=('S, Q, D theo cùng giờ; tam giác là yếu đi (rê để xem giờ), × là thiếu tin.', 'Điểm, lượng chờ và thời gian kẹt thay đổi cùng nhau thế nào; nhãn giờ ghi thưa để dễ đọc.')
 COLUMN_HELP['Phương án']='method'
+
+HELP.update({
+ 'glossary':'Mở trang Chú giải chỉ số; giữ ngày và mã đang xem.',
+ 'quality_intro':'Tin là các thông báo giá từ sàn. Một phần bị loại vì trùng, lỗi hoặc không thuộc phạm vi HOSE.',
+ 'ceil':'Có cổ phiếu chờ mua ở giá trần nhưng không có lệnh bán đối ứng tại giá đó. Không có nghĩa là toàn thị trường không ai bán.',
+ 'floor':'Có cổ phiếu chờ bán ở giá sàn nhưng không có lệnh mua đối ứng tại giá đó. Không có nghĩa là toàn thị trường không ai mua.',
+ 'train_test':'Train là các phiên dùng để học cách chấm điểm. Test là các phiên để kiểm tra sau đó; không dùng kết quả test để chỉnh cách chấm.',
+ 'score_step_1':'Đọc ba điều: lượng chờ so với bình thường (R), đang tăng hay giảm (T), và đã kẹt bao lâu (D).',
+ 'score_step_2':'So từng điều với các phiên train đã lưu để biết nó đang ở vị trí thấp hay cao trong những gì đã quan sát.',
+ 'score_step_3':'Ghép ba vị trí thành điểm 0–100 theo tỷ lệ đã lưu. Điểm không phải xác suất, cũng không phải lời khuyên mua bán.',
+ 'young_reason':'Mới kẹt chưa đủ {minutes} phút',
+ 'history_reason':'Chưa đủ lịch sử để so sánh',
+})
+
+# Shared glossary metadata: descriptions always come from HELP above.
+# Examples are explicitly illustrative, not fabricated records or KPIs.
+GLOSSARY_TERMS={
+ 'q':('Số cổ phiếu xếp hàng (Q)','132.200 cổ phiếu đang chờ bán ở giá sàn.'),
+ 'r':('Độ dày so với bình thường (R)','R = 2: lượng chờ bằng hai lần khối lượng bình quân một phiên.'),
+ 't':('Xu hướng 5 phút (T)','T = 0: lượng chờ bằng lượng chờ 5 phút giao dịch trước.'),
+ 'd':('Đã kẹt bao lâu (D)','D = 30: đã kẹt liên tục 30 phút giao dịch, không cộng nghỉ trưa.'),
+ 's':('Điểm sức mạnh (S)','S = 80 là 80 điểm trên thang 100, không phải xác suất 80%.'),
+ 'delta_s':('Điểm thay đổi (ΔS)','Từ 80 xuống 70 điểm: ΔS = −10 điểm, không phải giảm 10%.'),
+ 'band':('Mức · Mỏng / Vừa / Dày','Theo hai mốc q33 và q67 đã lưu ở phần bên dưới.'),
+ 'alert':('Dấu hiệu yếu đi','So ΔS với ngưỡng đã lưu, không tự đặt ngưỡng mới.'),
+ 'ceil':('Kẹt trần','10.000 cổ phiếu chờ mua ở giá trần, không có lệnh bán đối ứng ở giá đó.'),
+ 'floor':('Kẹt sàn','10.000 cổ phiếu chờ bán ở giá sàn, không có lệnh mua đối ứng ở giá đó.'),
+ 'auc':('AUC · xếp đúng thứ tự','AUC = 0,93: xếp đúng khoảng 93% cặp còn/hết kẹt; 0,5 là đoán bừa.'),
+ 'brier':('Brier · sai số xác suất','Brier = 0,10 nhỏ hơn 0,20; sai số nhỏ hơn là tốt hơn.'),
+ 'ci':('Khoảng tin cậy','[0,86 – 0,98] là một khoảng dao động; khoảng rộng nghĩa là chưa chắc.'),
+ 'small':('Chưa kết luận','Nhóm có 12 quan sát, dưới 20: chưa đủ để nói chắc.'),
+ 'train_test':('Train / test','Ví dụ ba phiên train và hai phiên test, kiểm tra sau khi đã học.'),
+}

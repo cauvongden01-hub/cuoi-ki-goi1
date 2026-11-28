@@ -29,8 +29,7 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
 |---|---|---|
 | 1 · Bức tranh thị trường | Tổng quan | Bốn thẻ số thật, 12 mốc, Phát/Dừng, bộ lọc đồng thời, phân bố S |
 | | Danh sách mã | Chọn dòng mở Chương 2, CSV đủ số gốc |
-| | Chưa chấm điểm | Mã/lý do thiếu điểm ở mốc đang xem |
-| | Dữ liệu & giải thích | Chất lượng cả phiên, chú giải dùng chung, nguồn, UTC+7 |
+| | Chất lượng dữ liệu | Ba thẻ tin nhận/chấp nhận/loại, chi tiết cả phiên đủ dòng, nguồn và giờ cập nhật |
 | 2 · Câu chuyện một mã | Diễn biến | S/Q/D chung giờ, dấu yếu đi và giờ, vùng mức theo model |
 | | So sánh mã | Tối đa ba mã, S 0–100 |
 | | Các lần cảnh báo | Các lần yếu đi và điều quan sát sau 15 phút giao dịch |
@@ -38,6 +37,21 @@ hct.db chỉ đọc, không fit/evaluate hay gọi API thị trường.
 | | So sánh cặp | Bổ sung sau khi thấy kết quả; hiệu AUC/CI đã lưu; khoảng chứa 0 chưa phân biệt được |
 | | Độ nhạy trọng số | Độ nhạy chính thức, sandbox có nhãn không thay kiểm chứng |
 | | Giới hạn | Số phiên, nhóm/phía, phạm vi suy rộng; nhãn stream 14:45:30, DEC-1 giữ nguyên |
+
+Chú giải chỉ số là trang riêng, mở bằng mục ⓘ dưới ba chương ở sidebar;
+mục đang mở được tô nổi bật. Trang gồm mười chỉ số/trạng thái với ví dụ
+minh họa, ba bước chấm điểm và ngưỡng đã lưu, năm thuật ngữ kiểm chứng,
+giờ giao dịch và các mốc UTC+7. Nội dung dùng chung `help_texts.py` với
+tooltip. Ví dụ được ghi rõ chỉ để giải thích, không phải dữ liệu của mã.
+Quay lại chương giữ ngày/mã; nút hành trình ở Chú giải về chương vừa xem.
+
+Mã chưa chấm chỉ có một dòng mở rộng ngay trên bảng Danh sách mã khi
+số lượng lớn hơn không; lý do dùng lời đời thường. Không có tab trống.
+Bảng tối đa 12 dòng tự giãn; bảng dài cuộn rõ ràng, có dòng “Cuộn để xem thêm”.
+Riêng bảng chất lượng và bảng Chú giải trải đủ mọi dòng, trang cuộn tự nhiên,
+không cuộn bên trong bảng. Không ép vừa màn hình bằng cách cắt dòng.
+Chú thích dùng chung cỡ 12,5 px, cùng khoảng cách; CSV ở hàng riêng phía dưới.
+Lưới dùng khoảng cách 16 px; hành trình cách nội dung 24 px, không ghim đáy.
 
 ## Trạng thái và cách đọc
 

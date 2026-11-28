@@ -1,4 +1,4 @@
-"""Read-only narrative dashboard: three sidebar chapters and bounded subtabs."""
+"""Read-only narrative dashboard: sidebar chapters, subtabs and full glossary."""
 import html,json,logging,os,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 from hct.config import load_config
 from hct.timeutil import now_vietnam,parse_ts
-from hct.app.strings_vi import TEXT as T,TABS,SIDES,BANDS,STATUS,COLUMNS
+from hct.app.strings_vi import TEXT as T,TABS,GLOSSARY,SIDES,BANDS,STATUS,COLUMNS
 from hct.app.help_texts import HELP as H,CHART_NOTES
 from hct.app.queries import table,session_dates,latest_event,saved_paired
 from hct.app.modes import mode_controls,live_state
@@ -16,19 +16,21 @@ from hct.app.interaction import (apply_pending,select_row,filter_scores,preview_
 from hct.app.tables import render_table
 from hct.app.views import (present_scores,quality_frame,fallback_scores,metric_table,distribution,chart_series,comparison_chart,auc_chart,sensitivity_chart)
 from hct.app.validation_view import render_metrics,cluster_warning,paired_frame,main_conclusion
-from hct.app.tab_views import alert_history,paired_chart,definition_html
+from hct.app.tab_views import alert_history,paired_chart
 from hct.app.background import background_html
 from hct.app.interaction import jump,continue_to
 from hct.app.editorial import STORIES
 from hct.app.ux import note_html,summary_html,market_sentence,symbol_choices,detail_sentence
+from hct.app.glossary import render_glossary
 
-SUBTABS={TABS[0]:('Tổng quan','Danh sách mã','Chưa chấm điểm','Dữ liệu & giải thích'),TABS[1]:('Diễn biến','So sánh mã','Các lần cảnh báo'),TABS[2]:('Kết quả chính','So sánh cặp','Độ nhạy trọng số','Giới hạn')}
+SUBTABS={TABS[0]:('Tổng quan','Danh sách mã','Chất lượng dữ liệu'),TABS[1]:('Diễn biến','So sánh mã','Các lần cảnh báo'),TABS[2]:('Kết quả chính','So sánh cặp','Độ nhạy trọng số','Giới hạn')}
 CHAPTER_LABELS=tuple(f'Chương {i} · '+T[f'chapter_{i}'] for i in (1,2,3))
 
 
 def open_glossary():
-    jump(TABS[0])
-    st.session_state['market_view']='Dữ liệu & giải thích'
+    chapter=st.session_state.get('chapter',TABS[0])
+    if chapter in TABS: st.session_state['glossary_return']=chapter
+    jump(GLOSSARY)
 
 
 def sidebar():
@@ -37,9 +39,9 @@ def sidebar():
         st.caption('HÀNH TRÌNH KHÁM PHÁ')
         for index,(chapter,label) in enumerate(zip(TABS,CHAPTER_LABELS)):
             st.button(label,key=f'nav_{index}',on_click=jump,args=(chapter,),width='stretch',help=H['chapter'])
+        st.button('ⓘ Chú giải chỉ số',key='open_glossary',on_click=open_glossary,width='stretch',help=H['glossary'])
         st.divider()
         st.selectbox(T['replay_speed'],[1,10,60],index=2,format_func=lambda value:f'{value}x',key='replay_speed',disabled=st.session_state.get('view_mode')==T['live_mode'],help=H['speed'])
-        st.button('ⓘ Chú giải chỉ số',key='open_glossary',on_click=open_glossary,width='stretch',help=H['glossary'])
         st.toggle('Nền động',value=True,key='motion_enabled',help=H['motion'])
         st.caption('Tắt để tạm dừng nền động và giảm tải máy.')
         if st.session_state.get('motion_enabled',True):
@@ -47,10 +49,15 @@ def sidebar():
 
 
 def journey():
-    index=TABS.index(st.session_state['chapter']); following=(index+1)%3
+    if st.session_state['chapter']==GLOSSARY:
+        following=TABS.index(st.session_state.get('glossary_return',TABS[0]))
+        description='Trở về câu chuyện đang xem, giữ ngày và mã đã chọn.'
+    else:
+        index=TABS.index(st.session_state['chapter']); following=(index+1)%3
+        description=STORIES[index]['next']
     with st.container(key='chapter_journey'):
         text,button=st.columns([1,1.4],vertical_alignment='center')
-        text.markdown('<div class="hct-journey-copy"><span>TIẾP TỤC HÀNH TRÌNH</span><strong>'+html.escape(STORIES[index]['next'])+'</strong></div>',unsafe_allow_html=True)
+        text.markdown('<div class="hct-journey-copy"><span>TIẾP TỤC HÀNH TRÌNH</span><strong>'+html.escape(description)+'</strong></div>',unsafe_allow_html=True)
         button.button(CHAPTER_LABELS[following]+' →',key='continue_chapter',on_click=continue_to,args=(TABS[following],),width='stretch',help=H['journey'])
 
 
@@ -68,7 +75,8 @@ def plot_chart(fig,note,key,height):
 def download(frame,name,key):
     labelled=frame.copy()
     labelled.insert(0,'nguon',T['source'] if st.session_state.get('mock_source') else T['source_real'] if st.session_state.get('data_source')=='real' else T['unknown_source'])
-    st.download_button('Xuất CSV · '+name,labelled.to_csv(index=False).encode('utf-8-sig'),file_name=key+'.csv',mime='text/csv',key=key,help=H['csv'])
+    with st.container(key='download_'+key):
+        st.download_button('Xuất CSV · '+name,labelled.to_csv(index=False).encode('utf-8-sig'),file_name=key+'.csv',mime='text/csv',key=key,help=H['csv'])
 
 
 def counts(frame):
@@ -96,8 +104,12 @@ def source_metadata(models,quality):
 
 def header(path,dates,source,splits,cfg):
     with st.container(key='hero_shell'):
-        story=STORIES[TABS.index(st.session_state.get('chapter',TABS[0]))]
-        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE <span>CHƯƠNG '+story['step']+'</span></div><h1>'+html.escape(T['title'])+'</h1><p>'+html.escape(story['lead'])+'</p></div>',unsafe_allow_html=True)
+        glossary=st.session_state.get('chapter')==GLOSSARY
+        story=STORIES[TABS.index(st.session_state.get('chapter',TABS[0]))] if not glossary else None
+        title=GLOSSARY if glossary else T['title']
+        kicker='HIỂU CÁC CON SỐ' if glossary else 'CHƯƠNG '+story['step']
+        lead='Tra nghĩa ngay tại đây, rồi trở về đúng ngày và mã đang xem.' if glossary else story['lead']
+        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE <span>'+kicker+'</span></div><h1>'+html.escape(title)+'</h1><p>'+html.escape(lead)+'</p></div>',unsafe_allow_html=True)
         with st.container(key='hero_controls'):
             mode,badge,date,refresh,updated=st.columns([1.15,1.1,1.05,.65,1.45],gap='small',vertical_alignment='center')
             with updated:
@@ -124,7 +136,7 @@ def header(path,dates,source,splits,cfg):
         return day,direct,dates
 
 
-def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
+def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None,latest_stamp=None):
     if st.session_state.get('pending_chapter') or bool(st.session_state.get('playing'))!=st.session_state.get('timer_active',False): st.rerun()
     slots=live_slots if direct and live_slots else list(cfg['model']['observation_slots'])
     if st.session_state.get('moment_day')!=st.session_state.get('session_day'):
@@ -134,6 +146,8 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
     if direct: st.session_state['moment']=slots[-1]
     if st.session_state.get('moment') not in slots: st.session_state['moment']=slots[-1]
     if playback_step(slots): st.rerun()
+    if st.session_state.get('market_view') not in SUBTABS[TABS[0]]:
+        st.session_state['market_view']='Chất lượng dữ liệu' if st.session_state.get('market_view')=='Dữ liệu & giải thích' else 'Tổng quan'
     tabs=st.tabs(SUBTABS[TABS[0]],key='market_view',on_change='rerun')
     with tabs[0]:
         summary=st.empty()
@@ -168,18 +182,20 @@ def market(daily,params,cfg,models_empty,direct,live_slots=None,quality=None):
             else: st.info(T['distribution_empty'])
     with tabs[1]:
         st.markdown(summary_html(market_sentence(filtered,st.session_state['moment'])+' Bấm dòng để xem mã.'),unsafe_allow_html=True)
+        rejected=current[current['status']!='OK'][['symbol','status']].copy()
+        if not rejected.empty:
+            with st.expander(f'ⓘ {len(rejected)} mã chưa đủ dữ liệu để chấm điểm ở mốc này — xem danh sách'):
+                rejected['status']=rejected['status'].map(lambda v:H['young_reason'].format(minutes=cfg['features']['w_minutes']) if v=='NOT_SCORED_YOUNG' else H['history_reason'] if v=='NOT_SCORED_NO_HISTORY' else STATUS.get(v,T['no_limit']))
+                if len(rejected)>12: st.caption('Cuộn để xem thêm')
+                kind=' long' if len(rejected)>12 else ''
+                st.html('<div class="hct-unscored-list'+kind+'">'+rejected.rename(columns=COLUMNS).to_html(index=False,escape=True)+'</div>')
+                st.markdown(note_html('table','missing'),unsafe_allow_html=True)
         key='market_table_'+'|'.join([str(st.session_state.get('session_day')),st.session_state['moment'],side,band,str(only),search])
         display=present_scores(filtered)
         if display.empty: st.info(T['filter_empty'])
         render_table(display,key=key,low=params.get('q33'),high=params.get('q67'),height=290,note='scores',selection_mode=['single-row','single-cell'],on_select=lambda:select_row(key,filtered['symbol'].tolist()))
         download(display,T['list'],'current')
-    with tabs[2]:
-        rejected=current[current['status']!='OK'][['symbol','status']].copy()
-        rejected['status']=rejected['status'].map(STATUS).fillna(T['no_limit'])
-        st.markdown(summary_html(f"Lúc {st.session_state['moment']}: {len(rejected)} mã chưa đủ dữ liệu để chấm; lý do ghi ngay bên cạnh từng mã."),unsafe_allow_html=True)
-        render_table(rejected.rename(columns=COLUMNS),height=290,note='missing')
-        download(rejected,'Chưa chấm điểm','rejected')
-    with tabs[3]: data_explanation(quality if quality is not None else pd.DataFrame(),params)
+    with tabs[2]: data_quality(quality if quality is not None else pd.DataFrame(),latest_stamp)
     return filtered
 
 
@@ -310,27 +326,24 @@ def validation(path,params,cfg,filtered):
             render_table(pd.DataFrame([evaluation['alert']]).rename(columns={'n_alert':'Số cảnh báo','precision_break_15m':'Độ chính xác vỡ trong 15 phút','base_rate_non_alert':'Tỷ lệ nền','mean_lead_min':'Báo trước trung bình (phút)','note':'Ghi chú'}),height=100)
 
 
-def data_explanation(quality,params):
+def data_quality(quality,stamp=None):
     values=dict(zip(quality['metric'],quality['value'])) if not quality.empty else {}
-    accepted=values.get('accepted')
-    st.markdown(summary_html('Cả phiên: '+(f"{int(accepted):,} tin được chấp nhận; " if accepted is not None and pd.notna(accepted) else 'chưa có số tin chấp nhận; ')+'giải thích các chỉ số ở ngay bên phải.'),unsafe_allow_html=True)
-    left,right=st.columns([1,1.1],gap='large')
-    with left:
+    st.markdown(summary_html(H['quality_intro']),unsafe_allow_html=True)
+    with st.container(key='quality_content'):
         st.subheader('Chất lượng dữ liệu cả phiên',help=H['quality'])
-        values=dict(zip(quality['metric'],quality['value'])) if not quality.empty else {}
         rejected=quality[quality['metric'].str.startswith('rejected:')]['value'].dropna() if not quality.empty else pd.Series(dtype=float)
         for col,label,value in zip(st.columns(3),('Tin nhận','Tin chấp nhận','Tin loại'),(values.get('raw_total'),values.get('accepted'),rejected.sum() if not rejected.empty else None)):
             col.metric(label,f'{int(value):,}' if value is not None and pd.notna(value) else '—',help=H['quality'])
-        details=quality[~quality['metric'].isin(['raw_total','accepted','source_mock'])].drop(columns='trading_date') if not quality.empty else quality
-        render_table(quality_frame(details),height=160,note='quality'); download(quality_frame(quality),'Chất lượng dữ liệu','quality')
-    with right:
-        st.subheader('Chỉ số, nguồn và giờ sàn'); st.html(definition_html())
-        st.caption('Mốc phân mức đã lưu: q33 = '+('—' if params.get('q33') is None else f"{params['q33']:.2f}")+' · q67 = '+('—' if params.get('q67') is None else f"{params['q67']:.2f}"))
+        source=T['source'] if st.session_state.get('mock_source') else T['source_real'] if st.session_state.get('data_source')=='real' else T['unknown_source']
+        st.caption(source+' · Tin gần nhất: '+(str(stamp)+' · UTC+7' if stamp else '—'))
+        details=quality[~quality['metric'].isin(['raw_total','accepted','source_mock'])].drop(columns='trading_date',errors='ignore') if not quality.empty else quality
+        render_table(quality_frame(details),all_rows=True,note='quality')
+        download(quality_frame(quality),'Chất lượng dữ liệu','quality')
 
 
 def render(path,cfg):
     apply_pending()
-    if st.session_state.get('chapter') not in TABS: st.session_state['chapter']=TABS[0]
+    if st.session_state.get('chapter') not in (*TABS,GLOSSARY): st.session_state['chapter']=TABS[0]
     sidebar(); apply_theme(); exists=path.exists()
     models=table(path,'models') if exists else pd.DataFrame(); quality=table(path,'data_quality') if exists else pd.DataFrame()
     params,model_cfg,official,source=source_metadata(models,quality)
@@ -338,12 +351,17 @@ def render(path,cfg):
     dates=session_dates(path) if exists else []
     split={date:kind for kind,key in (('train','train_days'),('test','test_days')) for date in (official or params).get(key,[])}
     day,direct,dates=header(path,dates,source,split,cfg)
-    if not exists or not dates:
-        st.info(T['missing'] if not exists else T['empty']); footer(); return
-    if st.session_state.get('playback_day')!=day: st.session_state['playing']=False; st.session_state['playback_day']=day
     state=live_state(path) if direct else None
     if state and state['trading_date']==day:
         snapshot=json.loads(state['model_json']); params,model_cfg=snapshot['params'],snapshot['config']
+    if st.session_state['chapter']==GLOSSARY:
+        for key in ('detail_symbol','compare_symbols','detail_day','moment','moment_day','side_filter','band_filter','alerts_filter','symbol_search','market_view','detail_view','validation_view'):
+            if key in st.session_state: st.session_state[key]=st.session_state[key]
+        render_glossary(params,{**cfg,**model_cfg})
+        journey();footer();return
+    if not exists or not dates:
+        st.info(T['missing'] if not exists else T['empty']); footer(); return
+    if st.session_state.get('playback_day')!=day: st.session_state['playing']=False; st.session_state['playback_day']=day
     daily=table(path,'scores',where='trading_date=?',params=(day,)); grid=table(path,'grid_states',where='trading_date=?',params=(day,))
     if direct:
         minute=now_vietnam().strftime('%H:%M')
@@ -359,7 +377,7 @@ def render(path,cfg):
             def live_market():
                 if daily.empty or grid.empty: st.info(T['live_empty'] if direct else T['empty']); return daily.iloc[0:0]
                 if models.empty: st.info(T['no_model'])
-                return market(daily,params,cfg,models.empty,direct,sorted(grid['slot'].unique()) if direct else None,quality[quality['trading_date']==day] if not quality.empty else quality)
+                return market(daily,params,cfg,models.empty,direct,sorted(grid['slot'].unique()) if direct else None,quality[quality['trading_date']==day] if not quality.empty else quality,latest_event(path,day))
             filtered=live_market()
         with st.container(key='chapter_1'):
             if daily.empty or grid.empty: st.info(T['empty'])

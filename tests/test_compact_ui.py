@@ -4,7 +4,8 @@ import pandas as pd
 import pytest
 from streamlit.dataframe_util import convert_arrow_bytes_to_pandas_df
 from hct.app.help_texts import HELP
-from hct.app.tab_views import alert_history,definition_html,paired_chart
+from hct.app.tab_views import alert_history,paired_chart
+from hct.app.glossary import terms_html
 from tests.test_ui import run_app
 
 
@@ -33,8 +34,9 @@ def test_shared_tooltips_and_single_footer_with_sidebar(demo_run,monkeypatch):
     for kind in ('metric','selectbox','multiselect','select_slider','slider','checkbox','text_input','radio','button','toggle'):
         assert all(e.proto.help for e in app.get(kind)),kind
     assert all(e.proto.help for e in app.get('download_button'))
-    markup=definition_html()
-    assert all(html.escape(HELP[k]) in markup for k in ('q','r','t','d','s','delta_s','band','scoring','source','time'))
+    keys=('q','r','t','d','s','delta_s','band','alert','ceil','floor')
+    markup=terms_html(keys,'indicators')
+    assert all(html.escape(HELP[k]) in markup for k in keys)
 
 
 def test_alert_projection_matches_existing_future_window_semantics():

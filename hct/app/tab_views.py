@@ -1,9 +1,7 @@
 """Display-only projections of saved rows; no fitting, evaluation or writes."""
-import html
 import pandas as pd
 import plotly.graph_objects as go
 from .palette import chart_theme,COLORS
-from .help_texts import HELP,LABELS
 
 
 def alert_history(frame,horizon):
@@ -35,11 +33,3 @@ def paired_chart(rows):
     chart_theme(fig,height=350)
     fig.update_layout(xaxis_title='AUC(S) − AUC(phương án)',yaxis_title='So sánh cặp',hovermode='closest')
     return fig
-
-
-def definition_html():
-    labels={'q':LABELS['Q'],'r':LABELS['R'],'t':LABELS['T'],'d':LABELS['D (phút)'],'s':LABELS['S'],'delta_s':LABELS['ΔS'],'band':'Mỏng / Vừa / Dày',
-            'scoring':'Cách chấm điểm','source':'Nguồn dữ liệu','time':'Giờ sàn'}
-    rows=''.join('<tr><td>'+html.escape(label)+'</td><td>'+html.escape(HELP[key])+'</td></tr>' for key,label in labels.items())
-    from .ux import note_html
-    return '<div class="hct-definition-table"><table><thead><tr><th title="'+html.escape(HELP['definition_label'],quote=True)+'">Chỉ số</th><th title="'+html.escape(HELP['definition_text'],quote=True)+'">Giải thích</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+note_html('table','definitions')

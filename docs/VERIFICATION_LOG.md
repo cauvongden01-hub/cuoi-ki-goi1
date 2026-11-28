@@ -470,3 +470,31 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
 - 7 test nền/hành trình/AppTest bật-tắt xanh (65,18 giây); headless click
   Phát lại/Trực tiếp qua ở 1440×900 và 1920×1080, không gọi collector thật.
 - Không TODO(decision)/[U] mới. Bước tiếp theo: tải lại giao diện để xem GIF.
+
+## 28/11/2026 — Tách Chú giải và sửa khung bảng
+
+- Chương 1 còn Tổng quan / Danh sách mã / Chất lượng dữ liệu. Mã thiếu điểm
+  chỉ hiện một dòng mở rộng khi có; lý do bằng lời đời thường.
+- Chú giải là trang riêng ở sidebar, nội dung chung với tooltip: 10 chỉ số,
+  5 thuật ngữ, ví dụ có nhãn minh họa, ba bước chấm điểm, giờ/mốc và ngưỡng
+  q33/q67/dS_p10 đã lưu. Quay lại giữ ngày/mã; không tính lại ngưỡng.
+- Bảng <= 12 dòng tự giãn, bảng chất lượng/Chú giải luôn đủ dòng; bảng dài
+  khác có chỉ dẫn cuộn. CSV tách hàng, chú thích cùng cỡ/chiều cao, lưới 16 px.
+  Bỏ wrapper chương ẩn tạo gap và ghim hành trình xuống đáy. Hero căn hàng,
+  giờ cập nhật nền kem; biểu đồ kiểm chứng không phóng quá cao ở màn rộng.
+- Sửa lỗi hiển thị bảng chất lượng rỗng (KeyError), không đụng pipeline.
+- `pytest -q -p no:cacheprovider`: **283 passed**, 1029,68 giây.
+  Sau lượt chỉnh cuối, chạy lại Chú giải/hành trình/kiểm chứng: **20 passed**,
+  177,25 giây. AppTest mọi chương/tab con và Chú giải trên cả năm ngày mock,
+  giữ ngày/mã, đủ dòng, không None/nan; kiểm chứng/golden/reproducibility xanh.
+- Headless Edge bằng Playwright: 88 trạng thái, ngày 17/23, 1440×900 và
+  1920×1080, bật/tắt GIF; không lỗi ứng dụng/tràn ngang/lệch điều khiển hero.
+  Kiểm tọa độ 44 trang/tab: không CSV đè chú thích, chú thích 12,5 px/cao 84 px.
+  Ảnh trước/sau và các đoạn cuộn: `out/ui_check/chapters/layout_before/`,
+  `layout_after/index.html`; chi tiết `out/ui_check/UX_AUDIT.md`.
+- Chú giải/Chất lượng và một số biểu đồ dài cuộn trang tự nhiên để không cắt
+  nội dung; không ép vừa một màn hình bằng cách thu chữ. Giữ bảng native,
+  chọn dòng/sắp xếp/CSV, Phát lại/Trực tiếp và GIF gốc.
+- Không đổi DB, dữ liệu, công thức, mô hình, golden hoặc kiểm chứng chính thức;
+  không đọc khóa, không chạy collector/API hay evaluate dữ liệu thật.
+  Không TODO(decision)/[U] mới. Bước tiếp theo: người dùng mở lại Streamlit.

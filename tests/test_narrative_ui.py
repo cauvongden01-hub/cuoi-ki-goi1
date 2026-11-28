@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import streamlit as st
 from hct.app.background import background_path,background_html
-from hct.app.main import TABS,CHAPTER_LABELS
+from hct.app.main import TABS,GLOSSARY,CHAPTER_LABELS
 from tests.test_ui import run_app
 
 
@@ -37,8 +37,13 @@ def test_journey_cycles_keep_date_and_symbol_and_glossary(demo_run,monkeypatch):
         assert any(STORIES[TABS.index(chapter)]['lead'] in m.value for m in app.markdown)
     app.button(key='nav_2').click().run()
     app.button(key='open_glossary').click().run()
-    assert app.session_state['chapter']==TABS[0]
-    assert app.session_state['market_view']=='Dữ liệu & giải thích'
+    assert app.session_state['chapter']==GLOSSARY
+    assert not app.tabs
+    assert app.session_state['detail_symbol']==symbol
+    app.button(key='continue_chapter').click().run()
+    assert app.session_state['chapter']==TABS[2]
+    assert app.selectbox(key='session_day').value==day
+    assert app.selectbox(key='detail_symbol').value==symbol
     assert [app.button(key=f'nav_{i}').label for i in range(3)]==list(CHAPTER_LABELS)
     assert not any(t.label in TABS for t in app.tabs)
 

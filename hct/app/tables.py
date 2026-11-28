@@ -76,7 +76,7 @@ def table_style(frame, *, low=None, high=None, selected=(), best=False):
     return display.style.apply(paint,axis=None).format({col:lambda value,p=pattern,c=col:format_value(value,p,c) for col,pattern in formats.items()},na_rep=EMPTY)
 
 
-def render_table(frame, *, key=None, low=None, high=None, best=False, column_config=None, note='generic', **kwargs):
+def render_table(frame, *, key=None, low=None, high=None, best=False, column_config=None, note='generic', all_rows=False, **kwargs):
     if frame.empty:
         st.info('Không có dòng dữ liệu phù hợp. Hãy đổi mốc hoặc bộ lọc.',icon='🔎')
         from .ux import note_html
@@ -104,7 +104,9 @@ def render_table(frame, *, key=None, low=None, high=None, best=False, column_con
             config[label]['help']=LABELS[label]+'. '+column_help(label)
         widths={'Mã':55,'Phía':75,'Q':120,'R':125,'T':105,'D (phút)':110,'S':125,'Mức':75,'ΔS':110,'Cảnh báo':130}
         if label in widths: config[label]['width']=widths[label]
-    kwargs['height']=min(kwargs.get('height',290),36*(len(frame)+1)+8)
+    full_height=36*(len(frame)+1)+12
+    kwargs['height']=full_height if all_rows or len(frame)<=12 else kwargs.get('height',360)
+    if len(frame)>12 and not all_rows: st.caption('Cuộn để xem thêm')
     result=st.dataframe(styled,hide_index=True,width='stretch',row_height=36,placeholder=EMPTY,
                         key=key,column_config=config,**kwargs)
     from .ux import note_html

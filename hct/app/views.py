@@ -8,6 +8,8 @@ def band_text(band, side):
 
 def quality_frame(frame):
     frame = frame.copy()
+    if frame.empty:
+        return pd.DataFrame(columns=[COLUMNS.get('metric','metric'),COLUMNS.get('value','value')])
     frame["metric"] = frame["metric"].map(lambda m: QUALITY.get(m, REASONS.get(m.split(":")[-1], m)))
     return frame.rename(columns=COLUMNS)
 

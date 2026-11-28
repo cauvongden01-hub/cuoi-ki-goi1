@@ -1,4 +1,4 @@
-"""Editorial financial design with a locally served Vietnamese Merriweather."""
+"""Editorial financial design with locally served Be Vietnam Pro."""
 import streamlit as st
 from pathlib import Path
 from .artwork import artwork_uri
@@ -28,10 +28,12 @@ def apply_theme():
     hero = artwork_uri('chapter_1')
     if hero:
         st.html('<style>.st-key-hero_shell:before{background-image:url('+hero+');}</style>')
-    from .strings_vi import TABS
+    from .strings_vi import TABS,GLOSSARY
     chapter = st.session_state.get("chapter", TABS[0])
-    index = TABS.index(chapter) if chapter in TABS else 0
-    hidden=''.join('.st-key-chapter_'+str(i)+'{display:none!important;}' for i in range(3) if i!=index)
+    index = TABS.index(chapter) if chapter in TABS else None
+    hidden=''.join('.st-key-chapter_'+str(i)+',.st-key-chapter_content>[data-testid="stLayoutWrapper"]:has(>.st-key-chapter_'+str(i)+'){display:none!important;}' for i in range(3) if i!=index)
     st.html('<style>'+hidden+'</style>')
-    st.html(f'<style>.st-key-nav_{index} button {{background:#574172!important;color:#fff!important;'
+    active=f'nav_{index}' if index is not None else 'open_glossary'
+    compact='.st-key-hero_shell{height:210px!important;min-height:210px!important;}' if chapter==GLOSSARY else ''
+    st.html(f'<style>{compact}.st-key-{active} button {{background:#574172!important;color:#fff!important;'
                 'border-color:#8d73b1!important;box-shadow:inset 3px 0 #d7bd8b;}</style>')

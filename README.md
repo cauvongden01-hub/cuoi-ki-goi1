@@ -86,6 +86,12 @@ thiếu cả ba dùng gradient. Công tắc **Nền động** ở sidebar. Cấu
 tệp tĩnh; nếu Streamlit đang chạy từ trước, Ctrl+C rồi chạy lại lệnh trên.
 Hướng dẫn thay GIF/WebM/MP4 và giới hạn: [README_assets.md](README_assets.md).
 
+Chương 1 có **Tổng quan**, **Danh sách mã**, **Chất lượng dữ liệu**.
+Mã chưa đủ dữ liệu chỉ xuất hiện trong mục mở rộng phía trên Danh sách mã
+khi có; không có tab riêng. Mục **ⓘ Chú giải chỉ số** ở thanh bên mở trang
+giải thích đầy đủ, rồi quay lại giữ nguyên ngày và mã. Bảng ít dòng tự giãn;
+bảng chất lượng và Chú giải hiển thị đủ dòng bằng cuộn trang thông thường.
+
 ## Chế độ trực tiếp
 
 Chỉ người có khóa SSI v3 mới dùng được thu thập trực tiếp. Tự cấu hình

@@ -36,6 +36,7 @@ TEXT = {
     "unstable": "Thứ tự so với raw_Q có thể đảo hoặc chưa đủ dữ liệu; chưa kết luận vững.",
 }
 TABS = ("Thị trường", "Một mã", "Kiểm chứng")
+GLOSSARY = 'Chú giải chỉ số'
 SIDES = {"CEIL": "🟣 Trần", "FLOOR": "🟠 Sàn", "CONTESTED": "Tranh chấp", "NONE": "Không kẹt"}
 BANDS = {"MANH": "◆ Dày", "TRUNG_BINH": "◐ Vừa", "MONG": "◇ Mỏng"}
 FLOOR_BANDS = BANDS.copy()
