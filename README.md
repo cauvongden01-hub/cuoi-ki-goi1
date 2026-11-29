@@ -1,137 +1,137 @@
 # LimitLock — Sức bền của hàng chờ
 
-Giao diện 28/11: **Be Vietnam Pro** cục bộ, tím-kem, hero Bull & Bear,
-ba chương ở thanh bên và tab con có câu tóm tắt từ dữ liệu, giải thích
-ngay cạnh số. Footer theo luồng, không đè biểu đồ. Bảng dài cuộn trong
-khung để mỗi tab vừa màn hình desktop. Audit: `out/ui_check/UX_AUDIT.md`;
-ảnh trước/sau tại `out/ui_check/chapters/ux_before/` và `ux_after/`.
-Sau khi cập nhật theme, dừng phiên Streamlit cũ bằng `Ctrl+C`, chạy lại
-`streamlit run hct/app/main.py` và tải lại trang bằng `Ctrl+F5`.
+**Mục lục:** [Giới thiệu](#limitlock-là-gì) · [Chạy nhanh](#chạy-nhanh) · [Giao diện](#xem-gì-trong-giao-diện) · [Dữ liệu](#dữ-liệu) · [Chạy lại](#chạy-lại-kiểm-chứng-tùy-chọn) · [Trực tiếp](#chế-độ-trực-tiếp-và-collector-tùy-chọn) · [Đối chiếu đề](#đối-chiếu-yêu-cầu-đề) · [Thư mục](#cấu-trúc-thư-mục) · [Kiểm thử](#kiểm-thử) · [Lỗi](#lỗi-thường-gặp)
 
-Gói này đủ để một lập trình viên mới xây sản phẩm mà không phải đoán quyết định nghiệp vụ. Phát triển bằng **dữ liệu mô phỏng trước**; phần dữ liệu thật chờ khóa SSI.
+## LimitLock là gì?
 
-Code giai đoạn 0–5 hiện dùng `event_ts` (giờ sàn), gap có miễn 90 giây đầu phiên, và nhãn LOCF tại `label.state_at=14:45:30` khi luồng còn sống. Chạy mô phỏng vào tệp riêng, không đụng raw đang thu thật:
+LimitLock giúp xem những mã đang có hàng chờ ở giá trần hoặc sàn trên HOSE. Điểm S tóm tắt độ dày, biến động và thời gian tồn tại của hàng chờ. Ba chương dẫn người xem từ toàn thị trường đến từng mã rồi kiểm tra khả năng dự báo của điểm số.
 
-```powershell
-python -m hct demo --raw data/demo_event_time_raw.db --db data/demo_event_time_hct.db --out out/
-$env:HCT_DB = "data/demo_event_time_hct.db"
-streamlit run hct/app/main.py
-pytest -q -p no:cacheprovider
+**Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.**
+
+## Chạy nhanh
+
+**Bước 1.** Cài **Python 3.12–3.13**, khuyên dùng **3.13** (phiên bản đã kiểm thử), từ [python.org](https://www.python.org/downloads/). Trên Windows, chọn **Add Python to PATH**. Giải nén toàn bộ gói trước khi chạy.
+
+**Bước 2.** Trên Windows, bấm đúp **run.bat**, hoặc mở terminal tại thư mục gói và chạy:
+
+```bat
+run.bat
 ```
 
-Không cần `.env` hay SDK để chạy mô phỏng. Collector đã triển khai và được
-kiểm bằng SDK giả; `label.fallback_rest` vẫn tắt (DEC-1).
+Trên macOS/Linux:
 
-## Nội dung
-| Tệp | Dùng để |
+```sh
+chmod +x run.sh && ./run.sh
+```
+
+Lần đầu cần Internet để cài thư viện và tạo môi trường riêng `.venv`. Lần sau bỏ qua nếu đã cài xong và requirements không đổi. Trình duyệt sẽ tự mở; nếu chưa mở, vào **http://localhost:8501**. Giữ cửa sổ lệnh chạy; nhấn **Ctrl+C** để tắt.
+
+**Không cần khóa SSI, không cần raw_v3.db.** Bộ chạy dùng `data/hct_demo.db` nếu có, nếu không dùng `data/hct.db`. Bản gọn giữ nguyên điểm số, kiểm chứng, lưới và mọi mốc cập nhật mà giao diện cần. Bản đầy đủ trên 200 MB không kèm gói nộp. Nền động mặc định là `assets/bg/bg.gif`; xem [hướng dẫn thay nền](assets/bg/README_assets.md).
+
+## Xem gì trong giao diện?
+
+- **Chương 1 · Bức tranh thị trường:** tổng quan, danh sách mã và chất lượng dữ liệu.
+- **Chương 2 · Câu chuyện một mã:** diễn biến, so sánh mã và các lần cảnh báo.
+- **Chương 3 · Kiểm chứng mô hình:** kết quả cố định của 5 phiên, so sánh cặp, độ nhạy và giới hạn.
+- **Chú giải chỉ số:** giải thích bằng lời đời thường, ví dụ và giờ giao dịch.
+
+**Nên bấm thử:** chọn ngày **23/11/2026 · test**, bấm **Phát**, vào **Danh sách mã** rồi bấm một dòng để mở mã đó; sau cùng mở **Chương 3**. Không cần bật thu thập để xem các phiên đã lưu.
+
+## Dữ liệu
+
+Nguồn thật là **SSI FastConnect v3**, gồm WebSocket và REST. Có 5 phiên **17, 18, 19, 20, 23/11/2026**: ngày **17–19 là train** (huấn luyện), ngày **20 và 23 là test** (kiểm tra ngoài mẫu). Chia theo thời gian, không dùng tương lai để huấn luyện.
+
+`data/raw_v3.db` khoảng **3,2 GB**, **không kèm gói nộp**. Giao diện dùng dữ liệu đã xử lý `hct.db` hoặc bản gọn `hct_demo.db`. Bản gọn chỉ phục vụ xem và giữ mô hình đã lưu; không thay thế dữ liệu thô để làm sạch lại. Kết quả chính thức giữ nguyên ở `out/official_real_20261117_23_01/` (CSV, PNG, báo cáo). Chưa đủ căn cứ nói S hơn các phương án đơn giản; số cụm kiểm tra ít nên khoảng tin cậy chỉ tham khảo.
+
+## Chạy lại kiểm chứng (tùy chọn)
+
+Sau khi chạy nhanh, mở terminal tại thư mục gói. Windows dùng `.venv\Scripts\python`; macOS/Linux thay bằng `.venv/bin/python`.
+
+**Mô phỏng, không cần khóa và không cần raw_v3.db:**
+
+```bat
+.venv\Scripts\python -m hct demo
+```
+
+Lệnh sinh mock → làm sạch → lưới → điểm → kiểm chứng → xuất vào `out/mock/results/`. DB mock ở riêng `out/mock/`, không ghi đè DB thật. Có đối chiếu `fixtures/golden_mock.json`, xuất `golden_check.json`: **420 quan sát train, 231 test, 169 nhãn dương; AUC S ≈ 0,7721**. Khi đã kích hoạt môi trường, lệnh tương đương là `python -m hct demo`. Có thể mất vài phút; đợi `golden: PASS` và lệnh kết thúc.
+
+**Nếu có dữ liệu thô thật**, dựng lại 5 phiên bằng mô hình chính thức đã fit ngày 17–19, không fit lại hoặc chỉnh tham số:
+
+```bat
+.venv\Scripts\python -m hct batch --raw data/raw_v3.db --db data/hct_rebuilt.db --frozen-model data/hct_demo.db
+.venv\Scripts\python -m hct export --db data/hct_rebuilt.db --out out/rebuilt_real
+```
+
+Nếu chỉ có bản đầy đủ, thay `--frozen-model` bằng `data/hct.db`. Batch mở nguồn thô chỉ đọc, giữ kết quả kiểm chứng đã lưu, không chọn kết quả đẹp. Xem [nhật ký kiểm chứng](docs/VERIFICATION_LOG.md).
+
+## Chế độ Trực tiếp và collector (tùy chọn)
+
+Chỉ người có tài khoản và khóa SSI phù hợp mới dùng được nút thu thập. **Không có khóa thì dùng Phát lại; vẫn xem được toàn bộ bài nộp.**
+
+Tự copy `.env.example` thành `.env`, điền **khóa của chính bạn** trên máy mình. Không gửi hoặc đưa `.env` vào gói nộp. Giao diện không đọc khóa; chỉ tiến trình collector tự đọc cấu hình này.
+
+**Cách 1:** chọn Trực tiếp, bấm **Bật** ở thanh điều khiển; bấm **Tắt** để dừng. Nút mờ khi thiếu cấu hình, ngoài 09:00–15:00 UTC+7 hoặc có collector ngoài giao diện đang chạy.
+
+**Cách 2:** chạy collector ở terminal riêng:
+
+```bat
+.venv\Scripts\python -m hct collect --db data/raw_v3.db
+```
+
+Muốn cập nhật điểm đang thu, cần mô hình **cùng nguồn, huấn luyện từ ngày trước**, rồi mở terminal khác:
+
+```bat
+.venv\Scripts\python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30
+```
+
+`live` không tự fit. Nếu dùng bản gọn để khởi đầu, tự sao chép `hct_demo.db` sang một `hct.db` riêng, rồi đặt `HCT_DB=data/hct.db` khi chạy Streamlit; đừng ghi vào DB trong gói gốc. Collector chỉ đọc thị trường, không đặt lệnh; tự dừng 15:00. **Đã kiểm bằng SDK giả, chưa kiểm collector trong repo bằng API thật.**
+
+## Đối chiếu yêu cầu đề
+
+| Yêu cầu | Nằm ở đâu |
 |---|---|
-| `AGENTS.md` | **Bắt đầu từ đây.** Quy tắc, cấu trúc, lệnh, 8 giai đoạn có điều kiện hoàn thành |
-| `docs/01_SRS.md` | Quyết định đã chốt D1–D12, yêu cầu FR/NFR, tiêu chí nghiệm thu AC-1…AC-9 |
-| `docs/02_DATA_SPEC.md` | Sự thật về SSI (có nhãn đã/chưa xác minh), sự kiện chuẩn, quy tắc làm sạch, SQL, lưới thời gian, danh sách "chưa biết" U1–U13 |
-| `docs/03_FINANCE_SPEC.md` | Công thức R, T, D, S, mức, cảnh báo, nhãn, chia dữ liệu, kiểm chứng, số liệu vàng cho mock |
-| `docs/04_UI_SPEC.md` | 3 chương ở thanh bên, hero, tab con một màn hình, truy vấn chỉ đọc, trạng thái lỗi |
-| `fixtures/` | `finance_cases.json` (đáp án tính sẵn), `raw_sample.jsonl` + `raw_sample_context.json` + `expected_clean.json`, `golden_mock.json` |
-| `tools/` | `oracle.py`, `reference_pipeline.py` (đối chiếu), `make_fixtures.py`, `gen_mock.py` (sinh dữ liệu mô phỏng cùng định dạng thật), `inspect_v3.py` (báo cáo từ dữ liệu thật) |
-| `reference/` | `collect_v3.py` (bộ thu SSI v3, **đã chạy thật 17/11**), `snapshot_master.py`, `probe_v3.py` |
-| `.env.example`, `.gitignore`, `requirements.txt` | Mẫu cấu hình |
+| API lõi SSI v3, ba endpoint REST | `hct/sources/ssi.py`: securities theo HOSE, master data, OHLC ngày |
+| WebSocket có lưu trữ | `hct/collector.py`: ghi nguyên văn `raw_messages` trước khi xử lý |
+| 5 phiên | Ô ngày, DB giao diện, kết quả chính thức trong `out/` |
+| UTC+7 | `hct/timeutil.py`, trang Chú giải chỉ số |
+| Chất lượng dữ liệu | Chương 1 → Chất lượng dữ liệu; `hct/data/` |
+| Tái lập | `python -m hct demo`, golden, `tests/test_repro.py` |
+| Không đặt lệnh | Chỉ dùng SSI Auth, Data, Stream; `tests/test_security.py` |
+| Không khóa trong mã | `.env.example` để trống, `tools/audit_secrets.py` |
+| Chia theo thời gian, không nhìn trước | `hct/analytics/split.py`, `tests/test_nolook.py`, báo cáo train/test |
+| Miễn trừ | Chân trang giao diện, đầu README |
 
-## Kiểm tra gói này chạy được (30 giây)
-```
-pip install numpy
-python tools/make_fixtures.py
-python tools/gen_mock.py --db data/mock_raw_v3.db
-python tools/reference_pipeline.py --db data/mock_raw_v3.db --out out.json
-```
-Kết quả phải khớp `fixtures/golden_mock.json` (số liệu vàng, `03` mục 7).
+## Cấu trúc thư mục
 
-## Cấu hình mặc định (`config.yaml`)
-```yaml
-timezone: Asia/Ho_Chi_Minh        # dự phòng UTC+7 cố định
-market: HOSE
-paths: {raw_db: data/raw_v3.db, hct_db: data/hct.db}
-grid: {sessions: [["09:15","11:30"],["13:00","14:30"]], gap_silence_seconds: 90}
-features: {w_minutes: 5, vbar_days: 20, vbar_min_days: 10}
-model:
-  weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
-  observation_slots: ["09:45","10:00","10:15","10:30","10:45","11:00","11:15","13:15","13:30","13:45","14:00","14:15"]
-  band_percentiles: [33, 67]
-  alert_percentile: 10
-  alert_horizon_minutes: 15
-validation:
-  n_train_days: 3
-  n_test_days: 2
-  min_events_per_group: 20
-  bootstrap: {B: 1000, seed: 42, ci: [2.5, 97.5], min_clusters: 20}
-sensitivity: {weights: [[0.3333333,0.3333333,0.3333333],[0.5,0.25,0.25],[0.25,0.5,0.25],[0.25,0.25,0.5]], w_minutes: [3,5,10]}
-cleaning: {reject_out_of_order: true}
-collector: {board: HOSE, stop_at: "15:00", silence_limit_seconds: 90, batch_size: 500, flush_every_seconds: 2.0, rest_min_interval_seconds: 0.3, ohlc_days_back: 45, master_retry_seconds: 300, master_min_rows: 1000}
-label: {state_at: "14:45:30", fallback_rest: false}   # theo giờ sàn; fallback_rest: DEC-1, chưa được người dùng duyệt
+- `hct/`: xử lý, collector, giao diện; vẫn chạy bằng `python -m hct`.
+- `data/`: DB giao diện đã xử lý; không có DB thô trong gói.
+- `config.yaml`, `.streamlit/`: cấu hình nghiệp vụ hiện tại và giao diện.
+- `fixtures/`: dữ liệu mẫu và golden cố định.
+- `tests/`: kiểm thử, SDK giả, AppTest.
+- `tools/`: sinh mock, quét bí mật, tạo DB gọn và đóng gói.
+- `docs/`: đặc tả và nhật ký kiểm chứng.
+- `assets/`, `hct/app/assets/`: nền, logo, phông và hình giao diện.
+- `out/official_real_20261117_23_01/`: bảng, hình, báo cáo chính thức.
+
+## Kiểm thử
+
+```bat
+.venv\Scripts\python -m pytest -q
 ```
 
-## Còn thiếu / chưa biết (không chặn việc viết mã)
-- Khóa SSI v3 **chỉ nằm trên máy người dùng** (`.env`); Codex không có và không cần. Mọi lần kiểm bằng dữ liệu thật do người dùng chạy.
-- Các mục [U] còn mở (U5, U6, U8–U10, U13) trong `docs/02_DATA_SPEC.md` mục 8, chỉ biết được sau khi xem dữ liệu thật (dùng `tools/inspect_v3.py`).
-- **DEC-1** (nhãn dự phòng bằng `daily_ohlc.close`) chờ người dùng quyết.
-- Mọi kết quả từ mock phải gắn nhãn "mô phỏng"; không đưa vào báo cáo như dữ liệu thật.
+Bộ kiểm thử có **303 test**; kết quả chạy được ghi ở nhật ký Giai đoạn 7 và báo cáo đóng gói. Khi giải nén không có Git, chỉ test kiểm tra tệp Git đang theo dõi được bỏ qua; các test bảo mật mã, SDK giả, mock, golden và AppTest vẫn chạy. Không cần khóa thật. Kiểm tra giao diện nhanh, không mở trình duyệt: `run.bat --check` hoặc `./run.sh --check`.
 
-## Hai mức xác minh (dùng trong báo cáo cuối công việc)
-**"đã kiểm bằng giả lập"** (mock, luồng giả, HTTP giả) khác **"đã kiểm bằng dữ liệu thật"**. Chỉ được ghi mức sau khi thật sự chạy với khóa SSI.
+Tạo gói tên mình (cần DB gọn và thư mục kết quả chính thức):
 
-## Giao diện và nền động
+```bat
+.venv\Scripts\python tools/make_submission.py --name MSSV_HoTen
+```
 
-Từ thư mục dự án, chạy `streamlit run hct/app/main.py`. Giao diện có ba
-chương ở sidebar, hero Bull & Bear và tab con. Nền tùy chọn là
-`assets/bg/bg.gif` (mặc định, tốc độ gốc), sau đó `bg.webm` hoặc `bg.mp4`;
-thiếu cả ba dùng gradient. Công tắc **Nền động** ở sidebar. Cấu hình đã bật phục vụ
-tệp tĩnh; nếu Streamlit đang chạy từ trước, Ctrl+C rồi chạy lại lệnh trên.
-Hướng dẫn thay GIF/WebM/MP4 và giới hạn: [README_assets.md](README_assets.md).
+Script lấy các tệp cho phép, quét trước khi nén, giải nén vào thư mục sạch rồi chạy AppTest và toàn bộ pytest. Danh sách tệp, dung lượng, audit và log kiểm tra nằm ở `out/submission/`. Việc giải nén kiểm tra dùng môi trường Python đã cài thư viện; tải thư viện lần đầu vẫn cần Internet trên máy người nhận. Nếu quét FAIL hoặc kiểm tra độc lập lỗi thì gói chưa sẵn sàng. Audit chỉ báo vị trí, không in giá trị; tệp `.env` được phát hiện theo tên mà không mở. Đây là kiểm tra theo mẫu, không bảo đảm phát hiện mọi loại khóa. Xem [ghi chú đóng gói](docs/STAGE_7_PACKAGING.md).
 
-Chương 1 có **Tổng quan**, **Danh sách mã**, **Chất lượng dữ liệu**.
-Mã chưa đủ dữ liệu chỉ xuất hiện trong mục mở rộng phía trên Danh sách mã
-khi có; không có tab riêng. Mục **ⓘ Chú giải chỉ số** ở thanh bên mở trang
-giải thích đầy đủ, rồi quay lại giữ nguyên ngày và mã. Bảng ít dòng tự giãn;
-bảng chất lượng và Chú giải hiển thị đủ dòng bằng cuộn trang thông thường.
-Chú giải chia thành bốn tab: **Chỉ số và trạng thái hàng chờ**, **Cách điểm S
-được tính**, **Các thuật ngữ kiểm chứng**, **Giờ giao dịch và múi giờ**.
+## Lỗi thường gặp
 
-Thanh phát lại dùng chung ngay dưới hero ở cả ba chương: **Phát/Dừng**
-(phím **Ctrl+Space**), lùi/tiến mốc, chọn giờ và tốc độ. Tự dừng ở 14:45;
-bấm **Phát lại từ đầu** để xem lại. Mốc kết thúc này chỉ dùng điểm gần nhất
-đã lưu, không thêm mốc kiểm chứng. Chương 3 làm mờ thanh vì kết quả cố định.
-Trong **Trực tiếp**, nút **Tạm dừng cập nhật** giữ nguyên dữ liệu trên màn
-hình trong bộ nhớ; collector vẫn thu. Bấm **Tiếp tục** để đọc bản mới.
-
-## Chế độ trực tiếp
-
-Chỉ người có khóa SSI v3 mới dùng được thu thập trực tiếp. Tự cấu hình
-`SSI_API_KEY` và `SSI_API_SECRET` trong `.env` tại thư mục dự án; không gửi
-khóa cho Codex. Có hai cách bật collector (chỉ chọn một cách):
-
-1. Chạy tay trong terminal: `python -m hct collect --db data/raw_v3.db`.
-2. Mở Streamlit, chọn **Trực tiếp** ở công tắc góc trên bên phải hero, bấm
-   **Bật** trên thanh điều khiển ngay dưới hero. Nút **Tắt** dừng collector
-   do giao diện quản lý; trạng thái tự cập
-   nhật cùng nhịp 30 giây. Tiến trình chạy riêng, không chặn Streamlit.
-
-Nhóm thu thập chỉ hiện trong Trực tiếp, không nằm ở sidebar. Khi nút bị mờ,
-lý do hiện ngay cạnh: chưa cấu hình khóa, ngoài giờ hoặc có bộ thu khác đang
-chạy. Ô ngày bị khóa vào hôm nay, có dấu ⓘ giải thích. Tạm dừng cập nhật chỉ
-đóng băng dữ liệu đang xem; không thay cho nút Tắt thu thập.
-
-Nút chỉ hoạt động 09:00 đến trước 15:00 (UTC+7), khi có `.env` đủ cấu hình
-và không có collector khác chạy ngoài giao diện. Collector tự dừng từ
-15:00. PID lưu tại `data/.collector.pid`; khóa liên tiến trình chặn bấm lặp
-và nhiều phiên giao diện. Nếu không kiểm tra được tiến trình thì nút bị
-khóa, không khởi chạy thêm. Không xóa PID khi collector còn chạy.
-
-Streamlit không đọc `.env`, không nhận khóa qua tham số hay log. Một tiến
-trình con của lệnh collector kiểm cấu hình và chỉ trả mã thành công/thất
-bại; tiến trình collector chính tự nạp `.env`. Đầu ra con bị bỏ, giao diện
-chỉ hiện trạng thái/thông báo cố định đã làm sạch. Dừng gửi tín hiệu ghi
-nốt hàng đợi; nếu bị treo mới terminate, chờ rồi kill khi cần.
-
-**Collector chỉ ghi raw**, không tự chấm điểm. Để cập nhật `hct.db`, vẫn
-chạy bộ xử lý SQLite ở terminal riêng với mô hình cùng nguồn đã có:
-`python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30`.
-Việc đóng tab trình duyệt không tự dừng collector; dùng nút dừng trước
-khi đóng ứng dụng. Thu thập bằng nút đã kiểm với SDK giả, chưa chạy API thật.
+- **Thiếu/sai Python:** cài Python 3.12–3.13, bật PATH, mở lại terminal rồi chạy lại.
+- **Cổng 8501 bận:** tắt cửa sổ LimitLock cũ bằng Ctrl+C; hoặc chạy `.venv\Scripts\python -m streamlit run hct/app/main.py --server.port 8502`, mở localhost:8502 (đặt `HCT_DB=data/hct_demo.db` nếu dùng bản gọn).
+- **Không thấy dữ liệu:** giải nén đầy đủ `data/`, chạy từ thư mục gói, chọn Phát lại/ngày đã lưu; không cần DB thô.
+- **Nút Bật mờ:** cần khóa của chính bạn và đúng giờ giao dịch; để xem bài nộp, chọn Phát lại.

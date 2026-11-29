@@ -570,3 +570,10 @@ Giai đoạn 3: U4 vẫn chưa quan sát thật. Kiểm giả lập khoảng ng�
   cùng chiều cao; mode tách hàng, sidebar không thu thập, cập nhật chỉ một nơi.
   Gallery: `out/ui_check/collector_toolbar/index.html`; audit: `out/ui_check/UX_AUDIT.md`.
 - Không TODO(decision)/[U] mới. Bước tiếp theo: người dùng mở lại Streamlit.
+
+
+## 29/11/2026 - Stage 7: submission packaging
+
+- [Stage 7 report](STAGE_7_PACKAGING.md): launchers, compact read-only-source DB, safe mock demo, secret audit, allowlisted ZIP and standalone AppTest/pytest.
+- No formulas, thresholds, golden or official real-data results changed. No credential file opened; no real API called.
+- Exact validation logs and file manifest: `out/submission/`.

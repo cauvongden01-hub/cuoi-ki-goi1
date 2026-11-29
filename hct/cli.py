@@ -53,6 +53,10 @@ def main(argv=None):
     cfg = load_config(args.config)
     raw = getattr(args, "raw", None) or Path(cfg["paths"]["raw_db"])
     db = args.db or Path(cfg["paths"]["hct_db"])
+    if args.command == 'demo':
+        # Never let the key-free demo overwrite the real collector/UI databases.
+        raw = args.raw or Path('out/mock/raw.db')
+        db = args.db or Path('out/mock/hct.db')
     try:
         if args.command == 'batch':
             from hct.batch import build_batch
@@ -92,7 +96,12 @@ def main(argv=None):
             from hct.analytics.export import export_database
             export_database(db, args.out or Path("out"))
         else:
-            result = demo(raw, db, args.out or Path("out"), cfg)
+            destination = args.out or Path('out/mock/results')
+            result = demo(raw, db, destination, cfg)
+            from tools.reproduce_mock import check_golden
+            checked = check_golden(result, db, Path(__file__).resolve().parents[1] / 'fixtures/golden_mock.json')
+            (destination / 'golden_check.json').write_text(json.dumps(checked, ensure_ascii=False, indent=2), encoding='utf-8')
+            print(json.dumps(checked, ensure_ascii=False))
             print(result["source"])
             print(result["conclusion"])
         return 0

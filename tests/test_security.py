@@ -61,6 +61,9 @@ def test_mock_config_does_not_load_dotenv(monkeypatch):
 
 def test_git_does_not_track_secret_files_or_databases():
     import subprocess
+    if not (ROOT / '.git').exists():
+        import pytest
+        pytest.skip('Gói nộp không kèm lịch sử Git; kiểm tra mã và audit vẫn chạy.')
     result=subprocess.run(['git','-c',f'safe.directory={ROOT.as_posix()}',
                            'ls-files','-z'],cwd=ROOT,capture_output=True,check=True)
     paths=result.stdout.decode('utf-8').split('\0')

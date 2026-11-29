@@ -6,6 +6,14 @@ data/
 *.db-shm
 __pycache__/
 .venv/
+.venv-*/
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*_backup.db
+*_copy.db
+*_LimitLock.zip
 .pytest_cache/
 out/
 hct/app/static/background-*
