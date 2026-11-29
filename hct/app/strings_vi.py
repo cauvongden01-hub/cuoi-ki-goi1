@@ -1,4 +1,5 @@
 """Vietnamese dashboard copy, labels and formatting templates."""
+from .branding import BRAND
 TEXT = {
     "view_mode": "Chế độ xem", "live_mode": "Trực tiếp", "replay_mode": "Phát lại",
     "replay_speed": "Tốc độ phát lại", "live_empty": "Chưa có dữ liệu trực tiếp cho hôm nay.",
@@ -8,7 +9,7 @@ TEXT = {
     "journey_body_1": "Đi sâu vào một mã để theo dõi hàng chờ và các mốc cảnh báo.",
     "journey_body_2": "Đối chiếu kết quả ngoài mẫu, khoảng tin cậy và giới hạn của mô hình.",
     "metric_note": "Theo bộ lọc · tại mốc đang chọn",
-    "title": "Sức mạnh hàng chờ trần/sàn", "subtitle": "HOSE · Quan sát hàng chờ theo phút",
+    "title": BRAND['official_title'], "subtitle": "HOSE · Quan sát hàng chờ theo phút",
     "source": "DỮ LIỆU MÔ PHỎNG", "unknown_source": "Chưa xác định nguồn dữ liệu",
     "disclaimer": "Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.",
     "missing": "Chưa có dữ liệu. Chạy `python -m hct demo` để tạo dữ liệu mô phỏng.",
@@ -61,7 +62,7 @@ ALERT_COLUMNS = {"n_alert": "Số cảnh báo", "precision_break_15m": "Độ ch
                  "base_rate_non_alert": "Tỷ lệ nền", "mean_lead_min": "Báo trước trung bình (phút)"}
 
 TEXT.update({
-    "brand": "HCT Analytics", "brand_tag": "HÀNH TRÌNH DỮ LIỆU", "navigation": "Hành trình khám phá",
+    "brand": BRAND['name'], "brand_tag": BRAND['tagline'], "navigation": "Hành trình khám phá",
     "hero": "Theo dõi hàng chờ, đọc những thay đổi và kiểm chứng bằng dữ liệu.",
     "chapter_1": "Bức tranh thị trường", "chapter_2": "Câu chuyện một mã", "chapter_3": "Kiểm chứng mô hình",
     "intro_1": "Tại {slot}: {ceil} mã kẹt trần, {floor} mã kẹt sàn trong bộ lọc đang chọn.",

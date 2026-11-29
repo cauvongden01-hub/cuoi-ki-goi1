@@ -24,6 +24,7 @@ from hct.app.editorial import STORIES
 from hct.app.ux import note_html,summary_html,market_sentence,symbol_choices,detail_sentence
 from hct.app.glossary import render_glossary
 from hct.app.collector_panel import empty_live_message
+from hct.app.branding import BRAND,page_title,logo_path,logo_url
 
 SUBTABS={TABS[0]:('Tổng quan','Danh sách mã','Chất lượng dữ liệu'),TABS[1]:('Diễn biến','So sánh mã','Các lần cảnh báo'),TABS[2]:('Kết quả chính','So sánh cặp','Độ nhạy trọng số','Giới hạn')}
 CHAPTER_LABELS=tuple(f'Chương {i} · '+T[f'chapter_{i}'] for i in (1,2,3))
@@ -37,7 +38,9 @@ def open_glossary():
 
 def sidebar():
     with st.sidebar:
-        st.markdown('<div class="hct-brand"><span class="hct-monogram">H</span><div>HCT<small>ANALYTICS</small></div></div><div class="hct-brand-note">Dữ liệu làm nền cho câu chuyện.</div>',unsafe_allow_html=True)
+        url=logo_url()
+        symbol='<img src="'+html.escape(url,quote=True)+'" alt="'+html.escape(BRAND['name'],quote=True)+'">' if url else BRAND['initial']
+        st.markdown('<div class="hct-brand"><span class="hct-monogram">'+symbol+'</span><div>'+html.escape(BRAND['name'])+'<small>'+BRAND['market']+'</small></div></div><div class="hct-brand-note">'+html.escape(BRAND['tagline'])+'</div>',unsafe_allow_html=True)
         st.caption('HÀNH TRÌNH KHÁM PHÁ')
         for index,(chapter,label) in enumerate(zip(TABS,CHAPTER_LABELS)):
             st.button(label,key=f'nav_{index}',on_click=jump,args=(chapter,),width='stretch',help=H['chapter'])
@@ -63,7 +66,7 @@ def journey():
 
 
 def footer():
-    st.markdown('<div class="hct-footer">'+html.escape(T['disclaimer'])+'</div>',unsafe_allow_html=True)
+    st.markdown('<div class="hct-footer">'+html.escape(BRAND['official_title'])+' · '+html.escape(T['disclaimer'])+'</div>',unsafe_allow_html=True)
 
 
 def plot_chart(fig,note,key,height):
@@ -109,10 +112,9 @@ def header(path,dates,source,splits,cfg):
             direct=mode_controls(path)
         glossary=st.session_state.get('chapter')==GLOSSARY
         story=STORIES[TABS.index(st.session_state.get('chapter',TABS[0]))] if not glossary else None
-        title=GLOSSARY if glossary else T['title']
-        kicker='HIỂU CÁC CON SỐ' if glossary else 'CHƯƠNG '+story['step']
-        lead='Tra nghĩa ngay tại đây, rồi trở về đúng ngày và mã đang xem.' if glossary else story['lead']
-        st.markdown('<div class="hct-hero"><div class="hct-kicker">HCT ANALYTICS · HOSE <span>'+kicker+'</span></div><h1>'+html.escape(title)+'</h1><p>'+html.escape(lead)+'</p></div>',unsafe_allow_html=True)
+        kicker=GLOSSARY.upper() if glossary else 'CHƯƠNG '+story['step']
+        narrative='' if glossary else '<div class="hct-hero-story">'+html.escape(story['lead'])+'</div>'
+        st.markdown('<div class="hct-hero"><div class="hct-kicker">'+BRAND['name'].upper()+' · '+BRAND['market']+' <span>'+kicker+'</span></div><h1>'+html.escape(BRAND['name'])+'</h1><p class="hct-brand-tagline">'+html.escape(BRAND['tagline'])+'</p>'+narrative+'</div>',unsafe_allow_html=True)
         with st.container(key='hero_controls'):
             controls=st.columns([1.1,1.1,.7] if direct else [1.1,1.1,.7,1.5],gap='small',vertical_alignment='center')
             badge,date,refresh=controls[:3]
@@ -404,7 +406,8 @@ def render(path,cfg):
 
 
 def main():
-    st.set_page_config(page_title=T['title'],page_icon='◈',layout='wide',initial_sidebar_state='expanded')
+    icon=logo_path()
+    st.set_page_config(page_title=page_title(),page_icon=str(icon) if icon else '🔒',layout='wide',initial_sidebar_state='expanded')
     try:
         cfg=load_config(); path=Path(os.environ.get('HCT_DB',ROOT/cfg['paths']['hct_db']))
         if path.name=='hct_official.db' and path.parent.name.startswith('official_real_'): path=ROOT/cfg['paths']['hct_db']

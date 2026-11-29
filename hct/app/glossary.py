@@ -4,6 +4,7 @@ import math
 import streamlit as st
 from .help_texts import HELP,GLOSSARY_TERMS
 from .ux import note_html
+from .branding import BRAND
 
 GLOSSARY_TABS=('Chỉ số và trạng thái hàng chờ','Cách điểm S được tính','Các thuật ngữ kiểm chứng','Giờ giao dịch và múi giờ')
 
@@ -28,6 +29,7 @@ def terms_html(keys,kind):
 
 def render_glossary(params,cfg):
     with st.container(key='glossary_content'):
+        st.caption('Đề tài: '+BRAND['official_title'])
         tabs=st.tabs(GLOSSARY_TABS,key='glossary_view',on_change='rerun')
         examples='Ví dụ trong bảng chỉ để giải thích, không phải số liệu của mã đang xem.'
         with tabs[0]:

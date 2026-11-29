@@ -1,4 +1,4 @@
-# Gói tài liệu cho Codex — "Sức mạnh hàng chờ trần/sàn" (HOSE)
+# LimitLock — Sức bền của hàng chờ
 
 Giao diện 28/11: **Be Vietnam Pro** cục bộ, tím-kem, hero Bull & Bear,
 ba chương ở thanh bên và tab con có câu tóm tắt từ dữ liệu, giải thích

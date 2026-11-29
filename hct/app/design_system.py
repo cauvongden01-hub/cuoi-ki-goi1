@@ -19,6 +19,7 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 [data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"]{display:none;}
 .hct-brand{display:flex;align-items:center;gap:12px;color:#fff;font-size:1.9rem;font-weight:700;line-height:1.2;letter-spacing:.02em;padding:0 4px 8px;}
 .hct-monogram{display:flex;align-items:center;justify-content:center;width:40px;height:46px;flex-shrink:0;font-size:1.7rem;font-style:italic;color:#dbc18d;border:1px solid #7a6a56;border-radius:5px;}
+.hct-monogram img{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box;}
 .hct-brand small{display:block;font-size:12px;letter-spacing:.22em;line-height:2;color:#c4b9d0;}
 .hct-brand-note{font-size:12px;line-height:1.6;color:#aaa0b8;padding:0 4px 24px;}
 [data-testid="stSidebar"] .stMarkdown div:has(>.hct-brand){margin-bottom:0!important;}
@@ -47,6 +48,8 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 .hct-kicker span{padding-left:18px;border-left:1px solid #d9cedf;color:#7352a3;}
 .hct-hero h1{font-size:clamp(30px,2.4vw,42px)!important;max-width:760px;line-height:1.32!important;}
 .hct-hero p{font-size:14px;line-height:1.6;color:#514562;max-width:680px;margin:10px 0 0;}
+.hct-hero .hct-brand-tagline{font-size:21px;line-height:1.4;font-weight:600;color:#60457e;margin-top:8px;}
+.hct-hero-story{font-size:13px;line-height:1.5;color:#62566c;margin-top:8px;}
 .hct-folio{position:absolute;right:32px;top:64px;font-size:6.5rem;line-height:1;font-weight:300;color:#5d477c13;letter-spacing:-.08em;pointer-events:none;}
 .st-key-hero_controls{position:absolute!important;bottom:18px;left:24px;right:24px;width:auto!important;max-width:none;}
 .st-key-hero_controls [data-testid="stHorizontalBlock"]{gap:10px!important;}
