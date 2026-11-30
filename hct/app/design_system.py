@@ -159,7 +159,7 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 .st-key-transport_bar [data-testid="stElementContainer"]:has(.hct-transport-fixed){position:absolute!important;bottom:2px;left:0;right:0;height:16px!important;pointer-events:none;}
 .st-key-transport_bar:has(.hct-transport-fixed) [data-testid="stHorizontalBlock"]{opacity:.55;transform:translateY(-7px);}
 @media(max-width:1000px){.st-key-transport_bar{height:auto;min-height:72px;}.st-key-transport_bar [data-testid="stHorizontalBlock"]{flex-wrap:wrap;}.st-key-transport_bar [data-testid="stColumn"]{min-width:52px!important;}}
-.st-key-hero_shell>[data-testid="stLayoutWrapper"]:has(>.st-key-hero_mode){position:absolute!important;right:24px;top:20px;width:280px!important;z-index:5;}
+.st-key-hero_shell>[data-testid="stLayoutWrapper"]:has(>.st-key-hero_mode){position:absolute!important;right:clamp(280px,24%,420px);top:12px;width:280px!important;z-index:5;}
 .st-key-hero_mode{min-height:40px!important;}
 .st-key-hero_mode button{height:40px!important;min-height:40px!important;border-color:#d5c7e3!important;background:#fffcf7;color:#60457f;}
 .st-key-hero_mode button[aria-checked="true"]{background:#7352a3!important;color:#fff!important;font-weight:700;}
@@ -175,5 +175,6 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 .st-key-transport_live_row [data-testid="stCaptionContainer"] p{font-size:12px;line-height:1.4;margin:0;color:#6b5d73;}
 .st-key-transport_bar:has(.hct-transport-fixed):has(.hct-transport-live) [data-testid="stHorizontalBlock"]{opacity:1;}
 .hct-live-warning{padding:10px 16px;border:1px solid #ebd8b5;border-radius:var(--hct-radius);background:#fff4df;color:#8d6131;font-size:13px;}
+@media(max-width:1100px){.st-key-hero_shell>[data-testid="stLayoutWrapper"]:has(>.st-key-hero_mode){right:24px;}}
 @media(max-width:900px){.st-key-hero_shell>[data-testid="stLayoutWrapper"]:has(>.st-key-hero_mode){width:240px!important;}.hct-kicker{max-width:55%;}.st-key-transport_bar:has(.st-key-transport_live_row){height:auto;}}
 </style>"""
