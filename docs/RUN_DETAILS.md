@@ -4,8 +4,9 @@
 
 ## Môi trường và dữ liệu đi kèm
 
-- Python 3.12–3.13; đã kiểm thử trên Windows/Python 3.13. Có `run.sh` cho macOS/Linux nhưng chưa kiểm thực tế trên hai hệ điều hành này.
-- Bộ chạy tự tạo `.venv`, cài `requirements.txt` lần đầu và bỏ qua nếu đã hoàn tất, requirements không đổi. Lần đầu cần Internet.
+- Không cần cài Python trước. Bộ chạy tìm Python 3.12–3.13 phù hợp (64-bit), ưu tiên môi trường đã tạo; bỏ qua phiên bản sai hoặc lối tắt Microsoft Store. Đã kiểm thử trên Windows; script macOS/Linux chưa kiểm thực tế trên hai hệ điều hành đó.
+- Nếu thiếu, bộ chạy dùng trình cài [uv của Astral](https://docs.astral.sh/uv/getting-started/installation/) để tải Python 3.13 riêng vào `.runtime/python/`. uv ở `.runtime/uv/`; không sửa PATH, cấu hình shell hoặc đăng ký Python toàn máy. Xem [cơ chế Python do uv quản lý](https://docs.astral.sh/uv/concepts/python-versions/).
+- Bộ chạy tạo `.venv`, luôn chạy pip kiểm tra/cài `requirements.txt` trước khi mở Streamlit; thư viện đã đáp ứng sẽ không cài lại. Môi trường cũ hỏng hoặc sai phiên bản được đổi tên thành bản sao `.venv-old-*` trước khi tạo lại; không xóa bản cũ. `.runtime/` và `.venv` không vào Git hoặc gói nộp. Lần đầu cần Internet, quyền ghi thư mục; macOS/Linux cần curl hoặc wget để tải nếu chưa có Python.
 - Bộ chạy ưu tiên `data/hct_demo.db`, nếu không có thì dùng `data/hct.db`. Bản đầy đủ 626.413.568 byte vượt 200 MB nên gói nộp dùng bản gọn 52.645.888 byte, giữ nguyên dữ liệu mà giao diện cần.
 - Bản gọn không dùng để tái dựng lưới lịch sử. Giữ DB đầy đủ ngoài gói; dữ liệu thô `data/raw_v3.db` khoảng 3,2 GB không kèm gói.
 - Nền mặc định là `assets/bg/bg.gif`; xem [cách thay nền](../assets/bg/README_assets.md).
@@ -166,4 +167,4 @@ macOS/Linux:
 
 Hai lệnh độc lập: chỉ chạy lệnh thứ hai khi muốn tạo gói. Cần DB giao diện và bộ kết quả chính thức. Script quét trước khi nén, giải nén sạch, chạy AppTest và pytest; kết quả ở `out/submission/`. Khi không có Git, chỉ test tệp Git đang theo dõi được bỏ qua. Audit chỉ báo vị trí nghi vấn, không in giá trị và không mở `.env`; đây là kiểm tra theo mẫu, không bảo đảm tìm mọi loại khóa. Xem [ghi chú đóng gói](STAGE_7_PACKAGING.md).
 
-Lượt test gần nhất trên mã nguồn đạt **314 passed**. Nếu thư mục tạm mặc định thiếu dung lượng, chuyển TEMP/TMP và thư mục tạm SQLite sang ổ còn chỗ trước khi chạy; không cần thay đổi mã hay dữ liệu.
+Lượt chạy toàn bộ gần nhất trên mã nguồn đạt **314 passed**. Nếu thư mục tạm mặc định thiếu dung lượng, chuyển TEMP/TMP và thư mục tạm SQLite sang ổ còn chỗ trước khi chạy; không cần thay đổi mã hay dữ liệu.

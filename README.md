@@ -12,9 +12,9 @@ Theo dõi hàng chờ trên HOSE và kiểm chứng điểm số — đề tài 
 
 > **Xem được ngay với dữ liệu có sẵn. Không cần khóa SSI, không cần dữ liệu thô.**
 
-**Bước 1:** Cài [Python 3.12–3.13](https://www.python.org/downloads/) — khuyên dùng **3.13**. Trên Windows, chọn **Add Python to PATH**.
+**Bước 1:** Giải nén toàn bộ gói vào thư mục có quyền ghi. **Không cần cài Python trước.**
 
-**Bước 2:** Giải nén toàn bộ gói, **bấm đúp `run.bat`**. Hoặc mở PowerShell tại thư mục dự án và chạy:
+**Bước 2:** **Bấm đúp `run.bat`**. Hoặc mở PowerShell tại thư mục dự án và chạy:
 
 ```powershell
 .\run.bat
@@ -31,7 +31,7 @@ chmod +x run.sh && ./run.sh
 
 </details>
 
-Lần đầu cần Internet để tự cài thư viện; lần sau bỏ qua nếu đã cài xong và requirements không đổi. Bộ chạy ưu tiên `data/hct_demo.db`, nếu không có thì dùng `data/hct.db`.
+Bộ chạy hiện 3 bước: **Python → kiểm tra/cài requirements.txt → Streamlit**. Thiếu Python sẽ tự tải bản 3.13 vào `.runtime/`; thư viện đã có không cài lại. Lần đầu cần Internet. DB ưu tiên `data/hct_demo.db`, nếu không có thì dùng `data/hct.db`.
 
 ## Mục lục
 
@@ -127,7 +127,7 @@ Trong Trực tiếp, nút **Bật/Tắt** điều khiển bộ thu; Bật cần 
 
 ## Kiểm thử
 
-Lượt chạy gần nhất: **314 test xanh**, gồm mock/golden, tái lập, AppTest và SDK giả. Lệnh Windows:
+Lượt chạy toàn bộ gần nhất: **314 test xanh**, gồm mock/golden, tái lập, AppTest và SDK giả. Lệnh Windows:
 
 ```bat
 .venv\Scripts\python -m pytest -q
@@ -139,12 +139,12 @@ Không cần khóa thật. Bản không có Git bỏ qua riêng test tệp Git �
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| Không mở được | Thiếu/sai Python hoặc chưa bật PATH. | Cài Python 3.12–3.13, bật PATH rồi mở lại terminal. |
+| Không tải/mở được | Mất mạng hoặc thư mục không cho ghi. | Kiểm tra Internet, giải nén vào thư mục có quyền ghi rồi chạy lại; xem [hướng dẫn](docs/RUN_DETAILS.md). |
 | Cổng 8501 bận | Ứng dụng khác đang dùng cổng. | Ctrl+C tắt bản cũ hoặc [dùng cổng 8502](docs/RUN_DETAILS.md#khi-cổng-8501-đang-được-sử-dụng). |
 | Không thấy dữ liệu | Thiếu `data/` hoặc ngày Trực tiếp chưa có tin. | Giải nén đầy đủ, chọn Phát lại và ngày đã lưu. |
 | Nút Bật mờ | Thiếu cấu hình, cuối tuần/ngoài giờ hoặc có bộ thu khác. | Đọc lý do cạnh nút; để xem bài, chọn Phát lại. |
 
 ---
-**Tác giả — MSSV:** __________ · **Họ tên:** __________
+**Tác giả — MSSV:** K244141648 · **Họ tên:** Lê Anh Thư
 
 *Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.*

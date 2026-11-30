@@ -1,18 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-where py >nul 2>nul
-if not errorlevel 1 (
-    py -3 tools\bootstrap.py %*
-    if errorlevel 1 pause
-    exit /b
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\launch.ps1" %*
+if errorlevel 1 (
+    echo Chưa mở được LimitLock. Xem thông báo phía trên rồi chạy lại.
+    pause
+    exit /b 1
 )
-where python >nul 2>nul
-if not errorlevel 1 (
-    python tools\bootstrap.py %*
-    if errorlevel 1 pause
-    exit /b
-)
-echo Chưa tìm thấy Python. Hãy cài Python 3.13 từ https://www.python.org/downloads/ và chọn Add Python to PATH.
-pause
-exit /b 1
+exit /b 0

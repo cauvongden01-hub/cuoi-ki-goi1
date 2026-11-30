@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 TEXT = {'.py', '.md', '.txt', '.json', '.jsonl', '.yaml', '.yml', '.toml', '.csv',
-        '.ini', '.cfg', '.bat', '.sh', '.html', '.css', '.js', '.example', '.log'}
+        '.ini', '.cfg', '.bat', '.sh', '.ps1', '.html', '.css', '.js', '.example', '.log'}
 SKIP = {'.git', '.venv', '__pycache__', '.pytest_cache', 'node_modules'}
 QUOTED = re.compile(r'''["']([A-Za-z0-9_+/=.!:-]{20,})["']''')
 ASSIGN = re.compile(r'''(?i)(?:consumer(?:_id|_secret)?|secret|api[_-]?key|token|password|authorization)\s*["']?\s*[:=]\s*["']([^"'\r\n]+)["']''')

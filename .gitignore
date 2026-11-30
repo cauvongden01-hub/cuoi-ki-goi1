@@ -6,6 +6,7 @@ data/
 *.db-shm
 __pycache__/
 .venv/
+.runtime/
 .venv-*/
 .env.*
 !.env.example

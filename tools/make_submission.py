@@ -15,10 +15,10 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from audit_secrets import audit
 
 ROOT_FILES = {'README.md', 'README_assets.md', 'AGENTS.md', 'requirements.txt',
-              'config.yaml', '.env.example', '.gitignore', 'run.bat', 'run.sh'}
+              'config.yaml', '.env.example', '.gitignore', '.gitattributes', 'run.bat', 'run.sh'}
 TOOLS = {'gen_mock.py', 'make_fixtures.py', 'oracle.py', 'reference_pipeline.py',
          'audit_secrets.py', 'make_submission.py', 'compact_db.py', 'bootstrap.py',
-         'check_submission.py', 'reproduce_mock.py'}
+         'check_submission.py', 'reproduce_mock.py', 'launch.ps1'}
 
 
 def payload(root):
