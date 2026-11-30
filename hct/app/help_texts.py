@@ -68,6 +68,8 @@ CHART_NOTES = {
 
 
 def column_help(label):
+    if label=='Tỷ lệ hàng chờ vỡ trong 15 phút sau cảnh báo':
+        return 'Trong các lần có cảnh báo, bao nhiêu phần trăm hàng chờ rời trần/sàn trong 15 phút tiếp theo.'
     return HELP[COLUMN_HELP.get(label,'generic')]
 
 

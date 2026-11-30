@@ -68,8 +68,10 @@ def table_style(frame, *, low=None, high=None, selected=(), best=False):
         try:
             if column in ('Giá trị','Số quan sát','Số cụm','Số cảnh báo','Cửa sổ (phút)') and isinstance(value,(int,float)) and float(value).is_integer():
                 return f'{value:,.0f}'
-            if column in ('Độ chính xác vỡ trong 15 phút','Tỷ lệ nền'):
-                return f'{value:.1%}'
+            if column in ('Độ chính xác vỡ trong 15 phút','Tỷ lệ hàng chờ vỡ trong 15 phút sau cảnh báo','Tỷ lệ nền'):
+                return f'{value:.1%}'.replace('.',',')
+            if column=='Báo trước trung bình (phút)':
+                return f'{value:.1f} phút'.replace('.',',')
             return pattern.format(value)
         except (ValueError,TypeError):
             return str(value)

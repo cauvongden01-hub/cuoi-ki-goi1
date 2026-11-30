@@ -1,6 +1,6 @@
 """Optional, explicit collector controls; Streamlit never opens dotenv."""
 import streamlit as st
-from .collector_control import Controller,MISSING,OUTSIDE,EXTERNAL,FAILURE
+from .collector_control import Controller,MISSING,OUTSIDE,WEEKEND,EXTERNAL,FAILURE
 from .help_texts import HELP
 from .strings_vi import TEXT
 
@@ -9,6 +9,7 @@ def reason_text(status):
     reason=status.get('reason')
     known={MISSING:'Máy này chưa cấu hình khóa; dùng chế độ Phát lại',
            OUTSIDE:'Ngoài giờ giao dịch (09:00–15:00, UTC+7)',
+           WEEKEND:WEEKEND,
            EXTERNAL:'Đã có bộ thu khác đang chạy ngoài giao diện'}
     if reason: return known.get(reason,'Chưa kiểm tra được bộ thu trên máy này')
     if status.get('message'):
@@ -18,7 +19,7 @@ def reason_text(status):
 
 def empty_live_message(status=None):
     status=status or st.session_state.get('collector_ui_status',{})
-    hint=('Bấm Bật ở thanh phía trên để bắt đầu thu dữ liệu' if status.get('can_start') and status.get('state')=='Đã dừng'
+    hint=('Bấm Bật ở thanh phía trên để bắt đầu thu dữ liệu' if status.get('can_start') and not status.get('can_stop')
           else 'Chọn Phát lại để xem các phiên đã lưu.')
     return TEXT['live_empty']+' '+hint
 

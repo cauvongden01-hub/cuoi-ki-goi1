@@ -17,7 +17,7 @@ from hct.app.interaction import apply_pending,select_row,filter_scores,preview_w
 from hct.app.tables import render_table
 from hct.app.views import (present_scores,quality_frame,fallback_scores,metric_table,distribution,chart_series,comparison_chart,auc_chart,sensitivity_chart)
 from hct.app.validation_view import render_metrics,cluster_warning,paired_frame,main_conclusion
-from hct.app.tab_views import alert_history,paired_chart
+from hct.app.tab_views import alert_history,paired_chart,hide_empty_columns,comparison_defaults
 from hct.app.background import background_html
 from hct.app.interaction import jump,continue_to
 from hct.app.editorial import STORIES
@@ -240,7 +240,7 @@ def detail(daily,grid,params,cfg):
                 col.button('Xem '+suggestion,key='suggest_'+suggestion,on_click=queue_symbol,args=(suggestion,),help=H['symbol'])
         else: plot_chart(mark_cursor(chart_series(merged,params.get('q33'),params.get('q67')),day,st.session_state['moment']),'story','symbol_story',310)
     with tabs[1]:
-        st.session_state.setdefault('compare_symbols',[symbol])
+        st.session_state.setdefault('compare_symbols',comparison_defaults(daily,grid,st.session_state['moment']) or [symbol])
         st.session_state['compare_symbols']=[s for s in st.session_state['compare_symbols'] if s in symbols][:3]
         if day_changed and not st.session_state['compare_symbols']:
             st.session_state['compare_symbols']=[symbol]
@@ -253,7 +253,8 @@ def detail(daily,grid,params,cfg):
         else: st.info('Chọn ít nhất một mã để so sánh.')
     with tabs[2]:
         alerts=alert_history(merged,cfg['model']['alert_horizon_minutes'])
-        render_table(alerts,height=240,note='alerts'); download(alerts,'Các lần cảnh báo','symbol_alerts')
+        render_table(hide_empty_columns(alerts,('Phút rời biên','Ghi chú')),note='alerts')
+        download(alerts,'Các lần cảnh báo','symbol_alerts')
 
 
 def experiment(filtered,evaluation):
@@ -271,6 +272,7 @@ def experiment(filtered,evaluation):
     with right:
         if evaluation and evaluation.get('sensitivity'):
             plot_chart(sensitivity_chart(evaluation['sensitivity']),'sensitivity','sensitivity_chart',300)
+            st.caption('Trục bắt đầu từ 0,8 để nhìn rõ khác biệt; giá trị AUC không thay đổi.')
             with official_export: download(pd.DataFrame(evaluation['sensitivity']),'Độ nhạy đã lưu','sensitivity')
         else: st.info('Chưa có kết quả độ nhạy đã lưu.')
 
@@ -288,6 +290,8 @@ def validation(path,params,cfg,filtered):
     official_s=next((m for m in all_methods if m['name']=='S'),{})
     intro=f"Đối chiếu trên {official_s.get('n_events',0)} quan sát kiểm tra, từ {official_s.get('n_clusters',0)} nhóm mã × ngày; không tính lại mô hình."
     with tabs[0]:
+        conclusion=('Toàn mẫu kiểm tra: ' if st.session_state.get('validation_scope','all')!='all' else '')+main_conclusion(evaluation,paired)
+        st.markdown('<div class="hct-conclusion" role="note" style="font-size:1.15rem;font-weight:700;padding:16px 20px;background:#eee6f6;border:1px solid #d6c5e6;border-radius:16px;margin-bottom:16px">'+html.escape(conclusion)+'</div>',unsafe_allow_html=True)
         intro_col,scope_col,export_col=st.columns([2.8,1.2,1.1],vertical_alignment='center')
         intro_area=intro_col.empty()
         scopes=['all']+[s for s in evaluation['groups'] if s!='all']
@@ -301,15 +305,14 @@ def validation(path,params,cfg,filtered):
             warning=cluster_warning(methods,cfg['validation']['bootstrap']['min_clusters'])
             if warning: st.warning(warning)
             render_metrics(metric_table(methods),methods,cfg['validation']['bootstrap']['min_clusters'])
-            conclusion=('Toàn mẫu kiểm tra: ' if scope!='all' else '')+main_conclusion(evaluation,paired)
-            st.markdown('<p class="hct-conclusion">'+html.escape(conclusion)+'</p>',unsafe_allow_html=True)
         with right: plot_chart(auc_chart(methods),'auc','group_auc',300)
     with tabs[1]:
         st.markdown(summary_html(f"Có {len(paired)} phép so sánh S với các cách đơn giản; khoảng chứa 0 nghĩa là chưa phân biệt được."),unsafe_allow_html=True)
         st.caption('Bổ sung, thêm sau khi đã thấy kết quả · toàn bộ tập kiểm tra.')
         if paired:
+            st.caption(f"Bootstrap {paired[0]['B']:,} lần, seed {paired[0]['seed']}".replace(',','.'))
             left,right=st.columns([1.1,1],gap='large')
-            with left: render_table(paired_frame(paired),height=200,note='paired'); download(pd.DataFrame(paired),'So sánh cặp','paired')
+            with left: render_table(paired_frame(paired),note='paired'); download(pd.DataFrame(paired),'So sánh cặp','paired')
             with right: plot_chart(paired_chart(paired),'paired','paired_auc',300)
         else: st.info('Chưa có bảng so sánh cặp đã lưu khớp nguồn, mô hình và tập kiểm tra này.')
     with tabs[2]:
@@ -327,7 +330,7 @@ def validation(path,params,cfg,filtered):
         with b:
             st.subheader('Đọc kết quả có chừng mực')
             st.caption('Ít nhóm mã × ngày làm kết quả chưa chắc. Mẫu nghiêng về một phía thì không suy rộng sang phía kia. Nhãn dựa vào hàng chờ lúc 14:45:30, không suy từ giá đóng cửa (DEC-1).')
-            render_table(pd.DataFrame([evaluation['alert']]).rename(columns={'n_alert':'Số cảnh báo','precision_break_15m':'Độ chính xác vỡ trong 15 phút','base_rate_non_alert':'Tỷ lệ nền','mean_lead_min':'Báo trước trung bình (phút)','note':'Ghi chú'}),height=100)
+            render_table(pd.DataFrame([evaluation['alert']]).rename(columns={'n_alert':'Số cảnh báo','precision_break_15m':'Tỷ lệ hàng chờ vỡ trong 15 phút sau cảnh báo','base_rate_non_alert':'Tỷ lệ nền','mean_lead_min':'Báo trước trung bình (phút)','note':'Ghi chú'}))
 
 
 def data_quality(quality,stamp=None):

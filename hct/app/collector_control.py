@@ -10,11 +10,12 @@ import sys
 import threading
 import time
 
-from hct.timeutil import now_vietnam
+from hct.timeutil import now_vietnam, vietnam_tz
 
 ROOT=Path(__file__).resolve().parents[2]
 MISSING='Chưa có cấu hình khóa, hãy dùng chế độ Phát lại'
 OUTSIDE='Ngoài giờ thu thập (09:00–15:00, UTC+7).'
+WEEKEND='Hôm nay sàn đóng cửa (cuối tuần)'
 EXTERNAL='Đã có collector khác đang chạy ngoài giao diện.'
 FAILURE='Không thể thu thập. Hãy kiểm tra kết nối và cấu hình collector.'
 _children={}
@@ -152,11 +153,14 @@ class Controller:
         external=self.backend.inventory(self.root)-({pid} if alive else set())
         state='Lỗi' if self.failed or self.error_file.exists() else 'Đang chạy' if alive or external else 'Đã dừng'
         if alive and self._state()=='error': state='Lỗi'
-        reason=EXTERNAL if external else OUTSIDE if not dtime(9)<=self.clock().time()<dtime(15) else None
+        now=self.clock()
+        now=now.replace(tzinfo=vietnam_tz()) if now.tzinfo is None else now.astimezone(vietnam_tz())
+        reason=(WEEKEND if now.weekday()>=5 else EXTERNAL if external else
+                OUTSIDE if not dtime(9)<=now.time()<dtime(15) else None)
         if reason is None and not alive:
             if not (self.root/'.env').is_file() or not self.backend.configured(self.root): reason=MISSING
         return dict(state=state,reason=reason,can_start=not alive and reason is None,
-                    can_stop=alive and not external and reason!=OUTSIDE and not self.stop_file.exists(),
+                    can_stop=alive and not external and dtime(9)<=now.time()<dtime(15) and not self.stop_file.exists(),
                     message=FAILURE if state=='Lỗi' else 'Đang dừng thu thập…' if alive and self.stop_file.exists() else '')
 
     def status(self):

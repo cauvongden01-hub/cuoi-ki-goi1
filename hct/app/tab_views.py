@@ -4,6 +4,18 @@ import plotly.graph_objects as go
 from .palette import chart_theme,COLORS
 
 
+def hide_empty_columns(frame, columns):
+    """Hide only empty display columns; the exported source stays intact."""
+    empty=lambda value: pd.isna(value) or str(value).strip().lower() in ('—','','none','nan')
+    return frame.drop(columns=[column for column in columns if column in frame and frame[column].map(empty).all()])
+
+
+def comparison_defaults(daily, grid, moment):
+    locked=grid[(grid['slot']==moment)&grid['state'].isin(['CEIL','FLOOR'])]
+    ranked=locked[['symbol']].merge(daily[daily['slot']==moment][['symbol','s','d']],on='symbol',how='left')
+    return ranked.sort_values(['s','d','symbol'],ascending=[False,False,True],na_position='last')['symbol'].drop_duplicates().head(3).tolist()
+
+
 def alert_history(frame,horizon):
     rows=[]
     sequence=frame.sort_values('slot').to_dict('records')

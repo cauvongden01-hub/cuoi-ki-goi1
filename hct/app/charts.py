@@ -119,7 +119,7 @@ def comparison_chart(frame, symbols):
 
 def auc_chart(methods):
     fig=make_subplots(rows=1,cols=2,subplot_titles=('AUC','Brier'),horizontal_spacing=.16)
-    palette={'S':COLORS['CEIL'],'raw_Q':'#60A195','imbalance3':COLORS['FLOOR'],'logit_RTD':'#AC8BBF'}
+    palette={'S':'#5B3294','raw_Q':'#78939B','imbalance3':'#95A6AE','logit_RTD':'#B1BEC4'}
     for col,metric in enumerate(('auc','brier'),1):
         for index,method in enumerate(methods):
             value=method[metric]
@@ -150,11 +150,20 @@ def auc_chart(methods):
 
 def sensitivity_chart(variants):
     fig=go.Figure()
+    labels=[]
+    for variant in variants:
+        if variant['name'].startswith('window:'):
+            labels.append(f"Cửa sổ {variant['w_minutes']} phút")
+        else:
+            weights=variant['weights']
+            labels.append('Cân bằng 1/3-1/3-1/3' if max(weights)-min(weights)<1e-6 else
+                          'Ưu tiên '+('R','T','D')[max(range(3),key=lambda i:weights[i])])
     for key,label,color in (('auc','S',COLORS['CEIL']),('raw_Q_auc','raw_Q','#60A195')):
-        fig.add_trace(go.Scatter(x=[v['name'] for v in variants],y=[v.get(key) for v in variants],mode='lines+markers',
+        fig.add_trace(go.Scatter(x=labels,y=[v.get(key) for v in variants],mode='lines+markers',
             name=label,line={'color':color,'width':2},marker={'size':8},connectgaps=False,
             customdata=[[str(v['weights']),v['w_minutes'],v['n_events']] for v in variants],
             hovertemplate='AUC: %{y:.4f}<br>R/T/D: %{customdata[0]}<br>w: %{customdata[1]} phút<br>N: %{customdata[2]}<extra>%{fullData.name}</extra>'))
     chart_theme(fig,height=350)
-    fig.update_layout(xaxis_title='Biến thể đã định trước',yaxis_title='AUC · tập kiểm tra',yaxis_range=[0,1.05])
+    fig.update_layout(xaxis_title='Cấu hình đã kiểm',yaxis_title='AUC · tập kiểm tra',yaxis_range=[.8,1.0])
+    fig.update_xaxes(tickangle=-25,automargin=True)
     return fig

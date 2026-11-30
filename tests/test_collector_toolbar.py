@@ -44,7 +44,7 @@ def test_live_toolbar_real_gates_and_clean_copy(setup,tmp_path,monkeypatch,case,
     if reason: assert any(reason in c.value for c in app.caption)
     text=' '.join(e.value for kind in ('caption','markdown','info','warning','error') for e in app.get(kind))
     assert 'FAKE-SENSITIVE' not in text and str(tmp_path) not in text
-    assert ('Bấm Bật ở thanh phía trên' in text)==(case=='stopped')
+    assert ('Bấm Bật ở thanh phía trên' in text)==start
     app.button(key='nav_1').click().run()
     assert not app.exception and not app.error
     assert any(TEXT['live_empty'] in item.value for item in app.info)

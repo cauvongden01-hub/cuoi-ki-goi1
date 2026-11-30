@@ -68,7 +68,7 @@ def paired_frame(rows):
         'Hiệu AUC':row['delta_auc'],
         'Khoảng tin cậy 95%':f"[{row['ci_low']:.3f} – {row['ci_high']:.3f}]".replace('.',',')
             if pd.notna(row['ci_low']) and pd.notna(row['ci_high']) else '—',
-        'Số cụm':row['n_clusters'],'B':row['B'],'Seed':row['seed']} for row in rows])
+        'Số cụm':row['n_clusters']} for row in rows])
 
 
 def main_conclusion(evaluation, paired):
