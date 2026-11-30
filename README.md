@@ -1,137 +1,142 @@
 # LimitLock — Sức bền của hàng chờ
 
-**Mục lục:** [Giới thiệu](#limitlock-là-gì) · [Chạy nhanh](#chạy-nhanh) · [Giao diện](#xem-gì-trong-giao-diện) · [Dữ liệu](#dữ-liệu) · [Chạy lại](#chạy-lại-kiểm-chứng-tùy-chọn) · [Trực tiếp](#chế-độ-trực-tiếp-và-collector-tùy-chọn) · [Đối chiếu đề](#đối-chiếu-yêu-cầu-đề) · [Thư mục](#cấu-trúc-thư-mục) · [Kiểm thử](#kiểm-thử) · [Lỗi](#lỗi-thường-gặp)
+Ứng dụng theo dõi hàng chờ trên HOSE và kiểm chứng điểm số, thuộc đề tài **“Sức mạnh hàng chờ trần/sàn”**.
 
-## LimitLock là gì?
+*Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.*
 
-LimitLock giúp xem những mã đang có hàng chờ ở giá trần hoặc sàn trên HOSE. Điểm S tóm tắt độ dày, biến động và thời gian tồn tại của hàng chờ. Ba chương dẫn người xem từ toàn thị trường đến từng mã rồi kiểm tra khả năng dự báo của điểm số.
+<!-- Chờ ảnh giao diện của dự án tại docs/img/hero.png; khi có tệp, bật dòng ảnh bên dưới.
+![Giao diện LimitLock: tổng quan hàng chờ trên HOSE](docs/img/hero.png)
+-->
 
-**Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.**
+**Mục lục:** [Chạy nhanh](#chạy-nhanh) · [Bấm thử](#nên-bấm-thử-gì) · [Giao diện](#giao-diện-gồm-gì) · [Dữ liệu](#dữ-liệu) · [Kiểm chứng](#chạy-lại-kiểm-chứng) · [Trực tiếp](#chế-độ-trực-tiếp) · [Kiểm thử](#kiểm-thử) · [Xử lý lỗi](#lỗi-thường-gặp)
 
 ## Chạy nhanh
 
-**Bước 1.** Cài **Python 3.12–3.13**, khuyên dùng **3.13** (phiên bản đã kiểm thử), từ [python.org](https://www.python.org/downloads/). Trên Windows, chọn **Add Python to PATH**. Giải nén toàn bộ gói trước khi chạy.
+**1. Cài Python.** Dùng **Python 3.12–3.13**, khuyên dùng **3.13** (đã kiểm thử), từ [python.org](https://www.python.org/downloads/). Trên Windows, chọn **Add Python to PATH**. Giải nén toàn bộ gói trước khi chạy.
 
-**Bước 2.** Trên Windows, bấm đúp **run.bat**, hoặc mở terminal tại thư mục gói và chạy:
+**2. Mở LimitLock.** Trên Windows, bấm đúp **run.bat**, hoặc mở PowerShell tại thư mục dự án:
 
-```bat
-run.bat
+```powershell
+.\run.bat
 ```
 
-Trên macOS/Linux:
+Trên macOS/Linux, mở terminal tại thư mục dự án:
 
 ```sh
 chmod +x run.sh && ./run.sh
 ```
 
-Lần đầu cần Internet để cài thư viện và tạo môi trường riêng `.venv`. Lần sau bỏ qua nếu đã cài xong và requirements không đổi. Trình duyệt sẽ tự mở; nếu chưa mở, vào **http://localhost:8501**. Giữ cửa sổ lệnh chạy; nhấn **Ctrl+C** để tắt.
+Lần đầu cần Internet để tự cài thư viện; lần sau bỏ qua nếu đã cài xong và requirements không đổi. Trình duyệt sẽ tự mở; nếu chưa mở, vào **http://localhost:8501**. Giữ cửa sổ lệnh chạy; nhấn **Ctrl+C** để tắt.
 
-**Không cần khóa SSI, không cần raw_v3.db.** Bộ chạy dùng `data/hct_demo.db` nếu có, nếu không dùng `data/hct.db`. Bản gọn giữ nguyên điểm số, kiểm chứng, lưới và mọi mốc cập nhật mà giao diện cần. Bản đầy đủ trên 200 MB không kèm gói nộp. Nền động mặc định là `assets/bg/bg.gif`; xem [hướng dẫn thay nền](assets/bg/README_assets.md).
+**Không cần khóa SSI hoặc dữ liệu thô.** Bộ chạy dùng `data/hct_demo.db` nếu có, nếu không dùng `data/hct.db`. Xem [hướng dẫn bổ sung](docs/RUN_DETAILS.md) khi cần chạy thủ công hoặc đổi cổng.
 
-## Xem gì trong giao diện?
+## Nên bấm thử gì?
 
-- **Chương 1 · Bức tranh thị trường:** tổng quan, danh sách mã và chất lượng dữ liệu.
-- **Chương 2 · Câu chuyện một mã:** diễn biến, so sánh mã và các lần cảnh báo.
-- **Chương 3 · Kiểm chứng mô hình:** kết quả cố định của 5 phiên, so sánh cặp, độ nhạy và giới hạn.
-- **Chú giải chỉ số:** giải thích bằng lời đời thường, ví dụ và giờ giao dịch.
+1. Giữ chế độ **Phát lại**, chọn **23/11/2026 · test**.
+2. Ở **Chương 1 → Tổng quan**, bấm **Phát** rồi dừng ở một mốc để xem bảng và biểu đồ.
+3. Vào **Danh sách mã**, bấm một dòng để mở đúng mã ở **Chương 2**.
+4. Xem **Diễn biến** và **So sánh mã** để theo dõi hàng chờ trong ngày.
+5. Mở **Chương 3 → Kết quả chính**; dùng **Chú giải chỉ số** ở thanh bên nếu gặp từ chưa rõ.
 
-**Nên bấm thử:** chọn ngày **23/11/2026 · test**, bấm **Phát**, vào **Danh sách mã** rồi bấm một dòng để mở mã đó; sau cùng mở **Chương 3**. Không cần bật thu thập để xem các phiên đã lưu.
+## Giao diện gồm gì?
+
+| Phần | Cho biết gì |
+|---|---|
+| Chương 1 · Bức tranh thị trường | Mã kẹt trần/sàn, phân bố điểm S, danh sách mã và chất lượng dữ liệu. |
+| Chương 2 · Câu chuyện một mã | Diễn biến hàng chờ, so sánh mã và các lần cảnh báo yếu đi. |
+| Chương 3 · Kiểm chứng mô hình | Khả năng dự báo của S so với các cách đơn giản, độ nhạy và giới hạn. |
+| Chú giải chỉ số | Ý nghĩa chỉ số, cách tính điểm, thuật ngữ kiểm chứng và giờ giao dịch. |
 
 ## Dữ liệu
 
-Nguồn thật là **SSI FastConnect v3**, gồm WebSocket và REST. Có 5 phiên **17, 18, 19, 20, 23/11/2026**: ngày **17–19 là train** (huấn luyện), ngày **20 và 23 là test** (kiểm tra ngoài mẫu). Chia theo thời gian, không dùng tương lai để huấn luyện.
+- **Nguồn:** SSI FastConnect v3, kết hợp **WebSocket + REST**; thời gian hiển thị theo **UTC+7**.
+- **5 phiên:** 17, 18, 19, 20, 23/11/2026. Ba phiên **17–19 huấn luyện**; hai phiên **20 và 23 kiểm tra**. Không dùng dữ liệu tương lai để huấn luyện.
+- **Gói nộp:** DB đã xử lý cho giao diện. Dữ liệu thô `data/raw_v3.db` khoảng **3,2 GB không kèm gói**; bản gọn giữ nguyên kết quả hiển thị, không thay thế dữ liệu thô để dựng lại lưới.
+- **Giới hạn:** chưa đủ căn cứ nói S hơn các phương án đơn giản; khoảng tin cậy chỉ tham khảo vì ít nhóm mã × ngày. Xem [báo cáo chính thức](docs/OFFICIAL_REAL_20261117_23.txt) và [nhật ký kiểm chứng](docs/VERIFICATION_LOG.md).
 
-`data/raw_v3.db` khoảng **3,2 GB**, **không kèm gói nộp**. Giao diện dùng dữ liệu đã xử lý `hct.db` hoặc bản gọn `hct_demo.db`. Bản gọn chỉ phục vụ xem và giữ mô hình đã lưu; không thay thế dữ liệu thô để làm sạch lại. Kết quả chính thức giữ nguyên ở `out/official_real_20261117_23_01/` (CSV, PNG, báo cáo). Chưa đủ căn cứ nói S hơn các phương án đơn giản; số cụm kiểm tra ít nên khoảng tin cậy chỉ tham khảo.
+## Chạy lại kiểm chứng
 
-## Chạy lại kiểm chứng (tùy chọn)
-
-Sau khi chạy nhanh, mở terminal tại thư mục gói. Windows dùng `.venv\Scripts\python`; macOS/Linux thay bằng `.venv/bin/python`.
-
-**Mô phỏng, không cần khóa và không cần raw_v3.db:**
+**Tùy chọn — chỉ dùng dữ liệu mô phỏng, không cần khóa hoặc raw_v3.db.** Sau khi chạy nhanh, dùng lệnh Windows:
 
 ```bat
 .venv\Scripts\python -m hct demo
 ```
 
-Lệnh sinh mock → làm sạch → lưới → điểm → kiểm chứng → xuất vào `out/mock/results/`. DB mock ở riêng `out/mock/`, không ghi đè DB thật. Có đối chiếu `fixtures/golden_mock.json`, xuất `golden_check.json`: **420 quan sát train, 231 test, 169 nhãn dương; AUC S ≈ 0,7721**. Khi đã kích hoạt môi trường, lệnh tương đương là `python -m hct demo`. Có thể mất vài phút; đợi `golden: PASS` và lệnh kết thúc.
+Hoặc trên macOS/Linux:
 
-**Nếu có dữ liệu thô thật**, dựng lại 5 phiên bằng mô hình chính thức đã fit ngày 17–19, không fit lại hoặc chỉnh tham số:
-
-```bat
-.venv\Scripts\python -m hct batch --raw data/raw_v3.db --db data/hct_rebuilt.db --frozen-model data/hct_demo.db
-.venv\Scripts\python -m hct export --db data/hct_rebuilt.db --out out/rebuilt_real
+```sh
+.venv/bin/python -m hct demo
 ```
 
-Nếu chỉ có bản đầy đủ, thay `--frozen-model` bằng `data/hct.db`. Batch mở nguồn thô chỉ đọc, giữ kết quả kiểm chứng đã lưu, không chọn kết quả đẹp. Xem [nhật ký kiểm chứng](docs/VERIFICATION_LOG.md).
+Lệnh chạy đủ các bước và đối chiếu `fixtures/golden_mock.json`: **420 quan sát huấn luyện / 231 kiểm tra / 169 nhãn dương; AUC S ≈ 0,7721**. Đợi golden PASS và lệnh kết thúc; kết quả ở `out/mock/results/`, DB mock nằm riêng trong `out/mock/`, không ghi đè DB thật.
 
-## Chế độ Trực tiếp và collector (tùy chọn)
+Xem [các lệnh bổ sung](docs/RUN_DETAILS.md) nếu đã kích hoạt môi trường hoặc có dữ liệu thô thật để dựng lại bằng mô hình cố định.
 
-Chỉ người có tài khoản và khóa SSI phù hợp mới dùng được nút thu thập. **Không có khóa thì dùng Phát lại; vẫn xem được toàn bộ bài nộp.**
+## Chế độ Trực tiếp
 
-Tự copy `.env.example` thành `.env`, điền **khóa của chính bạn** trên máy mình. Không gửi hoặc đưa `.env` vào gói nộp. Giao diện không đọc khóa; chỉ tiến trình collector tự đọc cấu hình này.
+**Tùy chọn, cần tài khoản SSI và khóa của riêng bạn.** Tự copy `.env.example` thành `.env`, điền khóa trên máy mình; **không gửi hoặc nộp `.env`**. Giao diện không đọc khóa; chỉ tiến trình collector tự đọc cấu hình.
 
-**Cách 1:** chọn Trực tiếp, bấm **Bật** ở thanh điều khiển; bấm **Tắt** để dừng. Nút mờ khi thiếu cấu hình, ngoài 09:00–15:00 UTC+7 hoặc có collector ngoài giao diện đang chạy.
+Chọn **Trực tiếp**, dùng nút **Bật/Tắt**, hoặc tự chạy collector theo [hướng dẫn trực tiếp](docs/RUN_DETAILS.md#trực-tiếp-thu-tin-và-cập-nhật-điểm). Nút Bật cần cấu hình hợp lệ, đúng ngày/giờ giao dịch và không có bộ thu ngoài giao diện. Muốn xem điểm mới còn cần tiến trình live và DB làm việc chứa mô hình từ các ngày trước.
 
-**Cách 2:** chạy collector ở terminal riêng:
-
-```bat
-.venv\Scripts\python -m hct collect --db data/raw_v3.db
-```
-
-Muốn cập nhật điểm đang thu, cần mô hình **cùng nguồn, huấn luyện từ ngày trước**, rồi mở terminal khác:
-
-```bat
-.venv\Scripts\python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30
-```
-
-`live` không tự fit. Nếu dùng bản gọn để khởi đầu, tự sao chép `hct_demo.db` sang một `hct.db` riêng, rồi đặt `HCT_DB=data/hct.db` khi chạy Streamlit; đừng ghi vào DB trong gói gốc. Collector chỉ đọc thị trường, không đặt lệnh; tự dừng 15:00. **Đã kiểm bằng SDK giả, chưa kiểm collector trong repo bằng API thật.**
+Không có khóa thì dùng **Phát lại**, vẫn xem được toàn bộ phiên đã lưu. Collector trong repo đã kiểm bằng SDK giả, chưa kiểm bằng API thật.
 
 ## Đối chiếu yêu cầu đề
 
 | Yêu cầu | Nằm ở đâu |
 |---|---|
-| API lõi SSI v3, ba endpoint REST | `hct/sources/ssi.py`: securities theo HOSE, master data, OHLC ngày |
-| WebSocket có lưu trữ | `hct/collector.py`: ghi nguyên văn `raw_messages` trước khi xử lý |
-| 5 phiên | Ô ngày, DB giao diện, kết quả chính thức trong `out/` |
-| UTC+7 | `hct/timeutil.py`, trang Chú giải chỉ số |
-| Chất lượng dữ liệu | Chương 1 → Chất lượng dữ liệu; `hct/data/` |
-| Tái lập | `python -m hct demo`, golden, `tests/test_repro.py` |
-| Không đặt lệnh | Chỉ dùng SSI Auth, Data, Stream; `tests/test_security.py` |
-| Không khóa trong mã | `.env.example` để trống, `tools/audit_secrets.py` |
-| Chia theo thời gian, không nhìn trước | `hct/analytics/split.py`, `tests/test_nolook.py`, báo cáo train/test |
-| Miễn trừ | Chân trang giao diện, đầu README |
+| SSI v3, ba endpoint REST | `hct/sources/ssi.py`: danh sách HOSE, master data, OHLC ngày. |
+| WebSocket có lưu trữ | `hct/collector.py`: lưu nguyên văn vào `raw_messages`. |
+| Đủ 5 phiên, giờ UTC+7 | DB giao diện trong `data/`; `hct/timeutil.py`. |
+| Chất lượng dữ liệu | `hct/data/`; Chương 1 → Chất lượng dữ liệu. |
+| Tái lập và golden | `hct/cli.py`, `fixtures/golden_mock.json`, `tests/test_repro.py`. |
+| Kiểm chứng theo thời gian, không nhìn trước | `hct/analytics/split.py`, `tests/test_nolook.py`. |
+| Không đặt lệnh, không khóa trong mã | `tests/test_security.py`, `tools/audit_secrets.py`, `.env.example`. |
+| Câu miễn trừ | `hct/app/main.py`, đầu và cuối README. |
 
 ## Cấu trúc thư mục
 
-- `hct/`: xử lý, collector, giao diện; vẫn chạy bằng `python -m hct`.
-- `data/`: DB giao diện đã xử lý; không có DB thô trong gói.
-- `config.yaml`, `.streamlit/`: cấu hình nghiệp vụ hiện tại và giao diện.
-- `fixtures/`: dữ liệu mẫu và golden cố định.
-- `tests/`: kiểm thử, SDK giả, AppTest.
-- `tools/`: sinh mock, quét bí mật, tạo DB gọn và đóng gói.
-- `docs/`: đặc tả và nhật ký kiểm chứng.
-- `assets/`, `hct/app/assets/`: nền, logo, phông và hình giao diện.
-- `out/official_real_20261117_23_01/`: bảng, hình, báo cáo chính thức.
+```text
+├── run.bat / run.sh       # Bộ chạy nhanh
+├── requirements.txt      # Thư viện cần cài
+├── config.yaml           # Cấu hình nghiệp vụ
+├── .streamlit/           # Cấu hình giao diện
+├── hct/                  # Collector, xử lý, tính điểm và giao diện
+├── data/                 # DB giao diện; gói không kèm DB thô
+├── fixtures/             # Dữ liệu mẫu và golden
+├── tests/                # Test tự động, AppTest và SDK giả
+├── tools/                # Sinh mock, quét bí mật, đóng gói
+├── docs/                 # Đặc tả và hướng dẫn chi tiết
+├── assets/               # Nền; hình và phông khác ở hct/app/assets/
+└── out/official_real_20261117_23_01/  # CSV, PNG, báo cáo chính thức
+```
 
 ## Kiểm thử
+
+Windows:
 
 ```bat
 .venv\Scripts\python -m pytest -q
 ```
 
-Bộ kiểm thử có **303 test**; kết quả chạy được ghi ở nhật ký Giai đoạn 7 và báo cáo đóng gói. Khi giải nén không có Git, chỉ test kiểm tra tệp Git đang theo dõi được bỏ qua; các test bảo mật mã, SDK giả, mock, golden và AppTest vẫn chạy. Không cần khóa thật. Kiểm tra giao diện nhanh, không mở trình duyệt: `run.bat --check` hoặc `./run.sh --check`.
+macOS/Linux:
 
-Tạo gói tên mình (cần DB gọn và thư mục kết quả chính thức):
-
-```bat
-.venv\Scripts\python tools/make_submission.py --name MSSV_HoTen
+```sh
+.venv/bin/python -m pytest -q
 ```
 
-Script lấy các tệp cho phép, quét trước khi nén, giải nén vào thư mục sạch rồi chạy AppTest và toàn bộ pytest. Danh sách tệp, dung lượng, audit và log kiểm tra nằm ở `out/submission/`. Việc giải nén kiểm tra dùng môi trường Python đã cài thư viện; tải thư viện lần đầu vẫn cần Internet trên máy người nhận. Nếu quét FAIL hoặc kiểm tra độc lập lỗi thì gói chưa sẵn sàng. Audit chỉ báo vị trí, không in giá trị; tệp `.env` được phát hiện theo tên mà không mở. Đây là kiểm tra theo mẫu, không bảo đảm phát hiện mọi loại khóa. Xem [ghi chú đóng gói](docs/STAGE_7_PACKAGING.md).
+Lượt chạy gần nhất: **314 test xanh**, gồm mock/golden, tái lập, AppTest và SDK giả; không cần khóa thật. Bản giải nén không có Git bỏ qua riêng test tệp Git đang theo dõi. Xem [kiểm tra nhanh và đóng gói](docs/RUN_DETAILS.md#kiểm-thử-và-đóng-gói).
 
 ## Lỗi thường gặp
 
-- **Thiếu/sai Python:** cài Python 3.12–3.13, bật PATH, mở lại terminal rồi chạy lại.
-- **Cổng 8501 bận:** tắt cửa sổ LimitLock cũ bằng Ctrl+C; hoặc chạy `.venv\Scripts\python -m streamlit run hct/app/main.py --server.port 8502`, mở localhost:8502 (đặt `HCT_DB=data/hct_demo.db` nếu dùng bản gọn).
-- **Không thấy dữ liệu:** giải nén đầy đủ `data/`, chạy từ thư mục gói, chọn Phát lại/ngày đã lưu; không cần DB thô.
-- **Nút Bật mờ:** cần khóa của chính bạn và đúng giờ giao dịch; để xem bài nộp, chọn Phát lại.
+| Hiện tượng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Không chạy được bộ mở ứng dụng | Thiếu Python, sai phiên bản hoặc chưa bật PATH. | Cài Python 3.12–3.13, bật PATH rồi mở lại terminal. |
+| Cổng 8501 bận | Một ứng dụng khác đang dùng cổng. | Tắt bản cũ bằng Ctrl+C hoặc [chạy ở cổng 8502](docs/RUN_DETAILS.md#khi-cổng-8501-đang-được-sử-dụng). |
+| Không thấy dữ liệu | Giải nén thiếu `data/` hoặc đang xem ngày Trực tiếp chưa có tin. | Giải nén toàn bộ gói, chọn Phát lại và một ngày đã lưu. |
+| Nút Bật mờ | Thiếu cấu hình, cuối tuần/ngoài giờ hoặc có bộ thu khác. | Đọc lý do cạnh nút; nếu chỉ xem bài, chọn Phát lại. |
+
+---
+
+**Tác giả — MSSV:** __________ · **Họ tên:** __________
+
+*Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.*
