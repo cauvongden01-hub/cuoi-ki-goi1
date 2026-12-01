@@ -119,6 +119,7 @@ class Controller:
         self.stop_file=self.data/'.collector.stop'
         self.status_file=self.data/'.collector.status'
         self.error_file=self.data/'.collector.error'
+        self.user_stop_file=self.data/'.collector.user-stop'
         self.lock_file=self.data/'.collector.lock'
         self.failed=False
 
@@ -144,14 +145,23 @@ class Controller:
         except (OSError,ValueError,AttributeError):
             return None
 
+    def _user_stop_pid(self):
+        try:return int(self.user_stop_file.read_text(encoding='ascii'))
+        except (OSError,ValueError):return None
+
     def _status(self):
         pid=self._pid()
         alive=bool(pid and self.backend.alive(self.root,pid,self.stop_file))
         if pid and not alive:
+            requested=self._user_stop_pid()==pid
             last_state=self._state()
-            normal=last_state=='stopped' or (last_state!='error' and (self.stop_file.exists() or self.clock().time()>=dtime(15)))
+            normal=requested or last_state=='stopped' or (last_state!='error' and (self.stop_file.exists() or self.clock().time()>=dtime(15)))
             if not normal:
                 self.error_file.touch()
+            if requested:
+                self.error_file.unlink(missing_ok=True)
+                self.user_stop_file.unlink(missing_ok=True)
+                self.failed=False
             self.pid_file.unlink(missing_ok=True)
             self.stop_file.unlink(missing_ok=True)
         owned=(self.backend.inventory(self.root,self.stop_file)|{pid}) if alive else set()
@@ -184,6 +194,7 @@ class Controller:
                 raw=Path(load_config(self.root/'config.yaml')['paths']['raw_db'])
                 raw=raw if raw.is_absolute() else self.root/raw
                 self.stop_file.unlink(missing_ok=True); self.status_file.unlink(missing_ok=True)
+                self.user_stop_file.unlink(missing_ok=True)
                 self.error_file.unlink(missing_ok=True)
                 self.failed=False
                 pid=self.backend.spawn(self.root,raw,self.stop_file,self.status_file)
@@ -200,7 +211,10 @@ class Controller:
         try:
             with process_lock(self.lock_file):
                 if not self._status()['can_stop']: return
-                pid=self._pid(); self.stop_file.touch()
+                pid=self._pid()
+                temporary=self.user_stop_file.with_suffix('.request.tmp')
+                temporary.write_text(str(pid),encoding='ascii');temporary.replace(self.user_stop_file)
+                self.stop_file.touch()
             # Never wait on the Streamlit thread. A new start stays disabled until exit.
             threading.Thread(target=self._finish_stop,args=(pid,),daemon=True).start()
         except Exception:
@@ -221,6 +235,7 @@ class Controller:
                 if self.backend.alive(self.root,pid,self.stop_file): raise OSError()
                 if self._pid()==pid:
                     self.pid_file.unlink(missing_ok=True); self.stop_file.unlink(missing_ok=True)
+                    if self._user_stop_pid()==pid:self.user_stop_file.unlink(missing_ok=True)
                     self.error_file.unlink(missing_ok=True)
                     self.failed=False
         except Exception:

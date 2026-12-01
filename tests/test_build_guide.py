@@ -96,8 +96,17 @@ def test_submission_rebuilds_guide_before_audit_and_includes_root_documents(tmp_
         assert '<h1' in (stage/'HUONG_DAN.html').read_text(encoding='utf-8')
         return {'status':'PASS','issues':[]}
     monkeypatch.setattr(packaging,'audit',audited)
-    monkeypatch.setattr(packaging.subprocess,'run',lambda *args,**kwargs:subprocess.CompletedProcess(args[0],0))
+    commands=[]
+    def validate(command,**kwargs):
+        commands.append(command)
+        if 'pytest' in command:
+            base=Path(command[command.index('--basetemp')+1])
+            assert base.parent==kwargs['cwd']
+            assert Path(kwargs['env']['TEMP']).parent==kwargs['cwd']
+        return subprocess.CompletedProcess(command,0)
+    monkeypatch.setattr(packaging.subprocess,'run',validate)
     manifest=packaging.make_submission('Test',tmp_path/'zip',root=root)
     with zipfile.ZipFile(tmp_path/'zip'/manifest['archive']) as bundle:
         assert {'HUONG_DAN.html','DOC_TOI_TRUOC.txt'}<=set(bundle.namelist())
         assert b'stale' not in bundle.read('HUONG_DAN.html')
+    assert any('pytest' in command for command in commands)

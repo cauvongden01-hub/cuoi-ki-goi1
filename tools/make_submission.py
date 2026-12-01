@@ -67,7 +67,7 @@ def make_submission(name, output, *, root=ROOT):
     if not (root / 'DOC_TOI_TRUOC.txt').is_file():
         raise ValueError('Thiếu DOC_TOI_TRUOC.txt ở thư mục gốc.')
     files = payload(root)
-    with tempfile.TemporaryDirectory(prefix='limitlock-stage-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='limitlock-stage-',dir=output) as temporary:
         stage = Path(temporary)
         for relative in files:
             target = stage / relative
@@ -89,13 +89,17 @@ def make_submission(name, output, *, root=ROOT):
     environment['PYTHONUTF8'] = '1'
     validation = output / 'submission_validation.txt'
     try:
-        with tempfile.TemporaryDirectory(prefix='limitlock-standalone-') as temporary:
+        with tempfile.TemporaryDirectory(prefix='limitlock-standalone-',dir=output) as temporary:
             extracted = Path(temporary)
+            runtime_temp=extracted/'.runtime_tmp'
+            runtime_temp.mkdir()
+            environment.update(TEMP=str(runtime_temp),TMP=str(runtime_temp),SQLITE_TMPDIR=str(runtime_temp))
             with zipfile.ZipFile(archive) as bundle:
                 bundle.extractall(extracted)
             with validation.open('w', encoding='utf-8', newline='\n') as log:
                 for command in ([sys.executable, 'tools/bootstrap.py', '--check', '--current-env'],
-                                [sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider']):
+                                [sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider',
+                                 '--basetemp',str(extracted/'.pytest_tmp')]):
                     completed = subprocess.run(command, cwd=extracted, env=environment,
                                                stdout=log, stderr=subprocess.STDOUT)
                     if completed.returncode:

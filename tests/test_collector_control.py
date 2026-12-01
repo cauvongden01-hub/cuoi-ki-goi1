@@ -215,6 +215,27 @@ def test_panel_real_buttons_and_sanitized_messages(setup,monkeypatch):
     assert any('Chế độ Trực tiếp cần khóa API riêng' in item.value for item in app.caption)
 
 
+@pytest.mark.parametrize('ui_reaps_first',[True,False])
+def test_explicit_stop_clears_previous_error_in_both_cleanup_orders(setup,monkeypatch,ui_reaps_first):
+    c,b=setup;c.start()
+    c.status_file.write_text('{"state":"error"}',encoding='utf-8')
+    finish=c._finish_stop
+    monkeypatch.setattr(c,'_finish_stop',lambda pid:None)
+    def obey(root,pid,stop):
+        if stop.exists():b.pids.discard(pid);b.owned.discard(pid)
+        return pid in b.pids
+    monkeypatch.setattr(b,'alive',obey)
+    c.stop()
+    assert c._user_stop_pid()==321
+    if ui_reaps_first:
+        assert c.status()['state']=='Đã dừng'
+        finish(321)
+    else:
+        finish(321)
+    assert c.status()['state']=='Đã dừng'
+    assert not c.pid_file.exists() and not c.error_file.exists() and not c.user_stop_file.exists()
+
+
 def test_real_subprocess_with_fake_sdk_stops_and_flushes(setup):
     c,_=setup
     class FakeChildPlatform(Platform):
