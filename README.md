@@ -10,7 +10,7 @@
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![HOSE](https://img.shields.io/badge/Exchange-HOSE-2E9E6B?style=for-the-badge)
 ![SSI](https://img.shields.io/badge/Data-SSI_FastConnect_v3-E8833A?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-350_passed%2C_1_skipped-2E9E6B?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-351_passed%2C_2_skipped-2E9E6B?style=for-the-badge)
 
 *Đề tài: **Sức mạnh hàng chờ trần và sàn***
 
@@ -251,13 +251,13 @@ Trong chế độ Trực tiếp, **Bật** chạy cả bộ thu và bộ chấm 
 
 <br>
 
-Lượt chạy toàn bộ gần nhất: **350 test đạt, 1 test bỏ qua** (15 phút 53 giây), gồm mock/golden, tái lập, AppTest, SDK giả, quản lý nhóm thu/chấm điểm và hướng dẫn offline. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows; nhóm sinh HTML cần thư viện trong `requirements-dev.txt`. Lệnh Windows:
+Lượt kiểm tra độc lập bản ZIP v3: **351 test đạt, 2 test bỏ qua** (14 phút 13 giây), gồm mock/golden, tái lập, AppTest, SDK giả, quản lý nhóm thu/chấm điểm và hướng dẫn offline. Hai test bỏ qua do điều kiện môi trường: test tích hợp Unix trên Windows và test tệp Git đang theo dõi vì ZIP không có thư mục `.git`. Nhóm sinh HTML cần thư viện trong `requirements-dev.txt`. Lệnh Windows:
 
 ```bat
 .venv\Scripts\python -m pytest -q
 ```
 
-Không cần khóa thật. Test dùng SDK giả; không gọi SSI thật. Bản không có Git bỏ qua riêng test tệp Git đang theo dõi. Lệnh macOS/Linux, kiểm tra nhanh và đóng gói: [hướng dẫn chi tiết](docs/RUN_DETAILS.md#kiểm-thử-và-đóng-gói).
+Không cần khóa thật. Test dùng SDK giả; không gọi SSI thật. Lệnh macOS/Linux, kiểm tra nhanh và đóng gói: [hướng dẫn chi tiết](docs/RUN_DETAILS.md#kiểm-thử-và-đóng-gói).
 
 </details>
 
