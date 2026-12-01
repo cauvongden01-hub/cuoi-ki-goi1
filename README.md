@@ -24,6 +24,8 @@
 2. **Bấm đúp run.bat**; Mac/Linux: mở Terminal, gõ **bash run.sh**.
 3. **Chờ trình duyệt mở.**
 
+Nếu tải mã từ GitHub bằng **Code → Download ZIP**, bộ chạy tự tải dữ liệu 5 phiên từ Release v1.0 khi thiếu DB (khoảng 24 MB, cần Internet). DB đã có được giữ nguyên; bản ZIP đầy đủ không cần tải dữ liệu lần nữa.
+
 > [!TIP]
 > Chọn **Phát lại** để xem ngay 5 phiên đã lưu sẵn: 17, 18, 19, 20 và 23/11/2026. **Không cần khóa API, VS Code hay cài Python trước.**
 

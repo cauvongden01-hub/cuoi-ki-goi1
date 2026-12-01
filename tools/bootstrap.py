@@ -74,8 +74,15 @@ def main(argv=None):
     if not database.exists():
         database = ROOT / 'data/hct.db'
     if not database.exists():
-        print('Thiếu dữ liệu giao diện. Hãy giải nén lại toàn bộ gói, gồm thư mục data.')
-        return 1
+        try:
+            if __package__:
+                from .download_demo import ensure_demo
+            else:
+                from download_demo import ensure_demo
+            database = ensure_demo(ROOT)
+        except (OSError, ValueError):
+            print('Chưa tải được dữ liệu. Kiểm tra Internet rồi chạy lại, hoặc tải ZIP đầy đủ từ GitHub Releases.')
+            return 1
     environment = os.environ.copy()
     environment['HCT_DB'] = str(database)
     environment['PYTHONUTF8'] = '1'
