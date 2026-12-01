@@ -1,0 +1,5 @@
+LimitLock giúp xem hàng chờ trần/sàn và kết quả kiểm chứng.
+Bước 1: mở HUONG_DAN.html (bấm đúp) để đọc hướng dẫn có hình.
+Bước 2: Windows bấm đúp run.bat; Mac/Linux gõ bash run.sh trong Terminal.
+Không cần khóa API, không cần cài thêm gì. Lần đầu cần Internet để bộ chạy tự cài thư viện.
+Công cụ học thuật, không phải khuyến nghị đầu tư. Không đặt lệnh.

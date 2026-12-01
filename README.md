@@ -10,7 +10,7 @@
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![HOSE](https://img.shields.io/badge/Exchange-HOSE-2E9E6B?style=for-the-badge)
 ![SSI](https://img.shields.io/badge/Data-SSI_FastConnect_v3-E8833A?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-324_passed%2C_1_skipped-2E9E6B?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-328_passed%2C_1_skipped-2E9E6B?style=for-the-badge)
 
 *Đề tài: **Sức mạnh hàng chờ trần và sàn***
 
@@ -20,6 +20,10 @@
 
 ## Hướng dẫn nhanh (không cần biết code)
 
+1. **Giải nén.**
+2. **Bấm đúp run.bat**; Mac/Linux: mở Terminal, gõ **bash run.sh**.
+3. **Chờ trình duyệt mở.**
+
 > [!TIP]
 > Chọn **Phát lại** để xem ngay 5 phiên đã lưu sẵn: 17, 18, 19, 20 và 23/11/2026. **Không cần khóa API, VS Code hay cài Python trước.**
 
@@ -27,7 +31,7 @@
 
 - Máy **Windows 10/11, macOS hoặc Linux**, có trình duyệt web.
 - Có Internet ở lần chạy đầu để bộ chạy tự tải Python nếu thiếu và cài thư viện.
-- Dành **ít nhất 2 GB** dung lượng trống. Bản cài đo được **887 MB (khoảng 0,89 GB)**; nên chừa thêm chỗ cho tải và giải nén. Không cần phần mềm soạn code.
+- Dành **ít nhất 2 GB** dung lượng trống; không cần phần mềm soạn code.
 
 ### Bước 1: Giải nén
 
@@ -41,7 +45,7 @@ Trên Mac, bấm đúp tệp ZIP. Trên Linux, mở tệp ZIP rồi chọn **Ext
 
 1. Mở thư mục vừa giải nén trong **File Explorer**.
 2. Bấm đúp **run.bat**. Một cửa sổ đen sẽ hiện ra.
-3. Nếu Windows hiện **Windows protected your PC**, bấm **More info → Run anyway** *chỉ khi bạn tin cậy nguồn gói này*. Đây là cảnh báo về tệp chưa được Windows xác nhận, không phải bằng chứng rằng mọi tệp BAT đều an toàn.
+3. Nếu Windows chặn: **More info → Run anyway**.
 
 **Mac / Linux**
 
@@ -56,13 +60,11 @@ Terminal là cửa sổ gõ lệnh. Bạn không cần hiểu lập trình, ch�
 bash run.sh
 ```
 
-Bộ chạy tự tìm Python 3.12–3.13 phù hợp. Nếu thiếu, nó dùng uv để tải Python 3.13 theo hệ điều hành và kiến trúc máy (gồm Mac Intel và Apple Silicon), riêng trong thư mục dự án. **Windows đã chạy thử; Mac/Linux mới rà soát mã, chưa chạy thử trên máy thật.**
-
 ### Bước 3: Chờ trang mở
 
 **Đừng đóng cửa sổ đen / Terminal.** Các dòng chữ đang chạy là quá trình cài thư viện và mở ứng dụng.
 
-Đo thực tế trên Windows: **cài thư viện và mở lần đầu khoảng 4 phút 45 giây**, chạy lại **khoảng 10 giây**. Máy đo đã có Python và môi trường ảo chưa cài thư viện. Nếu phải tạo môi trường, tải cả Python hoặc mạng chậm, hãy chờ thêm. Mốc đo là lúc máy chủ sẵn sàng, chưa gồm thời gian trình duyệt tải và vẽ biểu đồ; xem [chi tiết phép đo](docs/FINAL_RUN_CHECK.md).
+Lần đầu khoảng **5 phút**, lần sau **vài giây**; có thể lâu hơn nếu mạng chậm. Xem [chi tiết kiểm tra](docs/FINAL_RUN_CHECK.md).
 
 Khi sẵn sàng, trình duyệt tự mở trang **LimitLock**. Nếu không tự mở, mở Chrome, Edge hoặc Safari và gõ **http://localhost:8501** vào thanh địa chỉ.
 
@@ -92,7 +94,7 @@ Giữ **Phát lại**, chọn ngày **2026-11-23 · test**. Sau đó thử lần
 | Mac / Linux báo thiếu Python | `run.sh` sẽ thử tự tải. Nếu không thành công, cài Python 3.13 từ **python.org**, rồi chạy lại. |
 
 > [!NOTE]
-> **Chế độ Trực tiếp là tùy chọn, có thể bỏ qua.** Xem lại 5 phiên không cần khóa. Trực tiếp cần tài khoản SSI riêng; nên dùng trong phiên thứ Hai–thứ Sáu, **09:00–14:45 (UTC+7)**. Bộ thu hiện tại tự dừng lúc 15:00; khoảng 14:45–15:00 dành cho hoàn tất thu, không phải thêm mốc chấm điểm. Muốn thử, xem [Chế độ Trực tiếp](#truc-tiep) bên dưới.
+> **Chế độ Trực tiếp là tùy chọn, có thể bỏ qua:** xem lại 5 phiên không cần khóa. Nếu muốn dùng tài khoản SSI riêng, xem [Chế độ Trực tiếp](#truc-tiep).
 
 <p align="center"><img src="docs/img/hero.png" alt="Giao diện LimitLock" width="100%"></p>
 
@@ -247,7 +249,7 @@ Trong chế độ Trực tiếp, nút **Bật/Tắt** điều khiển bộ thu. 
 
 <br>
 
-Lượt chạy toàn bộ gần nhất: **324 test đạt, 1 test bỏ qua** (16 phút 36 giây), gồm mock/golden, tái lập, AppTest và SDK giả. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows. Lệnh Windows:
+Lượt chạy toàn bộ gần nhất: **328 test đạt, 1 test bỏ qua** (16 phút 35 giây), gồm mock/golden, tái lập, AppTest, SDK giả và hướng dẫn offline. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows; nhóm sinh HTML cần thư viện trong `requirements-dev.txt`. Lệnh Windows:
 
 ```bat
 .venv\Scripts\python -m pytest -q

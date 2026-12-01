@@ -15,10 +15,11 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from audit_secrets import audit
 
 ROOT_FILES = {'README.md', 'README_assets.md', 'AGENTS.md', 'requirements.txt',
-              'config.yaml', '.env.example', '.gitignore', '.gitattributes', 'run.bat', 'run.sh'}
+              'config.yaml', '.env.example', '.gitignore', '.gitattributes', 'run.bat', 'run.sh',
+              'requirements-dev.txt', 'HUONG_DAN.html', 'DOC_TOI_TRUOC.txt'}
 TOOLS = {'gen_mock.py', 'make_fixtures.py', 'oracle.py', 'reference_pipeline.py',
          'audit_secrets.py', 'make_submission.py', 'compact_db.py', 'bootstrap.py',
-         'check_submission.py', 'reproduce_mock.py', 'launch.ps1'}
+         'check_submission.py', 'reproduce_mock.py', 'launch.ps1', 'build_guide.py'}
 
 
 def payload(root):
@@ -60,6 +61,10 @@ def make_submission(name, output, *, root=ROOT):
     archive = output / f'{name}_LimitLock.zip'
     if archive.exists():
         raise ValueError('Gói đã tồn tại; đổi --name hoặc chuyển gói cũ đi trước.')
+    from build_guide import build_guide
+    build_guide(root)
+    if not (root / 'DOC_TOI_TRUOC.txt').is_file():
+        raise ValueError('Thiếu DOC_TOI_TRUOC.txt ở thư mục gốc.')
     files = payload(root)
     with tempfile.TemporaryDirectory(prefix='limitlock-stage-') as temporary:
         stage = Path(temporary)

@@ -151,10 +151,13 @@ Mở http://localhost:8502. Nếu chỉ có DB đầy đủ, thay đường dẫ
 
 ## Kiểm thử và đóng gói
 
+Riêng người tạo gói cần cài thư viện phát triển để sinh HTML từ README. Người chỉ xem bài không cần bước này; `run.bat` không cài thêm thư viện phát triển.
+
 Windows:
 
 ```bat
 .venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python tools/make_submission.py --name MSSV_HoTen
 ```
 
@@ -162,9 +165,10 @@ macOS/Linux:
 
 ```sh
 .venv/bin/python -m pytest -q
+.venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python tools/make_submission.py --name MSSV_HoTen
 ```
 
-Hai lệnh độc lập: chỉ chạy lệnh thứ hai khi muốn tạo gói. Cần DB giao diện và bộ kết quả chính thức. Script quét trước khi nén, giải nén sạch, chạy AppTest và pytest; kết quả ở `out/submission/`. Khi không có Git, chỉ test tệp Git đang theo dõi được bỏ qua. Audit chỉ báo vị trí nghi vấn, không in giá trị và không mở `.env`; đây là kiểm tra theo mẫu, không bảo đảm tìm mọi loại khóa. Xem [ghi chú đóng gói](STAGE_7_PACKAGING.md).
+Các lệnh độc lập: chỉ cài thư viện phát triển và chạy script đóng gói khi muốn tạo gói. Cần DB giao diện và bộ kết quả chính thức. Script sinh lại `HUONG_DAN.html`, đưa tệp đó và `DOC_TOI_TRUOC.txt` vào gốc ZIP, quét trước khi nén, giải nén sạch, chạy AppTest và pytest; kết quả ở `out/submission/`. Khi không có Git, chỉ test tệp Git đang theo dõi được bỏ qua. Audit chỉ báo vị trí nghi vấn, không in giá trị và không mở `.env`; đây là kiểm tra theo mẫu, không bảo đảm tìm mọi loại khóa. Xem [ghi chú đóng gói](STAGE_7_PACKAGING.md).
 
-Lượt chạy toàn bộ gần nhất trên mã nguồn đạt **314 passed**. Nếu thư mục tạm mặc định thiếu dung lượng, chuyển TEMP/TMP và thư mục tạm SQLite sang ổ còn chỗ trước khi chạy; không cần thay đổi mã hay dữ liệu.
+Số test gần nhất được ghi trong [README](../README.md). Nếu thư mục tạm mặc định thiếu dung lượng, chuyển TEMP/TMP và thư mục tạm SQLite sang ổ còn chỗ trước khi chạy; không cần thay đổi mã hay dữ liệu.

@@ -28,6 +28,8 @@ Máy đo đã có Python 3.13 64-bit và môi trường ảo trống; không tí
 
 ## Rà soát Mac và Linux
 
+Bộ chạy dùng uv để tải Python 3.13 nếu máy chưa có Python 3.12–3.13 phù hợp. uv chọn theo hệ điều hành và kiến trúc, gồm Mac Intel và Apple Silicon; bản tải nằm riêng trong thư mục dự án. Chưa chạy thử trên máy Mac/Linux thật.
+
 - `bash run.sh` không cần quyền thực thi của tệp; script dùng cú pháp shell POSIX và kết thúc dòng LF.
 - Tìm Python 3.12–3.13 64-bit, tạo môi trường `.venv` qua `venv`, cài đúng `requirements.txt` bằng pip trước khi mở Streamlit.
 - Nếu thiếu Python: tải trình cài uv bằng curl/wget qua HTTPS. uv chọn bản Python theo nền tảng/kiến trúc, không gắn cứng Windows hay chip Intel. Đây là cơ chế dùng cho macOS Intel, Apple Silicon và Linux.
@@ -37,12 +39,25 @@ Máy đo đã có Python 3.13 64-bit và môi trường ảo trống; không tí
 
 ## An toàn và phạm vi
 
+Phiên xem trực tiếp là thứ Hai–thứ Sáu, 09:00–14:45 (UTC+7). Bộ thu hiện tại tự dừng lúc 15:00; phần 14:45–15:00 dành cho hoàn tất thu, không thêm mốc chấm điểm.
+
+## Sinh lại hướng dẫn offline
+
+Chỉ người bảo trì cần thư viện phát triển; `run.bat` không cài thêm thư viện này. Sau khi đã có môi trường Python, chạy:
+
+```sh
+python -m pip install -r requirements-dev.txt
+python tools/build_guide.py
+```
+
+`HUONG_DAN.html` được sinh từ README, có ảnh PNG nhúng và CSS nội bộ. Không cần mạng để đọc; các liên kết tài liệu bổ sung vẫn trỏ vào thư mục `docs` đi kèm gói. Khối Mermaid được bỏ ở bản HTML. Script đóng gói tự sinh lại HTML trước khi chọn tệp và nén, đồng thời đưa `DOC_TOI_TRUOC.txt` vào gốc ZIP.
+
 Không sửa công thức, mốc, ngưỡng, DB hoặc kết quả kiểm chứng. Kiểm tra cuối quét nội dung dự định nộp và lịch sử Git; không quét bằng cách mở `.env`.
 
 ## Kết quả cuối
 
-- Toàn bộ pytest: **PASS — 324 passed, 1 skipped**, 996,96 giây. Test tích hợp Unix bỏ qua trên Windows.
-- `tools/audit_secrets.py`: **PASS**, 160 tệp văn bản trong nội dung được phép nộp và 540 đối tượng văn bản của lịch sử Git; không có vị trí nghi vấn. `.env`, DB thô và môi trường ảo không nằm trong danh sách được nộp.
+- Toàn bộ pytest sau bổ sung hướng dẫn offline: **PASS — 328 passed, 1 skipped**, 995,48 giây. Test tích hợp Unix bỏ qua trên Windows.
+- `tools/audit_secrets.py`: **PASS**, 165 tệp văn bản trong nội dung được phép nộp và 549 đối tượng văn bản của lịch sử Git trước commit hướng dẫn offline; không có vị trí nghi vấn. `.env`, DB thô và môi trường ảo không nằm trong danh sách được nộp.
 - AppTest độc lập trên bản cài sạch: **PASS**, đủ 5 phiên.
 - Playwright headless 1440/1920 px: câu hướng dẫn thiếu khóa hiện đầy đủ, Bật bị vô hiệu hóa, không lỗi; ảnh ở `out/ui_check/final_no_keys_1440.png` và `out/ui_check/final_no_keys_1920.png`.
 - README: liên kết ảnh/tệp và mục lục hợp lệ; lưu UTF-8, không còn chỗ trống chờ số đo.
