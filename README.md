@@ -70,7 +70,7 @@ Khi sẵn sàng, trình duyệt tự mở trang **LimitLock**. Nếu không tự
 
 ### Bước 4: Xem gì?
 
-Giữ **Phát lại**, chọn ngày **2026-11-23 · test**. Sau đó thử lần lượt:
+Giữ **Phát lại**, rồi chọn **bất kỳ ngày nào** trong 5 ngày (17, 18, 19, 20, 23/11/2026). Nếu chưa biết chọn ngày nào, gợi ý chọn **2026-11-23**, vì đây là ngày kiểm tra có nhiều dữ liệu nhất. Thử lần lượt:
 
 1. **Chương 1 → Tổng quan:** xem mã nào đang xếp hàng chờ ở trần/sàn và hàng chờ dày hay mỏng. Bấm **Phát**, rồi **Dừng** ở một mốc giờ.
 2. **Chương 1 → Danh sách mã:** bấm một dòng để mở **Chương 2**. Bạn sẽ thấy hàng chờ của mã thay đổi theo thời gian; điểm **S từ 0–100**, càng cao thì hàng chờ tổng hợp càng mạnh.
@@ -88,7 +88,7 @@ Giữ **Phát lại**, chọn ngày **2026-11-23 · test**. Sau đó thử lần
 | Cổng 8501 đang bận | Đóng cửa sổ LimitLock cũ, hoặc làm theo [cách đổi sang cổng 8502](docs/RUN_DETAILS.md#khi-cổng-8501-đang-được-sử-dụng). |
 | Không có Internet ở lần đầu | Kết nối mạng rồi chạy lại cùng tệp; không cần giải nén lại. |
 | Cửa sổ đen tắt ngay | Mở thư mục bằng File Explorer, gõ `cmd` vào thanh địa chỉ, Enter; gõ `run.bat`, Enter để giữ và đọc thông báo lỗi. |
-| Trang trắng hoặc “chưa có dữ liệu” | Chờ trang tải xong, làm mới; chọn **Phát lại**, ngày **23/11/2026**. Nếu vẫn thiếu, giải nén lại đầy đủ thư mục `data`. |
+| Trang trắng hoặc “chưa có dữ liệu” | Chờ trang tải xong, làm mới; chọn **Phát lại** và chọn một ngày trong danh sách (ví dụ **23/11/2026**). Nếu vẫn thiếu, giải nén lại đầy đủ thư mục `data`. |
 | Mac / Linux báo “Permission denied” | Dùng **bash run.sh** thay vì **./run.sh**. |
 | Mac hỏi cài “Command Line Developer Tools” | Bấm **Install**, chờ xong rồi chạy lại. Đây có thể là yêu cầu của Python do macOS cung cấp. |
 | Mac / Linux báo thiếu Python | `run.sh` sẽ thử tự tải. Nếu không thành công, cài Python 3.13 từ **python.org**, rồi chạy lại. |
