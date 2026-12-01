@@ -26,6 +26,22 @@
 
 Nếu tải mã từ GitHub bằng **Code → Download ZIP**, bộ chạy tự tải dữ liệu 5 phiên từ Release v1.0 khi thiếu DB (khoảng 24 MB, cần Internet). DB đã có được giữ nguyên; bản ZIP đầy đủ không cần tải dữ liệu lần nữa.
 
+**Đã cài Git? Chỉ cần một lệnh** để tải mã, vào thư mục và chạy luôn. Chạy ở nơi chưa có thư mục `LimitLock`:
+
+**Windows** — mở **Command Prompt**: nhấn phím Windows, gõ `cmd`, Enter.
+
+```bat
+git clone https://github.com/cauvongden01-hub/cuoi-ki-goi1.git LimitLock && cd LimitLock && run.bat
+```
+
+**Mac / Linux** — mở **Terminal**:
+
+```sh
+git clone https://github.com/cauvongden01-hub/cuoi-ki-goi1.git LimitLock && cd LimitLock && bash run.sh
+```
+
+Lần sau, mở thư mục `LimitLock` đã tải và chạy `run.bat` hoặc `bash run.sh`; không cần tải mã lại.
+
 > [!TIP]
 > Chọn **Phát lại** để xem ngay 5 phiên đã lưu sẵn: 17, 18, 19, 20 và 23/11/2026. **Không cần khóa API, VS Code hay cài Python trước.**
 
