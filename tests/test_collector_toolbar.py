@@ -10,7 +10,7 @@ from tests.test_ui_live import open_app
 
 @pytest.mark.parametrize('case,start,stop,reason',[
     ('stopped',True,False,''),('running',False,True,''),
-    ('missing',False,False,'Máy này chưa cấu hình khóa'),
+    ('missing',False,False,'Chế độ Trực tiếp cần khóa API riêng'),
     ('outside',False,False,'Ngoài giờ giao dịch'),
     ('external',False,False,'Đã có bộ thu khác'),
     ('error',True,False,'Không thể thu thập'),

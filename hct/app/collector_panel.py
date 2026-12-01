@@ -4,10 +4,11 @@ from .collector_control import Controller,MISSING,OUTSIDE,WEEKEND,EXTERNAL,FAILU
 from .help_texts import HELP
 from .strings_vi import TEXT
 
+MISSING_HELP='Chế độ Trực tiếp cần khóa API riêng (xem README, mục Chế độ Trực tiếp). Chế độ Phát lại vẫn dùng bình thường.'
 
 def reason_text(status):
     reason=status.get('reason')
-    known={MISSING:'Máy này chưa cấu hình khóa; dùng chế độ Phát lại',
+    known={MISSING:MISSING_HELP,
            OUTSIDE:'Ngoài giờ giao dịch (09:00–15:00, UTC+7)',
            WEEKEND:WEEKEND,
            EXTERNAL:'Đã có bộ thu khác đang chạy ngoài giao diện'}

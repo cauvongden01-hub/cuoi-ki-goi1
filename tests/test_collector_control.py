@@ -210,7 +210,7 @@ def test_panel_real_buttons_and_sanitized_messages(setup,monkeypatch):
     assert not app.exception and any('Đã dừng' in item.value for item in app.markdown)
     (c.root/'.env').unlink(); b.pids.clear(); b.owned.clear(); app.run()
     assert app.button(key='collector_start').disabled
-    assert any('Máy này chưa cấu hình khóa' in item.value for item in app.caption)
+    assert any('Chế độ Trực tiếp cần khóa API riêng' in item.value for item in app.caption)
 
 
 def test_real_subprocess_with_fake_sdk_stops_and_flushes(setup):

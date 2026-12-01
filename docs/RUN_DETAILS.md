@@ -25,10 +25,10 @@ PowerShell, tại thư mục dự án:
 .\run.bat
 ```
 
-macOS/Linux, cấp quyền chạy nếu cần:
+macOS/Linux, không cần cấp quyền chạy:
 
 ```sh
-chmod +x run.sh && ./run.sh
+bash run.sh
 ```
 
 Kiểm tra giao diện bằng AppTest, không mở trình duyệt — Windows:
@@ -40,7 +40,7 @@ run.bat --check
 macOS/Linux:
 
 ```sh
-./run.sh --check
+bash run.sh --check
 ```
 
 ## Chạy lại bằng dữ liệu mô phỏng

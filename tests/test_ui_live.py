@@ -39,7 +39,7 @@ def test_direct_empty_state(tmp_path,monkeypatch):
     assert sum('hct-transport-live' in m.value and '● Trực tiếp, cập nhật lúc —' in m.value for m in app.markdown)==1
     assert app.selectbox(key='session_day').value=='2026-11-03'
     assert app.button(key='collector_start').disabled and app.button(key='collector_stop').disabled
-    assert any('Máy này chưa cấu hình khóa' in item.value for item in app.caption)
+    assert any('Chế độ Trực tiếp cần khóa API riêng' in item.value for item in app.caption)
     app.button(key='live_pause').click().run()
     assert app.session_state['live_paused'] and not app.exception
     assert any(TEXT['live_empty'] in m.value for m in app.info)

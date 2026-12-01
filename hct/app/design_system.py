@@ -165,6 +165,7 @@ h3{font-size:1.05rem!important;line-height:1.5!important;padding:0 0 6px!importa
 .st-key-hero_mode button[aria-checked="true"]{background:#7352a3!important;color:#fff!important;font-weight:700;}
 .st-key-hero_controls:not(:has(.st-key-live_status)){left:auto!important;width:min(820px,calc(100% - 48px))!important;}
 .st-key-transport_live_row{gap:0!important;width:100%;}
+.st-key-transport_bar:has(.st-key-transport_live_row){height:auto;min-height:72px;}
 .st-key-transport_live_row .hct-transport-live,.hct-collector-badge{height:44px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 10px;font-size:12px;white-space:nowrap;border-radius:12px;}
 .st-key-transport_live_row [data-testid="stMarkdownContainer"]:has(.hct-transport-live),.st-key-transport_live_row [data-testid="stMarkdownContainer"]:has(.hct-collector-badge){margin-bottom:0!important;}
 .st-key-hero_controls [data-testid="stColumn"]{position:relative;}
