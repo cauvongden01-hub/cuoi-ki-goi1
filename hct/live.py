@@ -203,10 +203,12 @@ def cycle(raw, db, config=None, *, now=None, attempts=5, sleep=time.sleep):
             sleep(min(.2*2**attempt,2))
 
 
-def run_live(raw, db, every=30, config=None, *, clock=now_vietnam, sleep=time.sleep):
+def run_live(raw, db, every=30, config=None, *, clock=now_vietnam, sleep=time.sleep,
+             stop_file=None, wait_for_data=False):
     if every<=0:
         raise ValueError('Chu kỳ live phải lớn hơn 0 giây')
     while True:
+        if stop_file and Path(stop_file).exists(): return
         now=clock()
         stop=now.replace(hour=15,minute=0,second=0,microsecond=0)
         if now>=stop:
@@ -215,18 +217,30 @@ def run_live(raw, db, every=30, config=None, *, clock=now_vietnam, sleep=time.sl
         tick_started=time.monotonic()
         try:
             logging.getLogger(__name__).info('[%s] Bắt đầu chu kỳ live; đọc ID mới từ SQLite chỉ đọc...',now.strftime('%H:%M:%S'))
+            if wait_for_data and not Path(raw).exists():
+                raise FileNotFoundError()
             result=cycle(raw,db,config,now=now,sleep=sleep)
             if result is not None:
                 logging.getLogger(__name__).info('  Đã cập nhật %s | tin mới=%s | dòng điểm=%s | ID=%s | tin sàn=%s',
                     result['updated_at'],result['new_messages'],result['n_scores'],result['last_id'],result['latest_event_ts'] or 'chưa có')
         except sqlite3.OperationalError as error:
-            if not any(word in str(error).lower() for word in ('locked','busy')):
+            if not any(word in str(error).lower() for word in ('locked','busy')) and not (wait_for_data and 'no such table' in str(error).lower()):
                 raise
             logging.getLogger(__name__).warning('DB đang bận; sẽ thử lại, checkpoint chưa đổi')
+        except (ValueError,FileNotFoundError) as error:
+            if not wait_for_data or not (isinstance(error,FileNotFoundError) or str(error).startswith('Chưa có universe/master')):
+                raise
+            logging.getLogger(__name__).info('Đang chờ dữ liệu/master của phiên; chưa tiến checkpoint.')
         remaining=(stop-clock()).total_seconds()
         if remaining<=0:
             logging.getLogger(__name__).info('Đã đến 15:00 giờ Việt Nam; dừng live.')
             return
         delay=max(0,every-(time.monotonic()-tick_started))
         logging.getLogger(__name__).info('  Chờ %.1f giây tới chu kỳ tiếp theo. Ctrl+C để dừng.',min(delay,remaining))
-        sleep(min(delay,remaining))
+        if stop_file:
+            deadline=time.monotonic()+min(delay,remaining)
+            while time.monotonic()<deadline:
+                if Path(stop_file).exists(): return
+                sleep(min(.2,max(0,deadline-time.monotonic())))
+        else:
+            sleep(min(delay,remaining))

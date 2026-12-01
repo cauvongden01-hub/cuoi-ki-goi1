@@ -10,7 +10,7 @@
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 ![HOSE](https://img.shields.io/badge/Exchange-HOSE-2E9E6B?style=for-the-badge)
 ![SSI](https://img.shields.io/badge/Data-SSI_FastConnect_v3-E8833A?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-328_passed%2C_1_skipped-2E9E6B?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-350_passed%2C_1_skipped-2E9E6B?style=for-the-badge)
 
 *Đề tài: **Sức mạnh hàng chờ trần và sàn***
 
@@ -211,7 +211,7 @@ Nếu có tài khoản SSI riêng, bạn tự cấu hình trên máy mình:
 2. Mở bản sao bằng **Notepad** hoặc trình soạn văn bản thuần; dán khóa của chính bạn sau dấu `=` tương ứng rồi lưu lại. Không chia sẻ tệp này.
 3. Chạy lại `run.bat` hoặc `bash run.sh`, chọn **Trực tiếp**. Khóa chỉ điền trong tệp này; trang web không có ô nhập khóa để hạn chế lộ khóa.
 
-Trong chế độ Trực tiếp, nút **Bật/Tắt** điều khiển bộ thu. Nút **Bật** cần cấu hình hợp lệ, đúng ngày và giờ giao dịch, và chưa có bộ thu nào chạy ngoài giao diện. Collector trong kho đã kiểm bằng SDK giả, chưa kiểm bằng API thật. Xem [hướng dẫn trực tiếp](docs/RUN_DETAILS.md#trực-tiếp-thu-tin-và-cập-nhật-điểm).
+Trong chế độ Trực tiếp, **Bật** chạy cả bộ thu và bộ chấm điểm mỗi 30 giây; **Tắt** dừng cả hai. Điểm mới nằm riêng trong `data/hct_live.db`; Phát lại giữ DB đã lưu, không ghi đè kết quả kiểm chứng. Mô hình lấy từ các phiên trước, không huấn luyện lại trong ngày. Nếu đã có bộ thu hoặc bộ chấm điểm chạy ngoài giao diện, nút Bật bị khóa và giao diện không dừng chúng. Cả nhóm tự dừng lúc 15:00. Đã kiểm bằng SDK/tiến trình giả, không gọi SSI thật. Xem [hướng dẫn trực tiếp](docs/RUN_DETAILS.md#trực-tiếp-thu-tin-và-cập-nhật-điểm).
 
 <a id="doi-chieu"></a>
 
@@ -249,7 +249,7 @@ Trong chế độ Trực tiếp, nút **Bật/Tắt** điều khiển bộ thu. 
 
 <br>
 
-Lượt chạy toàn bộ gần nhất: **328 test đạt, 1 test bỏ qua** (16 phút 35 giây), gồm mock/golden, tái lập, AppTest, SDK giả và hướng dẫn offline. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows; nhóm sinh HTML cần thư viện trong `requirements-dev.txt`. Lệnh Windows:
+Lượt chạy toàn bộ gần nhất: **350 test đạt, 1 test bỏ qua** (15 phút 53 giây), gồm mock/golden, tái lập, AppTest, SDK giả, quản lý nhóm thu/chấm điểm và hướng dẫn offline. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows; nhóm sinh HTML cần thư viện trong `requirements-dev.txt`. Lệnh Windows:
 
 ```bat
 .venv\Scripts\python -m pytest -q

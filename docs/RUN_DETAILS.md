@@ -89,46 +89,32 @@ Nếu chỉ có bản đầy đủ, thay giá trị sau `--frozen-model` bằng 
 
 Đây là hướng dẫn để người dùng tự thực hiện với khóa SSI của mình. Copy `.env.example` thành `.env` rồi tự điền khóa trên máy; không gửi, in hoặc đưa `.env` vào gói nộp. Giao diện không đọc khóa; tiến trình collector tự đọc cấu hình.
 
-Có hai cách thu: bấm **Bật/Tắt** trong chế độ Trực tiếp, hoặc chạy collector bằng terminal riêng. Nút Bật chỉ dùng từ thứ Hai đến thứ Sáu, 09:00 đến trước 15:00 UTC+7, khi cấu hình hợp lệ và không có collector ngoài giao diện. Collector đã kiểm bằng SDK giả, chưa kiểm phiên bản trong repo bằng API thật.
+Cách đơn giản: mở giao diện, chọn **Trực tiếp**, rồi bấm **Bật**. Nút này khởi chạy cả collector và bộ chấm điểm mỗi 30 giây. **Tắt** dừng cả hai, không chỉ dừng thu tin.
 
-Để cập nhật điểm, cần DB làm việc riêng chứa mô hình cùng nguồn, huấn luyện từ ngày trước; live không tự fit. Nếu chỉ có bản gọn và chưa có `data/hct.db`, tự sao chép `data/hct_demo.db` thành `data/hct.db` trên bản làm việc. Giữ nguyên bản đầy đủ nếu đã có và giữ bản gói gốc để xem lại. Mở ba terminal tại thư mục dự án; mỗi khối bên dưới dùng một terminal.
+- Nút Bật dùng thứ Hai–thứ Sáu, 09:00 đến trước 15:00 UTC+7, cần cấu hình hợp lệ và mô hình real huấn luyện từ các phiên trước. Không fit lại trong ngày.
+- Collector ghi DB thô như trước. Scorer chỉ ghi `data/hct_live.db`; giao diện Trực tiếp đọc DB đó, Phát lại vẫn đọc DB đã lưu (`hct.db`, hoặc `hct_demo.db` của gói). Không sửa DB Phát lại hoặc kết quả kiểm chứng.
+- Nếu đã có collector/live chạy bằng terminal bên ngoài, giao diện giải thích và không khởi chạy thêm, không dừng các tiến trình đó. Hãy dùng chính terminal đã bật chúng để dừng.
+- Nhóm do giao diện bật tự dừng 15:00. Nếu một worker chết, nhóm dừng worker còn lại. Không cần giữ trang trình duyệt mở để theo dõi giờ dừng.
+- Khi chưa có mô hình phù hợp, trạng thái báo lỗi thay vì tự huấn luyện. Không sao chép toàn bộ DB Phát lại sang DB live; bộ giám sát chỉ chép mô hình đã chốt vào DB live riêng.
 
-**Windows — terminal 1, thu tin:**
+Nếu cần chạy bằng terminal, có thể dùng cùng bộ giám sát (không chạy song song với nút Bật):
+
+Windows:
 
 ```bat
-.venv\Scripts\python -m hct collect --db data/raw_v3.db
+.venv\Scripts\python -m hct.live_session --raw data/raw_v3.db --db data/hct_live.db --model-db data/hct_demo.db --stop-file data/.manual_live.stop --status-file data/.manual_live.status
 ```
 
-**Windows — terminal 2, cập nhật điểm:**
-
-```bat
-.venv\Scripts\python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30
-```
-
-**Windows PowerShell — terminal 3, xem đúng DB đang cập nhật:**
-
-```powershell
-$env:HCT_DB = 'data/hct.db'
-.venv\Scripts\python -m streamlit run hct/app/main.py
-```
-
-Nếu dùng nút Bật thay cho terminal 1, hãy bật sau khi mở giao diện; không chạy thêm collector tay. Bộ chạy nhanh luôn ưu tiên DB demo, nên phần Trực tiếp này chạy Streamlit với DB làm việc được chỉ định rõ.
-
-**macOS/Linux — ba terminal tương ứng:**
+macOS/Linux:
 
 ```sh
-.venv/bin/python -m hct collect --db data/raw_v3.db
+.venv/bin/python -m hct.live_session --raw data/raw_v3.db --db data/hct_live.db --model-db data/hct_demo.db --stop-file data/.manual_live.stop --status-file data/.manual_live.status
 ```
 
-```sh
-.venv/bin/python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30
-```
+Nếu không có `hct_demo.db`, thay giá trị sau `--model-db` bằng `data/hct.db`. Nhấn Ctrl+C trong terminal này để dừng cả nhóm. Trước lần chạy lại thủ công, xóa dấu dừng `data/.manual_live.stop` của phiên trước nếu còn; không xóa DB. DB live và tệp điều khiển không vào gói nộp. Không dùng `python -m hct live --db data/hct.db`: CLI từ chối để bảo vệ DB Phát lại.
 
-```sh
-HCT_DB=data/hct.db .venv/bin/python -m streamlit run hct/app/main.py
-```
+Collector trong repo và cơ chế điều khiển được kiểm bằng SDK/tiến trình giả, không gọi SSI thật. Xem [chi tiết quản lý nhóm tiến trình](LIVE_SESSION_CONTROL.md).
 
-Collector tự dừng lúc 15:00. Không có khóa thì chọn Phát lại; toàn bộ phiên đã lưu vẫn xem được.
 
 ## Khi cổng 8501 đang được sử dụng
 

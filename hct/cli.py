@@ -41,6 +41,10 @@ def main(argv=None):
             sub.add_argument("--out", type=Path)
         if name == "live":
             sub.add_argument("--every", type=float, default=30)
+            sub.add_argument('--stop-file',type=Path,help=argparse.SUPPRESS)
+            sub.add_argument('--wait-for-data',action='store_true',help=argparse.SUPPRESS)
+        if name in ('collect','live'):
+            sub.add_argument('--parent-pid',type=int,help=argparse.SUPPRESS)
         if name == "collect":
             sub.add_argument('--check-config', action='store_true', help=argparse.SUPPRESS)
             sub.add_argument('--stop-file', type=Path, help=argparse.SUPPRESS)
@@ -53,6 +57,7 @@ def main(argv=None):
     cfg = load_config(args.config)
     raw = getattr(args, "raw", None) or Path(cfg["paths"]["raw_db"])
     db = args.db or Path(cfg["paths"]["hct_db"])
+    if args.command=='live': db=args.db or Path('data/hct_live.db')
     if args.command == 'demo':
         # Never let the key-free demo overwrite the real collector/UI databases.
         raw = args.raw or Path('out/mock/raw.db')
@@ -65,6 +70,8 @@ def main(argv=None):
             from hct.collector_runtime import configured, Control
             if args.check_config:
                 return 0 if configured(args.env_file) else 2
+            from hct.process_guard import start_guard
+            start_guard(args.parent_pid,args.stop_file)
             from hct.collector import collect
             import logging
             logging.basicConfig(level=logging.INFO, format='%(message)s')
@@ -84,10 +91,18 @@ def main(argv=None):
             cfg["paths"]["raw_db"] = str(raw.resolve())
             score_database(db, raw, cfg)
         elif args.command == "live":
+            if db.name.lower() in ('hct.db','hct_demo.db'):
+                raise ValueError('Live chỉ ghi DB riêng; hãy dùng data/hct_live.db, không dùng DB phát lại')
             from hct.live import run_live, enable_console_logging
             enable_console_logging()
             print('Live xử lý SQLite; tự dừng 15:00 giờ Việt Nam. Mở Streamlit ở terminal khác để xem giao diện.',flush=True)
-            run_live(raw, db, args.every, cfg)
+            if args.parent_pid:
+                from hct.process_guard import start_guard
+                start_guard(args.parent_pid,args.stop_file)
+            if args.stop_file or args.wait_for_data:
+                run_live(raw, db, args.every, cfg, stop_file=args.stop_file, wait_for_data=args.wait_for_data)
+            else:
+                run_live(raw, db, args.every, cfg)
         elif args.command == "evaluate":
             from hct.analytics.evaluate import evaluate_database
             result = evaluate_database(db, raw)

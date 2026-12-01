@@ -104,7 +104,9 @@ def test_spawn_discards_output_and_never_passes_credentials(tmp_path,monkeypatch
     monkeypatch.setattr(subprocess,'Popen',spawn)
     Platform().spawn(tmp_path,tmp_path/'raw.db',tmp_path/'stop',tmp_path/'status')
     command,options=calls[0]
-    assert command[1:4]==['-m','hct','collect']
+    assert command[1:3]==['-m','hct.live_session']
+    assert command[command.index('--db')+1].endswith('hct_live.db')
+    assert int(command[command.index('--ui-parent-pid')+1])>0
     assert options['stdout']==options['stderr']==options['stdin']==subprocess.DEVNULL
     assert 'env' not in options and 'shell' not in options
     assert not any('SECRET' in str(v) or 'API_KEY' in str(v) for v in command)

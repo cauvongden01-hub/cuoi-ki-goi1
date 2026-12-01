@@ -11,7 +11,7 @@ def reason_text(status):
     known={MISSING:MISSING_HELP,
            OUTSIDE:'Ngoài giờ giao dịch (09:00–15:00, UTC+7)',
            WEEKEND:WEEKEND,
-           EXTERNAL:'Đã có bộ thu khác đang chạy ngoài giao diện'}
+           EXTERNAL:'Đã có bộ thu khác hoặc bộ chấm điểm chạy ngoài giao diện; giao diện sẽ không dừng chúng.'}
     if reason: return known.get(reason,'Chưa kiểm tra được bộ thu trên máy này')
     if status.get('message'):
         return FAILURE if status.get('state')=='Lỗi' else 'Đang dừng thu thập…'

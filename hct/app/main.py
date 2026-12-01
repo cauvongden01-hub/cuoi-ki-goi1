@@ -408,12 +408,18 @@ def render(path,cfg):
     footer()
 
 
+def live_database(replay_path):
+    return Path(replay_path).parent/'hct_live.db'
+
+
 def main():
     icon=logo_path()
     st.set_page_config(page_title=page_title(),page_icon=str(icon) if icon else '🔒',layout='wide',initial_sidebar_state='expanded')
     try:
         cfg=load_config(); path=Path(os.environ.get('HCT_DB',ROOT/cfg['paths']['hct_db']))
         if path.name=='hct_official.db' and path.parent.name.startswith('official_real_'): path=ROOT/cfg['paths']['hct_db']
+        if st.session_state.get('view_mode')==T['live_mode']:
+            path=live_database(path)
         render(path,cfg)
     except Exception:
         logging.getLogger(__name__).exception('Dashboard render failure'); st.error(T['error']); footer()

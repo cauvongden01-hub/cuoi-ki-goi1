@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[2]
 MISSING='Chưa có cấu hình khóa, hãy dùng chế độ Phát lại'
 OUTSIDE='Ngoài giờ thu thập (09:00–15:00, UTC+7).'
 WEEKEND='Hôm nay sàn đóng cửa (cuối tuần)'
-EXTERNAL='Đã có collector khác đang chạy ngoài giao diện.'
+EXTERNAL='Đã có collector hoặc bộ chấm điểm chạy ngoài giao diện; hãy dừng bằng cửa sổ đã bật nó.'
 FAILURE='Không thể thu thập. Hãy kiểm tra kết nối và cấu hình collector.'
 _children={}
 
@@ -57,17 +57,17 @@ class Platform:
     def inventory(self, root, stop_file=None):
         # Command lines are filtered within the OS helper; only numeric PIDs return.
         if os.name=='nt':
-            predicate = "($_.CommandLine -match '-m\\s+hct\\s+.*\\bcollect(?:\\s|$)' -or $_.CommandLine -match 'collect_v3\\.py')"
+            predicate = "($_.CommandLine -match '-m\\s+hct\\s+.*\\b(?:collect|live)(?:\\s|$)' -or $_.CommandLine -match '-m\\s+hct\\.live_session(?:\\s|$)' -or $_.CommandLine -match 'collect_v3\\.py')"
             if stop_file:
                 marker=str(stop_file).replace("'","''")
-                predicate += " -and $_.CommandLine.Contains('"+marker+"')"
+                predicate += " -and $_.CommandLine -match ('(?:\"|\\s)'+[regex]::Escape('"+marker+"')+'(?:\"|\\s|$)')"
             script="$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | Where-Object { "+predicate+" } | Select-Object -ExpandProperty ProcessId"
             command=['powershell','-NoProfile','-NonInteractive','-Command',script]
         else:
-            pattern=r'python[^ ]* .*collect_v3\.py|python[^ ]* .*-m hct .*collect([[:space:]]|$)'
+            pattern=r'python[^ ]* .*collect_v3\.py|python[^ ]* .*-m hct (.* )?(collect|live)([[:space:]]|$)|python[^ ]* .*-m hct\.live_session([[:space:]]|$)'
             if stop_file:
                 import re
-                pattern=r'python[^ ]* .*-m hct .*collect.*'+re.escape(str(stop_file))
+                pattern=r'python[^ ]* .*-m hct(\.live_session| .*(collect|live)).*'+re.escape(str(stop_file))+r'([[:space:]]|$)'
             command=['pgrep','-f',pattern]
         result=subprocess.run(command,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                               timeout=4,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
@@ -83,7 +83,10 @@ class Platform:
         return result.returncode==0
 
     def spawn(self, root, raw, stop_file, status_file):
-        command=[sys.executable,'-m','hct','collect','--db',str(raw),
+        model=Path(os.environ.get('HCT_DB',root/'data/hct.db')).resolve()
+        command=[sys.executable,'-m','hct.live_session','--raw',str(raw),
+                 '--db',str(model.parent/'hct_live.db'),'--model-db',str(model),
+                 '--ui-parent-pid',str(os.getpid()),
                  '--stop-file',str(stop_file),'--status-file',str(status_file)]
         process=subprocess.Popen(command,cwd=root,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
@@ -98,10 +101,10 @@ class Platform:
 
     def terminate(self, pid, kill=False):
         child=_children.get(pid)
-        if child:
+        if child and os.name!='nt':
             child.kill() if kill else child.terminate()
         elif os.name=='nt':
-            subprocess.run(['taskkill','/PID',str(pid),*(['/F'] if kill else [])],
+            subprocess.run(['taskkill','/PID',str(pid),'/T',*(['/F'] if kill else [])],
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=4,
                            creationflags=subprocess.CREATE_NO_WINDOW)
         else:
@@ -145,12 +148,14 @@ class Controller:
         pid=self._pid()
         alive=bool(pid and self.backend.alive(self.root,pid,self.stop_file))
         if pid and not alive:
-            normal=self.stop_file.exists() or self._state()=='stopped' or self.clock().time()>=dtime(15)
+            last_state=self._state()
+            normal=last_state=='stopped' or (last_state!='error' and (self.stop_file.exists() or self.clock().time()>=dtime(15)))
             if not normal:
                 self.error_file.touch()
             self.pid_file.unlink(missing_ok=True)
             self.stop_file.unlink(missing_ok=True)
-        external=self.backend.inventory(self.root)-({pid} if alive else set())
+        owned=(self.backend.inventory(self.root,self.stop_file)|{pid}) if alive else set()
+        external=self.backend.inventory(self.root)-owned
         state='Lỗi' if self.failed or self.error_file.exists() else 'Đang chạy' if alive or external else 'Đã dừng'
         if alive and self._state()=='error': state='Lỗi'
         now=self.clock()
@@ -160,7 +165,7 @@ class Controller:
         if reason is None and not alive:
             if not (self.root/'.env').is_file() or not self.backend.configured(self.root): reason=MISSING
         return dict(state=state,reason=reason,can_start=not alive and reason is None,
-                    can_stop=alive and not external and dtime(9)<=now.time()<dtime(15) and not self.stop_file.exists(),
+                    can_stop=alive and not self.stop_file.exists(),
                     message=FAILURE if state=='Lỗi' else 'Đang dừng thu thập…' if alive and self.stop_file.exists() else '')
 
     def status(self):
@@ -186,7 +191,7 @@ class Controller:
                 try:
                     temporary.write_text(str(pid),encoding='ascii'); temporary.replace(self.pid_file)
                 except Exception:
-                    self.backend.terminate(pid)
+                    self.backend.terminate(pid,kill=True)
                     raise
         except Exception:
             self._error()

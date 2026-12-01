@@ -20,6 +20,9 @@ APP=Path(__file__).resolve().parents[1]/'hct/app/main.py'
 
 
 def open_app(db,monkeypatch,now):
+    # Populate the dedicated live fixture, keeping the replay fixture unchanged.
+    live_db=Path(db).parent/'hct_live.db'
+    if Path(db).resolve()!=live_db.resolve(): shutil.copy2(db,live_db)
     from hct import timeutil
     from hct.app import modes
     monkeypatch.setattr(timeutil,'now_vietnam',lambda:now)

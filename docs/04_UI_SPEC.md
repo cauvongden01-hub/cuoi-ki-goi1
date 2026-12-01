@@ -116,7 +116,11 @@ Xem assets/bg/README_assets.md; GIF gốc không bị sửa.
 Giữ tự làm mới 30 giây, cảnh báo cũ 3 phút, chỉ hôm nay ở Trực tiếp và đúng
 nguồn metadata. Điều khiển collector tùy chọn không tự bật: UI không đọc
 .env, chỉ quản lý subprocess đã kiểm giả lập. Collector ghi raw;
-lệnh live xử lý SQLite chạy riêng.
+lệnh live xử lý SQLite chạy riêng. Bật/Tắt quản lý cả hai qua nhóm tiến trình
+do UI tạo. Trực tiếp đọc `data/hct_live.db`; Phát lại giữ DB đang cấu hình,
+không ghi vào DB Phát lại. Tiến trình ngoài UI không bị dừng. Worker chết,
+đóng máy chủ Streamlit hoặc đến 15:00 thì nhóm được dọn sạch; đóng riêng tab
+trình duyệt không tắt máy chủ. Xem `LIVE_SESSION_CONTROL.md`.
 
 ## Kiểm tra
 

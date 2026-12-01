@@ -20,6 +20,7 @@ ROOT_FILES = {'README.md', 'README_assets.md', 'AGENTS.md', 'requirements.txt',
 TOOLS = {'gen_mock.py', 'make_fixtures.py', 'oracle.py', 'reference_pipeline.py',
          'audit_secrets.py', 'make_submission.py', 'compact_db.py', 'bootstrap.py',
          'check_submission.py', 'reproduce_mock.py', 'launch.ps1', 'build_guide.py'}
+EXCLUDE_GLOBS = ('data/hct_live.db*',)
 
 
 def payload(root):
@@ -50,7 +51,7 @@ def payload(root):
     if not (official / 'summary.json').is_file():
         raise ValueError('Thiếu kết quả kiểm chứng chính thức.')
     selected.update(p.relative_to(root) for p in official.iterdir() if p.is_file() and p.suffix in {'.csv', '.json', '.png', '.txt'})
-    return sorted(selected)
+    return sorted(p for p in selected if not any(p.match(pattern) for pattern in EXCLUDE_GLOBS))
 
 
 def make_submission(name, output, *, root=ROOT):

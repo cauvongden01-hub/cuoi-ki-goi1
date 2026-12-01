@@ -44,18 +44,19 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 
 ### FR-60 — Thời gian thực (bổ sung 23/11/2026)
 
-- Lệnh: `python -m hct live --raw data/raw_v3.db --db data/hct.db --every 30`. Đây là bộ xử lý dữ liệu đã được bộ thu ghi vào SQLite; không gọi API, không đọc khóa, không sửa `collect_v3.py`, chưa làm Giai đoạn 6.
+- Lệnh: `python -m hct live --raw data/raw_v3.db --db data/hct_live.db --every 30`. Đây là bộ xử lý dữ liệu đã được bộ thu ghi vào SQLite; không gọi API, không đọc khóa, không sửa `collect_v3.py`. Không dùng DB Phát lại làm đầu ra live.
 - Raw mở `mode=ro`, `query_only=ON`; mỗi snapshot chỉ đọc payload có `id` lớn hơn watermark đã commit, theo thứ tự nhận, của ngày hôm nay theo UTC+7. Master/universe/lịch sử được đọc làm ngữ cảnh; không dùng `recv_ts` làm trục tính toán. SQLite locked/busy được thử lại có chờ; lỗi khác không bị nuốt.
 - DB dẫn xuất lưu checkpoint, các thời điểm raw hợp lệ (kể cả tin trùng/kênh khác) và trạng thái cần để khôi phục bộ làm sạch. BookEvent, lý do loại, chỉ số chất lượng, lưới, điểm và checkpoint được commit nguyên tử. Khởi động lại không đếm hoặc chèn trùng. Một bộ live phục vụ một raw/DB; raw bị cắt ngắn/thay thế hoặc master/universe/lịch sử trước phiên đổi sẽ báo lỗi, không âm thầm bỏ tin.
 - Cần sẵn model cùng nguồn với mọi ngày train **trước hôm nay**. Chốt snapshot model cho cả phiên: ECDF, trọng số, q33/q67, p10 và cấu hình đặc trưng giữ nguyên; không fit ECDF/phân vị/calibrator trong ngày. Không có model hợp lệ thì báo lỗi, không tự huấn luyện. Không chạy evaluate/AUC và không tạo nhãn cuối phiên trong live.
 - Điểm và lưới hôm nay được cập nhật lại từ các sự kiện đã chấp nhận khi có dữ liệu đến muộn hoặc khi đồng hồ tiến; không tạo mốc tương lai. Các ngày trước và model đã lưu giữ nguyên. Dừng từ 15:00 Việt Nam, kể cả khi không có tin mới. Metadata giá/universe cần có trước khi tiêu thụ tin; DB bắt đầu từ các phiên trước, không trộn sẵn dữ liệu hôm nay chưa có checkpoint.
 - UI có chế độ **Trực tiếp** tự đọc lại DB mỗi 30 giây, chỉ xem hôm nay và phút lưới gần nhất; dòng `● Trực tiếp, cập nhật lúc HH:MM:SS`. Không có dữ liệu thì báo trống; `event_ts` mới nhất cũ hơn 180 giây thì cảnh báo. Trạng thái cập nhật lấy từ checkpoint và cả raw trùng, không coi một sổ lệnh không đổi là mất kết nối.
+- Bật từ UI chạy cả collector và scorer trong nhóm được giám sát; Tắt, worker chết hoặc đến 15:00 thì dừng cả nhóm. Mô hình phiên trước được chép nguyên từ DB Phát lại mở chỉ đọc sang DB live riêng; không fit/evaluate. Trực tiếp chỉ đọc DB live, Phát lại giữ DB cũ. Collector/live chạy ngoài UI không bị dừng hoặc nhận làm tiến trình của UI. Tệp `data/hct_live.db*` không vào gói nộp.
 - **Phát lại** chọn phiên đã lưu và tốc độ `1x`, `10x`, `60x`. Tốc độ tính theo phút giao dịch: giữa hai mốc quan sát cách 15 phút là 900/90/15 giây thực, bỏ thời gian nghỉ trưa; có Phát/Dừng. 12 mốc quan sát khoa học vẫn nguyên; hiển thị phút gần nhất trong live không thêm mốc kiểm chứng. Cả hai chế độ giữ nhãn nguồn và câu miễn trừ, chỉ đọc DB trên UI.
 - T-LIVE đưa mock vào từng lát, có duplicate/out-of-order/kênh khác/gap, khởi động lại và khóa DB. Cuối phiên đối chiếu các trường tài chính của `book_events`, `grid_states`, `scores` và chất lượng với xử lý batch, bằng so sánh chính xác không dung sai. Batch và live dùng cùng ECDF/ngưỡng huấn luyện quá khứ; `model_id` live phải giữ nguyên ID model đã chốt (không thay bằng ID lần fit batch mới). Không thay công thức, lịch, ngưỡng hoặc golden để làm khớp.
 
 ### Điều khiển collector tùy chọn từ UI (28/11/2026)
 
-- Chỉ trong Trực tiếp: Bật/Tắt thu thập, trạng thái Đang chạy/Đã dừng/Lỗi.
+- Chỉ trong Trực tiếp: Bật/Tắt cả thu thập và chấm điểm, trạng thái Đang chạy/Đã dừng/Lỗi.
   UI chỉ điều khiển tiến trình; mọi truy vấn dữ liệu trên UI vẫn chỉ đọc.
 - Chạy lệnh collector trong tiến trình riêng; không đọc dotenv trong UI,
   không truyền hoặc hiển thị khóa. Tiến trình con collector kiểm cấu hình
@@ -63,7 +64,8 @@ Sản phẩm **"Sức mạnh hàng chờ trần/sàn"** (HOSE): thu dữ liệu 
 - PID và khóa liên tiến trình trong `data/` chặn bật lặp/nhiều phiên UI;
   phát hiện collector chạy tay thì không bật hoặc dừng nó. Nếu không kiểm
   tra được tiến trình thì khóa các nút, không phỏng đoán là không có.
-- Khóa nút khi thiếu `.env`/cấu hình hoặc ngoài 09:00–15:00 UTC+7. Dừng
+- Khóa nút Bật khi thiếu `.env`/cấu hình hoặc ngoài 09:00–15:00 UTC+7. Tắt nhóm
+  của chính UI vẫn được phép ngoài giờ, không dừng tiến trình ngoài UI. Dừng
   sạch qua tín hiệu tệp, chờ ở luồng nền, terminate/kill chỉ khi cần; tự
   dừng cuối phiên và cập nhật trạng thái theo nhịp UI 30 giây.
 - Kiểm bằng SDK/tiến trình giả, không dùng khóa hoặc API thật. Không thay

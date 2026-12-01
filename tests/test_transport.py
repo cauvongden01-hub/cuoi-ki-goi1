@@ -90,6 +90,8 @@ def test_shared_bar_across_chapters_and_frozen_official_results(unified,monkeypa
 def test_live_freezes_projection_until_resume(demo_run,tmp_path,monkeypatch):
     db=tmp_path/'freeze.db';shutil.copy2(demo_run['db'],db)
     app=open_app(db,monkeypatch,parse_ts('2026-11-03 14:45:30'))
+    replay=db;replay_before=hashlib.sha256(replay.read_bytes()).digest()
+    db=db.parent/'hct_live.db'
     assert not app.exception and not app.error
     baseline=app.dataframe[0].value.copy();official=metrics_cells(app)
     app.button(key='live_pause').click().run()
@@ -106,3 +108,4 @@ def test_live_freezes_projection_until_resume(demo_run,tmp_path,monkeypatch):
     assert (app.dataframe[0].value['S']==1).all()
     assert metrics_cells(app)==official
     assert hashlib.sha256(db.read_bytes()).digest()==changed
+    assert hashlib.sha256(replay.read_bytes()).digest()==replay_before

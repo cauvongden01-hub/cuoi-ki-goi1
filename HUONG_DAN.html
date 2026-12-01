@@ -283,7 +283,7 @@ Chi tiết: <a href="docs/OFFICIAL_REAL_20261117_23.txt">báo cáo chính thức
 <li>Mở bản sao bằng <strong>Notepad</strong> hoặc trình soạn văn bản thuần; dán khóa của chính bạn sau dấu <code>=</code> tương ứng rồi lưu lại. Không chia sẻ tệp này.</li>
 <li>Chạy lại <code>run.bat</code> hoặc <code>bash run.sh</code>, chọn <strong>Trực tiếp</strong>. Khóa chỉ điền trong tệp này; trang web không có ô nhập khóa để hạn chế lộ khóa.</li>
 </ol>
-<p>Trong chế độ Trực tiếp, nút <strong>Bật/Tắt</strong> điều khiển bộ thu. Nút <strong>Bật</strong> cần cấu hình hợp lệ, đúng ngày và giờ giao dịch, và chưa có bộ thu nào chạy ngoài giao diện. Collector trong kho đã kiểm bằng SDK giả, chưa kiểm bằng API thật. Xem <a href="docs/RUN_DETAILS.md#trực-tiếp-thu-tin-và-cập-nhật-điểm">hướng dẫn trực tiếp</a>.</p>
+<p>Trong chế độ Trực tiếp, <strong>Bật</strong> chạy cả bộ thu và bộ chấm điểm mỗi 30 giây; <strong>Tắt</strong> dừng cả hai. Điểm mới nằm riêng trong <code>data/hct_live.db</code>; Phát lại giữ DB đã lưu, không ghi đè kết quả kiểm chứng. Mô hình lấy từ các phiên trước, không huấn luyện lại trong ngày. Nếu đã có bộ thu hoặc bộ chấm điểm chạy ngoài giao diện, nút Bật bị khóa và giao diện không dừng chúng. Cả nhóm tự dừng lúc 15:00. Đã kiểm bằng SDK/tiến trình giả, không gọi SSI thật. Xem <a href="docs/RUN_DETAILS.md#trực-tiếp-thu-tin-và-cập-nhật-điểm">hướng dẫn trực tiếp</a>.</p>
 <p><a id="doi-chieu"></a></p>
 <h2 id="đối-chiếu-yêu-cầu-đề">✅ Đối chiếu yêu cầu đề</h2>
 <div class="table-scroll"><table>
@@ -337,7 +337,7 @@ Chi tiết: <a href="docs/OFFICIAL_REAL_20261117_23.txt">báo cáo chính thức
 <details>
 <summary><b>🧪 Kiểm thử</b></summary>
 <p><br></p>
-<p>Lượt chạy toàn bộ gần nhất: <strong>328 test đạt, 1 test bỏ qua</strong> (16 phút 35 giây), gồm mock/golden, tái lập, AppTest, SDK giả và hướng dẫn offline. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows; nhóm sinh HTML cần thư viện trong <code>requirements-dev.txt</code>. Lệnh Windows:</p>
+<p>Lượt chạy toàn bộ gần nhất: <strong>350 test đạt, 1 test bỏ qua</strong> (15 phút 53 giây), gồm mock/golden, tái lập, AppTest, SDK giả, quản lý nhóm thu/chấm điểm và hướng dẫn offline. Test tích hợp Unix được bỏ qua vì máy kiểm tra là Windows; nhóm sinh HTML cần thư viện trong <code>requirements-dev.txt</code>. Lệnh Windows:</p>
 <pre><code class="language-bat">.venv\Scripts\python -m pytest -q
 </code></pre>
 <p>Không cần khóa thật. Test dùng SDK giả; không gọi SSI thật. Bản không có Git bỏ qua riêng test tệp Git đang theo dõi. Lệnh macOS/Linux, kiểm tra nhanh và đóng gói: <a href="docs/RUN_DETAILS.md#kiểm-thử-và-đóng-gói">hướng dẫn chi tiết</a>.</p>
